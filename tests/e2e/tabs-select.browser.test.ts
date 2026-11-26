@@ -130,7 +130,7 @@ test.describe("select", () => {
 		await page.keyboard.press("ArrowDown");
 		await expect(page.locator(".select__button")).toHaveAttribute(
 			"aria-activedescendant",
-			"select-option-0",
+			"select-option-0-1",
 		);
 
 		await page.keyboard.press("ArrowDown");
@@ -140,7 +140,7 @@ test.describe("select", () => {
 		await expect(page.locator(".select__button")).toBeFocused();
 		await expect(page.locator(".select__button")).toHaveAttribute(
 			"aria-activedescendant",
-			"select-option-1",
+			"select-option-1-1",
 		);
 	});
 
@@ -187,7 +187,7 @@ test.describe("select", () => {
 		// Chile is disabled; the cycle wraps straight past it to Spain.
 		await expect(page.locator(".select__button")).toHaveAttribute(
 			"aria-activedescendant",
-			"select-option-0",
+			"select-option-0-1",
 		);
 	});
 

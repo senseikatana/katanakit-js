@@ -81,11 +81,16 @@ const on = (id, event, handler) => useOn(byId(id), event, handler);
 /* Overview                                                                   */
 /* -------------------------------------------------------------------------- */
 
+const formatCurrency = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
+const formatNumber = new Intl.NumberFormat("en-US");
+const formatDate = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric" });
+const dateLabel = (iso) => formatDate.format(new Date(iso));
+
 const stats = [
-	{ label: "Revenue", value: "$48,290", delta: "+12.4%", variant: "success" },
-	{ label: "Orders", value: "1,284", delta: "+3.1%", variant: "info" },
-	{ label: "Customers", value: "8,731", delta: "+0.8%", variant: "warning" },
-	{ label: "Refunds", value: "$1,120", delta: "-2.4%", variant: "danger" },
+	{ label: "Revenue", value: 48290, kind: "currency", delta: "+12.4%", variant: "success" },
+	{ label: "Orders", value: 1284, kind: "number", delta: "+3.1%", variant: "info" },
+	{ label: "Customers", value: 8731, kind: "number", delta: "+0.8%", variant: "warning" },
+	{ label: "Refunds", value: 1120, kind: "currency", delta: "-2.4%", variant: "danger" },
 ];
 
 mount(
@@ -95,7 +100,7 @@ mount(
 			elevated: true,
 			children: [
 				el("p", "stat-label", stat.label),
-				el("p", "stat-value", stat.value),
+				el("p", "stat-value", stat.kind === "currency" ? formatCurrency.format(stat.value) : formatNumber.format(stat.value)),
 				useBadge({ label: stat.delta, variant: stat.variant }),
 			],
 		}),
@@ -173,7 +178,7 @@ const activityPanel = () => {
 			panel(
 				"row row--between",
 				el("span", null, text),
-				el("span", "text-sm text-neutral-500", date),
+				el("span", "text-sm text-neutral-500", dateLabel(date)),
 			),
 		);
 	}
@@ -264,6 +269,7 @@ const customerInput = useInput({
 	name: "customer",
 	placeholder: "Ada Lovelace",
 	required: true,
+	autocomplete: "name",
 	help: "Shown on the invoice.",
 });
 
@@ -272,12 +278,15 @@ const emailInput = useInput({
 	name: "email",
 	type: "email",
 	placeholder: "ada@example.com",
+	autocomplete: "email",
+	spellCheck: false,
 });
 
 const promoInput = useInput({
 	label: "Promo code",
 	name: "promo",
 	value: "SPRING24",
+	autocomplete: "off",
 	error: "This code expired on 2026-06-01.",
 });
 
@@ -492,13 +501,13 @@ mount(
 /* -------------------------------------------------------------------------- */
 
 const orders = [
-	{ id: "ORD-1042", customer: "Ada Lovelace", date: "2026-10-24", total: "$129.00", status: "paid" },
-	{ id: "ORD-1041", customer: "Grace Hopper", date: "2026-10-24", total: "$74.50", status: "pending" },
-	{ id: "ORD-1040", customer: "Alan Turing", date: "2026-10-23", total: "$240.00", status: "paid" },
-	{ id: "ORD-1039", customer: "Margaret Hamilton", date: "2026-10-23", total: "$58.20", status: "refunded" },
-	{ id: "ORD-1038", customer: "Katherine Johnson", date: "2026-10-22", total: "$312.00", status: "failed" },
-	{ id: "ORD-1037", customer: "Linus Torvalds", date: "2026-10-22", total: "$96.00", status: "paid" },
-	{ id: "ORD-1036", customer: "Barbara Liskov", date: "2026-10-21", total: "$44.90", status: "pending" },
+	{ id: "ORD-1042", customer: "Ada Lovelace", date: "2026-10-24", total: 129, status: "paid" },
+	{ id: "ORD-1041", customer: "Grace Hopper", date: "2026-10-24", total: 74.5, status: "pending" },
+	{ id: "ORD-1040", customer: "Alan Turing", date: "2026-10-23", total: 240, status: "paid" },
+	{ id: "ORD-1039", customer: "Margaret Hamilton", date: "2026-10-23", total: 58.2, status: "refunded" },
+	{ id: "ORD-1038", customer: "Katherine Johnson", date: "2026-10-22", total: 312, status: "failed" },
+	{ id: "ORD-1037", customer: "Linus Torvalds", date: "2026-10-22", total: 96, status: "paid" },
+	{ id: "ORD-1036", customer: "Barbara Liskov", date: "2026-10-21", total: 44.9, status: "pending" },
 ];
 
 const statusMeta = {
@@ -535,8 +544,8 @@ const renderOrders = (query = "") => {
 
 			useAppend(rowEl, el("td", "font-medium", order.id));
 			useAppend(rowEl, el("td", null, order.customer));
-			useAppend(rowEl, el("td", "text-neutral-500", order.date));
-			useAppend(rowEl, el("td", "text-right", order.total));
+			useAppend(rowEl, el("td", "text-neutral-500", dateLabel(order.date)));
+			useAppend(rowEl, el("td", "text-right", formatCurrency.format(order.total)));
 
 			const statusCell = el("td");
 			useAppend(statusCell, useBadge({ label, variant }));
@@ -552,7 +561,7 @@ const renderOrders = (query = "") => {
 					onClick: () =>
 						modal.open({
 							title: `Order ${order.id}`,
-							message: `${order.customer} · ${order.date} · ${order.total}`,
+							message: `${order.customer} · ${dateLabel(order.date)} · ${formatCurrency.format(order.total)}`,
 							size: "sm",
 						}),
 				}),
@@ -571,6 +580,7 @@ const filterOrders = useDebounce((value) => renderOrders(String(value)), 120);
 const ordersSearch = useInput({
 	type: "search",
 	placeholder: "Filter by order or customer…",
+	autocomplete: "off",
 	onInput: (value) => filterOrders(value),
 });
 useSetAttribute(ordersSearch.input, "aria-label", "Filter orders");
@@ -625,14 +635,17 @@ on("new-order", "click", () => {
 		name: "new-customer",
 		placeholder: "Ada Lovelace",
 		required: true,
+		autocomplete: "name",
 	});
 	const email = useInput({
 		label: "Email",
 		name: "new-email",
 		type: "email",
 		placeholder: "ada@example.com",
+		autocomplete: "email",
+		spellCheck: false,
 	});
-	const amount = useInput({ label: "Amount (USD)", name: "new-amount", value: "0.00" });
+	const amount = useInput({ label: "Amount (USD)", name: "new-amount", value: "0.00", autocomplete: "off", inputmode: "decimal" });
 
 	const content = el("div", "form-grid");
 	appendAll(content, name.root, email.root, amount.root);

@@ -73,7 +73,10 @@ export function useAlert(options: AlertOptions = {}): HTMLDivElement {
 		close.type = "button";
 		close.className = "alert__close";
 		close.setAttribute("aria-label", "Dismiss");
-		close.textContent = "×";
+		const glyph = document.createElement("span");
+		glyph.setAttribute("aria-hidden", "true");
+		glyph.textContent = "×";
+		close.append(glyph);
 		close.addEventListener("click", () => {
 			alert.remove();
 			options.onDismiss?.();

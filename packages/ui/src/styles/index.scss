@@ -179,7 +179,7 @@ html {
 	color: var(--neutral-400);
 }
 
-.input:focus {
+.input:focus-visible {
 	outline: none;
 	border-color: var(--purple-500);
 	box-shadow: 0 0 0 3px color-mix(in srgb, var(--purple-500) 25%, transparent);
@@ -195,7 +195,7 @@ html {
 	border-color: var(--danger-500);
 }
 
-.input--invalid:focus {
+.input--invalid:focus-visible {
 	border-color: var(--danger-500);
 	box-shadow: 0 0 0 3px color-mix(in srgb, var(--danger-500) 25%, transparent);
 }
@@ -346,6 +346,11 @@ html {
 
 .alert__title {
 	font-weight: 600;
+}
+
+.alert__message {
+	overflow-wrap: anywhere;
+	min-width: 0;
 }
 
 .alert__close {
@@ -657,6 +662,7 @@ html {
 	width: 100%;
 	max-height: calc(100vh - var(--spacing-12));
 	overflow-y: auto;
+	overscroll-behavior: contain;
 	padding: var(--spacing-5);
 	border: 1px solid var(--neutral-200);
 	border-radius: var(--radius-lg);

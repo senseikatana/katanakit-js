@@ -11,8 +11,10 @@
 	box-sizing: border-box;
 }
 
-html {
-	scroll-behavior: smooth;
+@media (prefers-reduced-motion: no-preference) {
+	html {
+		scroll-behavior: smooth;
+	}
 }
 
 body {
@@ -137,6 +139,12 @@ body {
 .nav__link:hover {
 	background-color: var(--neutral-100);
 	color: var(--neutral-900);
+}
+
+.nav__link:focus-visible,
+.brand:focus-visible {
+	outline: 2px solid var(--purple-500);
+	outline-offset: 2px;
 }
 
 .nav__link.is-active {
@@ -285,6 +293,7 @@ body {
 	font-size: 1.75rem;
 	font-weight: 700;
 	letter-spacing: -0.02em;
+	font-variant-numeric: tabular-nums;
 }
 
 /* Simple CSS-only bar chart for the Revenue tab. */
@@ -336,6 +345,7 @@ body {
 	width: 100%;
 	border-collapse: collapse;
 	font-size: 0.875rem;
+	font-variant-numeric: tabular-nums;
 }
 
 .data-table th,

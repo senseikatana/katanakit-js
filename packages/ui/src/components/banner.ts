@@ -44,6 +44,8 @@ export interface BannerOptions {
 	image?: string;
 	/** Alt text for `image`; empty when the image is decorative. */
 	imageAlt?: string;
+	/** Marks the image above-the-fold critical: eager load + high fetch priority. */
+	priority?: boolean;
 	/** Anchored call to action. */
 	cta?: BannerAction;
 	/** Offer deadline as a `Date` or epoch milliseconds. Starts the countdown. */
@@ -306,8 +308,12 @@ export function useBanner(options: BannerOptions = {}): HTMLElement {
 		const image = document.createElement("img");
 		image.src = options.image;
 		image.alt = options.imageAlt ?? "";
-		// Offer art is usually above the fold, but a strip below it is not.
-		image.loading = "lazy";
+		if (options.priority) {
+			image.loading = "eager";
+			image.setAttribute("fetchpriority", "high");
+		} else {
+			image.loading = "lazy";
+		}
 		media.append(image);
 		banner.append(media);
 	}

@@ -284,7 +284,10 @@ export function useToast(options: ToastOptions = {}): HTMLDivElement {
 		close.type = "button";
 		close.className = "toast__close";
 		close.setAttribute("aria-label", options.closeLabel ?? "Dismiss notification");
-		close.textContent = "×";
+		const glyph = document.createElement("span");
+		glyph.setAttribute("aria-hidden", "true");
+		glyph.textContent = "×";
+		close.append(glyph);
 		// Marked, not wired: the standalone builder has no id and no registry
 		// entry, so the store attaches the real handler (see useShow) and routes
 		// it through useRemove. Binding here would skip the exit animation and

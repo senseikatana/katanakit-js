@@ -18,6 +18,8 @@ export interface ButtonOptions {
 	loading?: boolean;
 	/** Disables the button. */
 	disabled?: boolean;
+	/** Accessible name for icon-only buttons (no visible label). */
+	ariaLabel?: string;
 	/** Click handler attached with `addEventListener`. */
 	onClick?: (event: MouseEvent) => void;
 }
@@ -63,7 +65,11 @@ export function useButton(options: ButtonOptions = {}): HTMLButtonElement {
 	const button = document.createElement("button");
 	button.type = options.type ?? "button";
 	button.className = buttonClass(options);
-	button.textContent = options.label ?? "";
+	if (options.ariaLabel && !options.label) {
+		button.setAttribute("aria-label", options.ariaLabel);
+	} else {
+		button.textContent = options.label ?? "";
+	}
 
 	if (options.loading) {
 		button.setAttribute("aria-busy", "true");

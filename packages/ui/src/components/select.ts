@@ -88,6 +88,13 @@ export interface SelectElements {
 /** Milliseconds a multi-character typeahead stays active. */
 const TYPEAHEAD_RESET_MS = 500;
 
+/**
+ * Per-instance counter: every select on a page must get unique ids, or two
+ * comboboxes collide on the same listbox id and `aria-controls` points at the
+ * wrong list.
+ */
+let selectCounter = 0;
+
 /* -------------------------------------------------------------------------- */
 /* Pure surface (SSR-safe)                                                    */
 /* -------------------------------------------------------------------------- */
@@ -141,6 +148,9 @@ function requireDom(api: string): Document {
 export function useSelect(options: SelectOptions): SelectElements {
 	requireDom("useSelect");
 
+	selectCounter += 1;
+	const uid = `select-${selectCounter}`;
+
 	const defs = options.options;
 	const root = document.createElement("div");
 	root.className = selectClass();
@@ -164,7 +174,7 @@ export function useSelect(options: SelectOptions): SelectElements {
 	button.setAttribute("aria-haspopup", "listbox");
 	button.setAttribute("aria-expanded", "false");
 	button.setAttribute("aria-label", options.label);
-	button.setAttribute("aria-controls", "select-listbox");
+	button.setAttribute("aria-controls", `${uid}-listbox`);
 
 	const value = document.createElement("span");
 	value.className = "select__value";
@@ -179,7 +189,7 @@ export function useSelect(options: SelectOptions): SelectElements {
 
 	const list = document.createElement("div");
 	list.className = "select__list";
-	list.id = "select-listbox";
+	list.id = `${uid}-listbox`;
 	list.setAttribute("role", "listbox");
 	list.setAttribute("aria-label", options.label);
 	list.hidden = true;
@@ -187,7 +197,7 @@ export function useSelect(options: SelectOptions): SelectElements {
 	const optionElements: HTMLElement[] = defs.map((definition, index) => {
 		const element = document.createElement("div");
 		element.className = "select__option";
-		element.id = `select-option-${index}`;
+		element.id = `select-option-${index}-${selectCounter}`;
 		element.setAttribute("role", "option");
 		element.setAttribute("aria-selected", String(index === selected));
 		element.textContent = definition.label;

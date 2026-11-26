@@ -21,6 +21,12 @@ export interface InputOptions {
 	required?: boolean;
 	/** Disables the control. */
 	disabled?: boolean;
+	/** Autocomplete hint. */
+	autocomplete?: string;
+	/** Virtual keyboard mode for mobile input. */
+	inputmode?: string;
+	/** Spellcheck policy. */
+	spellCheck?: boolean;
 	/** Fired on every `input` event with the current value. */
 	onInput?: (value: string) => void;
 }
@@ -95,6 +101,9 @@ export function useInput(options: InputOptions = {}): InputElements {
 	if (options.placeholder) input.placeholder = options.placeholder;
 	if (options.disabled) input.disabled = true;
 	if (options.required) input.required = true;
+	if (options.autocomplete !== undefined) input.autocomplete = options.autocomplete;
+	if (options.inputmode !== undefined) input.inputMode = options.inputmode;
+	if (options.spellCheck !== undefined) input.spellcheck = options.spellCheck;
 	if (options.error) {
 		input.setAttribute("aria-invalid", "true");
 		input.setAttribute("aria-describedby", messageId);
