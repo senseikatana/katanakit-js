@@ -73,6 +73,10 @@ export function useAlert(options: AlertOptions = {}): HTMLDivElement {
 		close.type = "button";
 		close.className = "alert__close";
 		close.setAttribute("aria-label", "Dismiss");
+		// The multiplication sign is decoration, not content. Left as bare text
+		// inside a button that also carries `aria-label`, some screen readers
+		// announce both ("times, Dismiss"); hiding the glyph from assistive tech
+		// leaves the label as the only name.
 		const glyph = document.createElement("span");
 		glyph.setAttribute("aria-hidden", "true");
 		glyph.textContent = "×";

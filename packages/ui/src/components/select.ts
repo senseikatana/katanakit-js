@@ -89,9 +89,13 @@ export interface SelectElements {
 const TYPEAHEAD_RESET_MS = 500;
 
 /**
- * Per-instance counter: every select on a page must get unique ids, or two
- * comboboxes collide on the same listbox id and `aria-controls` points at the
- * wrong list.
+ * Per-instance counter, used to build the ids that wire the combobox together.
+ *
+ * `aria-controls` and `aria-activedescendant` are id references. A page with
+ * two selects must not let both claim `select-listbox`: the second one would
+ * silently retarget the first one's button at its own list, and a screen reader
+ * would announce the wrong options. The counter makes the ids unique without
+ * asking the caller to name anything.
  */
 let selectCounter = 0;
 
@@ -148,6 +152,8 @@ function requireDom(api: string): Document {
 export function useSelect(options: SelectOptions): SelectElements {
 	requireDom("useSelect");
 
+	// Unique prefix for every id this instance owns: the listbox, each option,
+	// and the button's `aria-controls` all hang off it.
 	selectCounter += 1;
 	const uid = `select-${selectCounter}`;
 

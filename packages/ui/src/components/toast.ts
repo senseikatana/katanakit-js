@@ -284,6 +284,8 @@ export function useToast(options: ToastOptions = {}): HTMLDivElement {
 		close.type = "button";
 		close.className = "toast__close";
 		close.setAttribute("aria-label", options.closeLabel ?? "Dismiss notification");
+		// Decorative glyph, hidden from assistive tech: the `aria-label` above is
+		// the button's only accessible name, otherwise the "×" is announced too.
 		const glyph = document.createElement("span");
 		glyph.setAttribute("aria-hidden", "true");
 		glyph.textContent = "×";

@@ -7,13 +7,18 @@ the KatanaKit SCSS framework vendored in `katanakit-js` (`scss/`).
 
 ## Components
 
-| Factory            | Class helper        | What it renders                                   |
-| ------------------ | ------------------- | ------------------------------------------------- |
-| `useButton`        | `useButtonClass`    | Button with variants (`primary`/`secondary`/`ghost`/`danger`), sizes and loading state. |
-| `useInput`         | `useInputClass`     | Accessible text field (label + input + help/error, `aria-invalid`/`aria-describedby`). |
-| `useCard`          | `useCardClass`      | Card with optional header, body and footer.       |
-| `useBadge`         | `useBadgeClass`     | Status pill with five semantic variants.          |
-| `useAlert`         | `useAlertClass`     | Alert with variants, optional title/message and accessible dismissal. |
+| Factory | Class helper | What it renders |
+| --- | --- | --- |
+| `useButton` | `buttonClass` | Button with variants (`primary`/`secondary`/`ghost`/`danger`), sizes, loading/disabled state. Pass `ariaLabel` for icon-only buttons, where no visible text names the control. |
+| `useInput` | `inputClass` | Accessible text field (label + input + help/error, `aria-invalid`/`aria-describedby`). Also forwards `autocomplete`, `inputmode` and `spellCheck`. |
+| `useCard` | `cardClass` | Card with optional header, body and footer. |
+| `useBadge` | `badgeClass` | Status pill with five semantic variants. |
+| `useAlert` | `alertClass` | Alert with variants, optional title/message and accessible dismissal. |
+| `useBanner` | `bannerClass` | Promo banner (hero/card/bar) with price, countdown and CTA. Set `priority` on the image when the banner is above the fold. |
+| `useModalStore` / `modal` | `modalClass` | Native `<dialog>` in the top layer, with a focus trap and focus restoration. |
+| `useSelect` | `selectClass` | Select-only combobox built on the WAI-ARIA pattern (`aria-activedescendant`, typeahead). |
+| `useTabs` | `tabsClass` | Tablist with roving `tabindex`, automatic or manual activation. |
+| `useToast` / `toast` | `toastClass` | Polite live-region stack, one toast per notification, exit animation. |
 
 The `*Class` helpers are pure strings for SSR or framework templates; the
 factories create DOM elements and throw outside a DOM environment.

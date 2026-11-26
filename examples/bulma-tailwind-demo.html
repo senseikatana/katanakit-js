@@ -31,7 +31,8 @@
             color: #374151;
         }
 
-        /* Foco visible: los botones utilitarios usan solo hover; sin esto el anillo de foco desaparece. */
+        /* Visible focus: the utility buttons above only define hover states, so
+           without this rule a keyboard user gets no focus indicator at all. */
         button:focus-visible,
         a:focus-visible {
             outline: 2px solid #7c3aed;

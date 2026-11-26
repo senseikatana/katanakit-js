@@ -23,7 +23,7 @@ assets are vendored.
 | Buttons | `useButton()` — 4 variants, 3 sizes, `loading`, `disabled` |
 | Badges | `useBadge()` — neutral, info, success, warning, danger |
 | Alerts | `useAlert()` — all variants, `role="alert"` for danger |
-| Forms | `useInput()` (help/error/required/disabled), `useSelect()` |
+| Forms | `useInput()` (help/error/required/disabled, plus `autocomplete`/`inputmode`/`spellCheck`), `useSelect()` |
 | Tabs | `useTabs()` with a disabled tab, roving tabindex |
 | Cards | `useCard()` — default and `elevated`, footer slot |
 | Modal | `modal.open()` — simple, small, and a form dialog with focus traps |
@@ -62,6 +62,16 @@ published copy.
 - The only CSS written for this example is `dashboard.css` — the shell
   (sidebar, sticky top bar, table chrome). Components, tokens and utilities
   come from the kit.
+- Mock records store numbers and ISO dates; `Intl.NumberFormat` and
+  `Intl.DateTimeFormat` render them. Currency, counts and dates therefore read
+  correctly per locale instead of being baked into the data as strings.
+- The form fields set `autocomplete` (and `spellCheck={false}` on the email
+  field) so password managers and mobile keyboards behave. The search filter
+  opts out of autocomplete entirely.
+- The shell respects `prefers-reduced-motion` for smooth scrolling, keeps
+  `font-variant-numeric: tabular-nums` on the stat cards and the orders table so
+  figures line up, and gives the sidebar links the same visible focus ring as
+  the kit's components.
 - Dark mode is the kit's `:root[data-theme="dark"]` token override; the toggle
   writes the attribute, nothing recompiles.
 - To compose the same CSS with a Tailwind 4 pipeline (optionally FlyonUI or

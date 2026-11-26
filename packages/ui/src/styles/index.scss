@@ -179,6 +179,10 @@ html {
 	color: var(--neutral-400);
 }
 
+// `:focus-visible`, not `:focus`: the ring is for keyboard users. A mouse
+// click that opens the field should not paint a focus halo around it, and a
+// keyboard user must still get one. The border colour changes on both
+// (a text input should look active while you type), the ring only on keyboard.
 .input:focus-visible {
 	outline: none;
 	border-color: var(--purple-500);
@@ -348,6 +352,8 @@ html {
 	font-weight: 600;
 }
 
+// Long unbroken strings (URLs, stack traces, hashes) must wrap inside the
+// alert instead of stretching it past the viewport.
 .alert__message {
 	overflow-wrap: anywhere;
 	min-width: 0;
@@ -662,6 +668,9 @@ html {
 	width: 100%;
 	max-height: calc(100vh - var(--spacing-12));
 	overflow-y: auto;
+	// A tall dialog scrolls internally. Without this, scrolling past the end
+	// chains to the page behind it: the backdrop stays put while the content
+	// under it moves, which reads as a broken layout.
 	overscroll-behavior: contain;
 	padding: var(--spacing-5);
 	border: 1px solid var(--neutral-200);

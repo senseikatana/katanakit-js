@@ -308,6 +308,11 @@ export function useBanner(options: BannerOptions = {}): HTMLElement {
 		const image = document.createElement("img");
 		image.src = options.image;
 		image.alt = options.imageAlt ?? "";
+		// Lazy is the safe default, but a hero image that lazy-loads is an LCP
+		// regression: the browser discovers it late and the largest paint waits.
+		// `priority` flips the same element to eager with a high fetch
+		// priority, so callers can mark the one image that is above the fold
+		// without giving up the default for every offer strip below it.
 		if (options.priority) {
 			image.loading = "eager";
 			image.setAttribute("fetchpriority", "high");

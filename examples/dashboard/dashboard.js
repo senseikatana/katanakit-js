@@ -81,6 +81,10 @@ const on = (id, event, handler) => useOn(byId(id), event, handler);
 /* Overview                                                                   */
 /* -------------------------------------------------------------------------- */
 
+// Money, counts and dates are formatted through `Intl`, never as literal
+// strings. The data below stores numbers and ISO dates; the presentation layer
+// decides how they read, so changing locale or currency is a one-line edit
+// instead of a sweep through every mock record.
 const formatCurrency = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
 const formatNumber = new Intl.NumberFormat("en-US");
 const formatDate = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric" });

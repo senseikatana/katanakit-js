@@ -65,6 +65,10 @@ export function useButton(options: ButtonOptions = {}): HTMLButtonElement {
 	const button = document.createElement("button");
 	button.type = options.type ?? "button";
 	button.className = buttonClass(options);
+	// An icon-only button has no visible text, so a screen reader has nothing
+	// to announce unless we give it a name. `ariaLabel` is that name. When a
+	// visible `label` exists it already names the button, and an `aria-label`
+	// on top of it would only override the visible wording for assistive tech.
 	if (options.ariaLabel && !options.label) {
 		button.setAttribute("aria-label", options.ariaLabel);
 	} else {
