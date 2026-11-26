@@ -1,3 +1,8 @@
+---
+title: Query examples
+description: The same TanStack Query cache driven through six framework adapters.
+---
+
 # Query examples
 
 Framework-free and per-framework demos for the query layer. The engine is
@@ -7,12 +12,12 @@ reactivity bridge changes.
 
 | Example                            | Entry point                     | Reactivity                              |
 | ---------------------------------- | ------------------------------- | --------------------------------------- |
-| [`vanilla.ts`](./vanilla.ts)       | `katanakit-js/adapters/vanilla` | you own the loop (`observer.subscribe`) |
-| [`react.tsx`](./react.tsx)         | `katanakit-js/adapters/react`   | `useSyncExternalStore` (hooks)          |
-| [`vue.vue`](./vue.vue)             | `katanakit-js/adapters/vue`     | `shallowReactive` object                |
-| [`solid.tsx`](./solid.tsx)         | `katanakit-js/adapters/solid`   | fine-grained store                      |
-| [`svelte.svelte`](./svelte.svelte) | `katanakit-js/adapters/svelte`  | `Readable` store (`$query`)             |
-| [`angular.ts`](./angular.ts)       | `katanakit-js/adapters/angular` | one signal per field                    |
+| [`vanilla.ts`](https://github.com/senseikatana/katanakit-js/blob/main/examples/query/vanilla.ts)       | `katanakit-js/adapters/vanilla` | you own the loop (`observer.subscribe`) |
+| [`react.tsx`](https://github.com/senseikatana/katanakit-js/blob/main/examples/query/react.tsx)         | `katanakit-js/adapters/react`   | `useSyncExternalStore` (hooks)          |
+| [`vue.vue`](https://github.com/senseikatana/katanakit-js/blob/main/examples/query/vue.vue)             | `katanakit-js/adapters/vue`     | `shallowReactive` object                |
+| [`solid.tsx`](https://github.com/senseikatana/katanakit-js/blob/main/examples/query/solid.tsx)         | `katanakit-js/adapters/solid`   | fine-grained store                      |
+| [`svelte.svelte`](https://github.com/senseikatana/katanakit-js/blob/main/examples/query/svelte.svelte) | `katanakit-js/adapters/svelte`  | `Readable` store (`$query`)             |
+| [`angular.ts`](https://github.com/senseikatana/katanakit-js/blob/main/examples/query/angular.ts)       | `katanakit-js/adapters/angular` | one signal per field                    |
 
 Run the vanilla one (no framework, no network — it uses a fake API). It imports
 the built package, so build once first:
@@ -138,7 +143,7 @@ const unsubscribe = observer.subscribe(render);
 render(); // paint the current state immediately
 ```
 
-See [`vanilla.ts`](./vanilla.ts) for a full runnable walkthrough: lifecycle,
+See [`vanilla.ts`](https://github.com/senseikatana/katanakit-js/blob/main/examples/query/vanilla.ts) for a full runnable walkthrough: lifecycle,
 cache hits, `invalidateQueries` → automatic refetch, mutation, teardown.
 
 ## Notes

@@ -398,19 +398,19 @@ exclusively for Observer callbacks the service invokes.
 
 Runnable projects live in [`examples/`](./examples):
 
-| Example | What it shows |
-| --- | --- |
-| [`api-manager`](./examples/api-manager) | Typed HTTP clients, interceptors, Safe Results |
-| [`query`](./examples/query) | TanStack Query caching and framework adapters |
-| [`astro`](./examples/astro) | SSR-safe imports and the Astro integration |
-| [`vue`](./examples/vue) | Reactive signals inside Vue |
-| [`drizzle`](./examples/drizzle) | The Drizzle tables, lazy client and typed queries |
-| [`prisma`](./examples/prisma) | The Prisma contract and typed queries |
-| [`assistant`](./examples/assistant) | The AI assistant with a capability guard |
-| [`notion`](./examples/notion) · [`wordpress`](./examples/wordpress) | Content integrations |
-| [`agent`](./examples/agent) · [`observer`](./examples/observer) · [`geometry`](./examples/geometry) | Agent providers, watchers, geometry helpers |
-| [`seed`](./examples/seed) | Faker-driven test data |
-| [`dashboard`](./examples/dashboard) | Every documented UI component composed into a full admin dashboard |
+| Example | What it shows | Docs |
+| --- | --- | --- |
+| [`api-manager`](./examples/api-manager) | Typed HTTP clients, interceptors, Safe Results | |
+| [`query`](./examples/query) | TanStack Query caching and framework adapters | [Query](./docs/examples/query.md) |
+| [`astro`](./examples/astro) | SSR-safe imports and the Astro integration | |
+| [`vue`](./examples/vue) | Reactive signals inside Vue | |
+| [`drizzle`](./examples/drizzle) | The Drizzle tables, lazy client and typed queries | |
+| [`prisma`](./examples/prisma) | The Prisma contract and typed queries | |
+| [`assistant`](./examples/assistant) | The AI assistant with a capability guard | [Assistant](./docs/examples/assistant.md) |
+| [`notion`](./examples/notion) · [`wordpress`](./examples/wordpress) | Content integrations | |
+| [`agent`](./examples/agent) · [`observer`](./examples/observer) · [`geometry`](./examples/geometry) | Agent providers, watchers, geometry helpers | |
+| [`seed`](./examples/seed) | Faker-driven test data | [Seed data](./docs/examples/seed.md) |
+| [`dashboard`](./examples/dashboard) | Every documented UI component composed into a full admin dashboard | [Dashboard](./docs/examples/dashboard.md) |
 
 ---
 

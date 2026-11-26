@@ -13,7 +13,6 @@ const docsSite = JSON.parse(readFileSync(join(ROOT, "scripts", "docs-site.json")
 const SITE_ORIGIN = docsSite.siteOrigin;
 const DOCS_BASE = docsSite.docsBase;
 const DOCS_ORIGIN = `${SITE_ORIGIN}${DOCS_BASE}`;
-const DOCS_HOME_URL = `${SITE_ORIGIN}${docsSite.docsHome}`;
 const REPOSITORY = process.env.GITHUB_REPOSITORY ?? "senseikatana/katanakit-js";
 const MANIFEST = ".katanakit-wiki-manifest.json";
 
@@ -26,21 +25,23 @@ export function wikiPageName(sourcePath) {
 		.join("-");
 }
 
+/**
+ * Tracked Markdown that belongs in the Wiki.
+ *
+ * Hand-written documentation lives in two places only: the root `README.md`
+ * and `docs/`. Everything under `docs/` is either written there or generated
+ * by `scripts/docs-prepare.mjs`, and the generated files are gitignored, so
+ * `git ls-files` already filters them out. Example sources keep a README-less
+ * layout on purpose: their documentation is `docs/examples/*.md`, so moving a
+ * demo never strands a page the Wiki still has to publish.
+ */
 function sourceFiles() {
-	return execFileSync(
-		"git",
-		["ls-files", "-z", "README.md", "docs", "examples", "packages/ui"],
-		{ cwd: ROOT, encoding: "utf8" },
-	)
+	return execFileSync("git", ["ls-files", "-z", "README.md", "docs"], {
+		cwd: ROOT,
+		encoding: "utf8",
+	})
 		.split("\0")
-		.filter(
-			(file) =>
-				file.endsWith(".md") &&
-				(file === "README.md" ||
-					file.startsWith("docs/") ||
-					file.startsWith("examples/") ||
-					file.startsWith("packages/ui/")),
-		)
+		.filter((file) => file.endsWith(".md") && (file === "README.md" || file.startsWith("docs/")))
 		.sort();
 }
 
@@ -296,69 +297,26 @@ function toWikiMarkdown(body) {
 }
 
 export function cleanPage(sourcePath, content, pagesBySource) {
-	let { content: body } = splitFrontmatter(content);
-	body = toWikiMarkdown(body);
-	if (sourcePath === "docs/index.md") {
-		return [
-			"# Documentation",
-			"",
-			"Browse the KatanaKit guides, tutorials, design notes and UI Kit references.",
-			"",
-			`- [Getting Started](${pagesBySource.get("docs/guides/getting-started.md")})`,
-			`- [First API Client Tutorial](${pagesBySource.get("docs/tutorials/first-api-client.md")})`,
-			`- [Services](${pagesBySource.get("docs/guides/services/index.md")})`,
-			`- [Architecture](${pagesBySource.get("docs/guides/architecture.md")})`,
-			`- [Explanation and decisions](${pagesBySource.get("docs/explanation/index.md")})`,
-			`- [UI Kit](${pagesBySource.get("docs/ui-kit/index.md")})`,
-			"",
-			`The complete documentation site and generated API reference are available at [${SITE_ORIGIN.replace(/^https?:\/\//, "")}${docsSite.docsHome}](${DOCS_HOME_URL}).`,
-			"",
-		]
-			.join("\n")
-			.trimEnd()
-			.concat("\n");
-	}
-	return `${rewriteMarkdownLinks(body, sourcePath, pagesBySource).trimEnd()}\n`;
+	const { content: body } = splitFrontmatter(content);
+	return `${rewriteMarkdownLinks(toWikiMarkdown(body), sourcePath, pagesBySource).trimEnd()}\n`;
 }
 
 function sidebar(pages, pagesBySource) {
 	const sections = [
 		{
 			title: "Start here",
-			sources: [
-				"README.md",
-				"docs/index.md",
-				"docs/guides/getting-started.md",
-				"docs/tutorials/first-api-client.md",
-			],
-		},
-		{
-			title: "Guides",
-			sources: pages
-				.filter(
-					({ source }) =>
-						source.startsWith("docs/guides/") &&
-						source !== "docs/guides/getting-started.md" &&
-						source !== "docs/guides/index.md",
-				)
-				.map(({ source }) => source),
-		},
-		{
-			title: "Explanation",
-			sources: pages
-				.filter(({ source }) => source.startsWith("docs/explanation/"))
-				.map(({ source }) => source),
+			sources: ["README.md", "docs/index.md"],
 		},
 		{
 			title: "UI Kit",
 			sources: pages
-				.filter(({ source }) => source.startsWith("docs/ui-kit/"))
+				.filter(({ source }) => source.startsWith("docs/packages/"))
 				.map(({ source }) => source),
 		},
 		{
-			title: "Examples and packages",
+			title: "Examples",
 			sources: pages
-				.filter(({ source }) => source.startsWith("examples/") || source.startsWith("packages/"))
+				.filter(({ source }) => source.startsWith("docs/examples/"))
 				.map(({ source }) => source),
 		},
 	];

@@ -1,3 +1,8 @@
+---
+title: Seed data example
+description: Faker-driven fixtures you can regenerate for tests and demos.
+---
+
 # Seed data example
 
 Deterministic **users, products and orders** generated with the Faker service

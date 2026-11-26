@@ -185,8 +185,8 @@ Biggest gaps at the baseline: `viewport.service.ts` (117 statements, 0%),
 - `src/prisma/` — Prisma schema and conversation store.
 - `src/index.ts` — main barrel (public API surface).
 - `tests/` — Vitest unit tests (import from `src/` via the `@/` alias).
-- `examples/` — runnable demos for all adapters and frameworks.
-- `docs/` — VitePress documentation site (keep in sync with code changes).
+- `examples/` — runnable demos for all adapters and frameworks. Their documentation lives in `docs/examples/`.
+- `docs/` — every hand-written document in the repository, plus the generated API reference and changelog page. Start at `docs/index.md`; keep it in sync with code changes.
 - `packages/ui/` — private `@katanakit/ui` workspace: Katana UI foundations (button, input, card, badge, alert) styled with the SCSS framework vendored in `scss/`.
 
 ## Updating documentation
@@ -296,8 +296,9 @@ is not yet wired.
 
 The GitHub Wiki is a separate Git repository. The
 `.github/workflows/wiki-sync.yml` workflow regenerates its pages from the
-tracked Markdown in `README.md`, `docs/`, `examples/` and `packages/ui/` after
-those files change on `main`. It can also be run manually from the Actions tab.
+tracked Markdown in `README.md` and `docs/` after those files change on
+`main`. Every hand-written page lives under `docs/`, so a new example or package
+never needs a second place to register its page. It can also be run manually from the Actions tab.
 
 To authorize Wiki pushes, create a short-lived classic personal access token
 with the `public_repo` scope and add it under **Settings → Secrets and variables

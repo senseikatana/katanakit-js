@@ -1,3 +1,8 @@
+---
+title: Dashboard example
+description: Every documented UI component composed into one working admin screen.
+---
+
 # Dashboard example
 
 A complete admin dashboard built **only** with the documented katanakit-js

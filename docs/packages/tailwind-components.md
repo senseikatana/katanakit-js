@@ -1,3 +1,8 @@
+---
+title: Tailwind components
+description: Copy-paste Tailwind CSS 4 snippets kept outside the compiled package.
+---
+
 # Tailwind components
 
 Copy-paste UI snippets for Tailwind CSS 4, kept next to the UI kit but **outside

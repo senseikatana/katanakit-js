@@ -1,3 +1,8 @@
+---
+title: Assistant demo
+description: A tool-calling AI assistant with a confined file reader and note storage.
+---
+
 # Kitt digital assistant (generic demo)
 
 Copy this folder into another project, swap the knowledge base and tools, and keep the same wiring.

@@ -1,3 +1,8 @@
+---
+title: "@katanakit/ui"
+description: "Framework-agnostic components: pure class builders and DOM factories."
+---
+
 # @katanakit/ui
 
 Katana UI foundations — framework-agnostic components styled with

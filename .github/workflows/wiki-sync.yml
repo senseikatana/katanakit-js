@@ -7,9 +7,6 @@ on:
   paths:
    - README.md
    - docs/**/*.md
-   - examples/**/*.md
-   - packages/ui/README.md
-   - packages/ui/**/*.md
    - scripts/sync-wiki.mjs
    - .github/workflows/wiki-sync.yml
  workflow_dispatch:

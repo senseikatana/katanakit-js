@@ -12,8 +12,7 @@
 		"./styles.css": "./dist/styles.css"
 	},
 	"files": [
-		"dist",
-		"README.md"
+		"dist"
 	],
 	"scripts": {
 		"build": "tsc6 -p tsconfig.json && sass ../../scss/main.scss dist/base.css --no-source-map --style=compressed --quiet-deps && sass src/styles/bulma-tailwind.scss dist/bulma-tailwind.css --no-source-map --style=compressed --quiet-deps --load-path=../.. --load-path=../../node_modules && sass src/styles/index.scss dist/components.css --no-source-map --style=compressed --quiet-deps --load-path=../.. --load-path=../../node_modules && node scripts/concat-css.mjs",
