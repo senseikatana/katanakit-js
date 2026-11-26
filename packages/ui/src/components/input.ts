@@ -92,6 +92,10 @@ export function useInput(options: InputOptions = {}): InputElements {
 		root.append(label);
 	}
 
+	// `autocomplete`, `inputmode` and `spellcheck` are browser hints, not
+	// component state. The factory exposes them so callers do not have to reach
+	// into the returned `input` and set attributes by hand: password managers,
+	// mobile keyboards and spellcheckers all key off these three.
 	const input = document.createElement("input");
 	input.className = inputClass(options);
 	input.type = options.type ?? "text";
@@ -101,7 +105,11 @@ export function useInput(options: InputOptions = {}): InputElements {
 	if (options.placeholder) input.placeholder = options.placeholder;
 	if (options.disabled) input.disabled = true;
 	if (options.required) input.required = true;
-	if (options.autocomplete !== undefined) input.autocomplete = options.autocomplete;
+	// The DOM property is typed as the `AutoFill` union, which cannot express
+	// every valid token a caller may want (`"one-time-code"`, vendor hints).
+	// Writing the attribute keeps the component honest about accepting a plain
+	// string and avoids a cast at every call site.
+	if (options.autocomplete !== undefined) input.setAttribute("autocomplete", options.autocomplete);
 	if (options.inputmode !== undefined) input.inputMode = options.inputmode;
 	if (options.spellCheck !== undefined) input.spellcheck = options.spellCheck;
 	if (options.error) {
