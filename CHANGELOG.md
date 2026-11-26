@@ -8,6 +8,37 @@ For installation and usage, see the
 [published release notes](https://senseikatana.com/en/docs/changelog) or return to
 the [project repository](https://github.com/senseikatana/katanakit-js).
 
+## [7.5.5] - 2026-11-26
+
+What's news:
+
+- [ ] docs(ui): explain the accessible behaviour behind each fix
+  - `examples/bulma-tailwind-demo.html`
+  - `examples/dashboard/README.md`
+  - `examples/dashboard/dashboard.js`
+  - `packages/ui/README.md`
+  - `packages/ui/src/components/alert.ts`
+  - `packages/ui/src/components/banner.ts`
+  - `packages/ui/src/components/button.ts`
+  - `packages/ui/src/components/select.ts`
+  - `packages/ui/src/components/toast.ts`
+  - `packages/ui/src/styles/index.scss`
+- [ ] fix(ui): accept any autocomplete token on useInput
+  - `packages/ui/src/components/input.ts`
+- [ ] style(components): add amount, dateLabel and formatCurrency
+  - `examples/bulma-tailwind-demo.html`
+  - `examples/dashboard/dashboard.css`
+  - `examples/dashboard/dashboard.js`
+  - `examples/dashboard/index.html`
+  - `packages/ui/src/components/alert.ts`
+  - `packages/ui/src/components/banner.ts`
+  - `packages/ui/src/components/button.ts`
+  - `packages/ui/src/components/input.ts`
+  - `packages/ui/src/components/select.ts`
+  - `packages/ui/src/components/toast.ts`
+  - `packages/ui/src/styles/index.scss`
+  - `tests/e2e/tabs-select.browser.test.ts`
+
 ## [7.5.4] - 2026-11-18
 
 Highlights: feat(INPUT-SURFACE-INVENTORY.md): add facade, grouped and isRecord, plus 1 more change.
