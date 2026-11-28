@@ -19,8 +19,8 @@ describe("sync-wiki", () => {
 		]);
 		const markdown = [
 			"[Errors](../guides/errors.md#safe-results)",
-			"[Tutorial](https://samuraicoder.dev/docs/tutorials/first-api-client)",
-			"[Reference](https://samuraicoder.dev/docs/api/)",
+			"[Tutorial](https://senseikatana.com/docs/tutorials/first-api-client)",
+			"[Reference](https://senseikatana.com/docs/api/)",
 			"`[not a link](../guides/errors.md)`",
 			"```md",
 			"[also not a link](../guides/errors.md)",
@@ -31,7 +31,7 @@ describe("sync-wiki", () => {
 			[
 				"[Errors](Docs-Guides-Errors#safe-results)",
 				"[Tutorial](Docs-Tutorials-First-api-client)",
-				"[Reference](https://samuraicoder.dev/docs/api/)",
+				"[Reference](https://senseikatana.com/docs/api/)",
 				"`[not a link](../guides/errors.md)`",
 				"```md",
 				"[also not a link](../guides/errors.md)",

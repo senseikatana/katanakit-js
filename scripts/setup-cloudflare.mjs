@@ -28,7 +28,7 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const API = "https://api.cloudflare.com/client/v4";
 
 const PROJECTS = [
-	// The apexes (senseikatana.com, samuraicoder.dev) serve other apps, so the
+	// The apexes (senseikatana.com) serve other apps, so the
 	// Pages project must NOT own them: the Worker in
 	// senseikatana/workers/docs-proxy owns /docs/* there. docs.senseikatana.com
 	// stays attached only as a legacy redirector — _redirects 301s it to the

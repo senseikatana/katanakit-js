@@ -4,8 +4,8 @@ All notable changes to this project are documented in this file.
 
 For installation and usage, see the
 [README](https://github.com/senseikatana/katanakit-js/blob/main/README.md) and
-[KatanaKit documentation](https://samuraicoder.dev/en/docs/). Browse the
-[published release notes](https://samuraicoder.dev/en/docs/changelog) or return to
+[KatanaKit documentation](https://senseikatana.com/docs/). Browse the
+[published release notes](https://senseikatana.com/docs/changelog) or return to
 the [project repository](https://github.com/senseikatana/katanakit-js).
 
 ## [7.6.0] - 2026-11-28
