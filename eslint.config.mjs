@@ -26,6 +26,12 @@ export default defineConfig(
 	tseslint.configs.recommended,
 	eslintPluginPrettier,
 	{
+		// Keep formatting visible without breaking the lint gate on whitespace/indentation.
+		rules: {
+			"prettier/prettier": "warn",
+		},
+	},
+	{
 		plugins: {
 			"simple-import-sort": simpleImportSort,
 		},

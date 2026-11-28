@@ -23,9 +23,9 @@ jobs:
       - name: Checkout senseikatana (docs)
         uses: actions/checkout@v4
         with:
-          repository: senseikatana/senseikatana
+          repository: senseikatana/katanakit-js
           path: senseikatana
-          token: ${{ secrets.SENSEIKATANA_TOKEN }}
+          token: ${{ secrets.GITHUB_PERSONAL_ACCESS_TOKEN }}
 
       - uses: oven-sh/setup-bun@v2
 
@@ -64,7 +64,7 @@ jobs:
         if: steps.version.outputs.published == 'not-published'
         run: cd katanakit-js && npm publish --access public
         env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_API_TOKEN }}
 
       - name: Deploy docs to Cloudflare Pages
         run: cd senseikatana && bun run docs:deploy

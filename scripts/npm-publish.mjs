@@ -86,11 +86,11 @@ if (isForbiddenVersion(version)) {
 console.log(`\n📦 ${PKG}@${version} (tag ${tag})\n`);
 
 if (run("git", ["status", "--porcelain"])) {
-	fail("El árbol de trabajo no está limpio.", "Terminá tu flujo de release (useGit push) antes de publicar.");
+	fail("El árbol de trabajo no está limpio.", "Terminá tu flujo de release (onGit push) antes de publicar.");
 }
 
 if (!runOr("git", ["rev-parse", "-q", "--verify", `refs/tags/${tag}`])) {
-	fail(`El tag ${tag} no existe localmente.`, "Cortá el release primero (useGit push --release).");
+	fail(`El tag ${tag} no existe localmente.`, "Cortá el release primero (onGit push --release).");
 }
 
 if (!runOr("git", ["ls-remote", "--exit-code", "--tags", "origin", `refs/tags/${tag}`])) {
@@ -109,7 +109,7 @@ if (runOr("git", ["merge-base", "--is-ancestor", tagCommit, "HEAD"]) === undefin
 if (runOr("git", ["diff", "--quiet", tagCommit, "HEAD", "--", ...SHIPPED_PATHS]) === undefined) {
 	fail(
 		`Hay cambios sin liberar entre ${tag} y HEAD en rutas que se publican.`,
-		"El tarball no coincidiría con el tag: cortá un release nuevo (useGit push --release) o volvé al commit tagueado.",
+		"El tarball no coincidiría con el tag: cortá un release nuevo (onGit push --release) o volvé al commit tagueado.",
 	);
 }
 

@@ -28,12 +28,14 @@ These rules keep the codebase consistent and maintainable. Please read
    Strategy/Observer/Factory/Facade/Adapter where it makes sense. Preserve the
    pattern when extending a service. `adapters/nuxt` is the one deliberate
    exception: it exports pure functions, not a singleton.
-3. **`use*` convention** — every public method (except `getInstance()`) uses the
-   `use` prefix (like React hooks), e.g. `useInit`, `useFetch`, `useLogger`,
-   `useCreateSignal`. This makes the API consistent and predictable.
+3. **`on*` convention** — never use the `use` prefix. Public methods use
+   descriptive names, and module-level helpers use `on<Name>` (e.g. `onInit`,
+   `onFetch`, `onLogger`, `onCreateSignal`). Pure class methods keep plain
+   descriptive names (`filter`, `get`, `can`). This makes the API consistent
+   and predictable without colliding with React hooks.
 4. **`@/` alias in `src/`, `.js` extensions preserved** — the package is
    `"type": "module"` and compiles with `module: nodenext`. Import across folders
-   with the alias, never a `../../` chain: `import { useLogger } from
+   with the alias, never a `../../` chain: `import { onLogger } from
    "@/core/services/logger.service.js"`. Keep the `.js` extension — it is what
    makes the output valid ESM — and keep a same-folder `./x.js` relative, where
    it is already the shortest form.
@@ -45,14 +47,17 @@ These rules keep the codebase consistent and maintainable. Please read
    only appears when someone installs the package.
 5. **Destructured exports** — services expose their methods as arrow-function
    class fields and re-export them destructured at the bottom of the module
-   (`export const { useLogger, ... } = LoggerService.getInstance();`) so consumers
+   (`export const { onLogger, ... } = LoggerService.getInstance();`) so consumers
    can tree-shake and call them without binding `this`. For modules whose
    consumers are expected to hold an instance (`ObserverService`,
    `SensorsUtils`, `WorkerService`), exporting the singleton instance or a
    stable `getInstance()` is acceptable — document the choice.
 6. **Single source of truth for types** — every contract and shared domain type
-   lives under `src/types/`: `core/` for services, `adapters/` for frameworks and
-   integrations, `cli/` for CLI features. `src/types/index.ts` is the barrel.
+   lives under `src/types/`, organized by feature (FBA): one folder per domain
+   or integration (`core/`, `astro/`, `express/`, `insforge/`, `notion/`,
+   `rss/`, `vue/`, `wordpress/`, `cli/`), each with an `index.ts` barrel;
+   leaf modules split by topic where it helps (`core/access.ts`,
+   `cli/keyvault.ts`). `src/types/index.ts` re-exports the feature barrels.
    Services reference these interfaces (`I*`, `LogStrategy`, `StorageStrategy`,
    ...) instead of re-declaring shapes.
 7. **Framework adapters as subpaths** — anything that imports a framework
@@ -93,7 +98,7 @@ Useful scripts:
 | **lint**    | `bun run lint`         | ESLint over `src` and the UI package |
 |             | `bun run lint`         | ESLint over `src` and the UI package |
 | **build**   | `bun run clean`        | Removes every regenerable artifact (`-- --dry` previews) |
-|             | `bun run build`        | `clean` → compile to `dist/` → build the UI → sync versions → typecheck the examples |
+|             | `bun run build`        | `clean` → `build:lib` (compile + `tsc-alias`, UI, styles, version sync, package verification) |
 |             | `bun run build:ui`     | Builds `@katanakit/ui` (vendored framework + components CSS) |
 | **develop** | `bun run dev`          | VitePress dev server (delegates to `senseikatana/docs`) |
 | **develop** | `bun run dev`          | VitePress dev server (delegates to `senseikatana/docs`) |
@@ -185,7 +190,6 @@ Biggest gaps at the baseline: `viewport.service.ts` (117 statements, 0%),
 - `src/prisma/` — Prisma schema and conversation store.
 - `src/index.ts` — main barrel (public API surface).
 - `tests/` — Vitest unit tests (import from `src/` via the `@/` alias).
-- `examples/` — runnable demos for all adapters and frameworks. Their documentation lives in `docs/examples/`.
 - `docs/` — every hand-written document in the repository, plus the generated API reference and changelog page. Start at `docs/index.md`; keep it in sync with code changes.
 - `packages/ui/` — private `@katanakit/ui` workspace: Katana UI foundations (button, input, card, badge, alert) styled with the SCSS framework vendored in `scss/`.
 
@@ -332,7 +336,7 @@ instead.
 There is no CI or release pipeline; releases are cut locally. The GitHub Wiki
 sync is the only automated workflow and does not build or publish releases.
 
-- **`useGit push --release` / `useGit release create`** — computes the bump
+- **`onGit push --release` / `onGit release create`** — computes the bump
   level from Conventional Commits, then calls
   `scripts/generate-release-notes.mjs <tag> --write` when the script exists.
   That writes the complete `CHANGELOG.md` section (every commit type, with the
@@ -341,7 +345,7 @@ sync is the only automated workflow and does not build or publish releases.
   publishes the GitHub release.
 - **`bun run release`** — `build` + changelog `--write` + `bun run
   publish`. Use it for the full path once the release is tagged with
-  `useGit`.
+  `onGit`.
 - **`scripts/npm-publish.mjs`** — preflight only + publish: verifies a clean tree,
   `v<version>` present locally and on origin, a `## [<version>]` CHANGELOG
   section, synced README/docs version refs, a built `dist/` and that the
@@ -360,7 +364,7 @@ Versions must be synchronized across:
 
 1. `package.json` — the source of truth
 2. npm registry — published via `npm publish`
-3. GitHub tags — created by `useGit release create`
+3. GitHub tags — created by `onGit release create`
 
 `node scripts/generate-release-notes.mjs --sync-versions` (also run by
 `bun run build`) mirrors `package.json` and every version pinned in
@@ -377,7 +381,7 @@ git tag --sort=-creatordate     # check tags
 ## Pull request checklist
 
 - [ ] Code follows the development contract above.
-- [ ] All new public methods use the `use*` prefix (except `getInstance`).
+- [ ] All new public methods avoid the `use*` prefix; module helpers use `on<Name>`.
 - [ ] Relative imports inside `src/` carry explicit `.js` extensions.
 - [ ] New contracts/types were added to `src/types/` (not re‑declared).
 - [ ] New framework code is reachable via a subpath, not the main barrel.

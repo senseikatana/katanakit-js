@@ -48,7 +48,7 @@ Three steps: configure the client once, call it, branch on the result. Nothing
 throws for an expected failure.
 
 ```ts
-import { defineApiConfig, useGetApi } from "katanakit-js";
+import { defineApiConfig, onGet } from "katanakit-js";
 
 // 1. Declare the API once, at module scope.
 defineApiConfig({
@@ -59,7 +59,7 @@ defineApiConfig({
 });
 
 // 2. Call it. The path params are typed from the endpoint name.
-const result = await useGetApi<{ name: string }>("pokeapi", "pokemonById", {
+const result = await onGet<{ name: string }>("pokeapi", "pokemonById", {
   params: { id: 25 },
 });
 
@@ -78,7 +78,7 @@ whole client in one object — `apis` to register, `data()` for mutable state,
 `onInit` for one-time setup, and `methods` for callable requests:
 
 ```ts
-import { defineApiConfig, useFetch } from "katanakit-js";
+import { defineApiConfig, onFetch } from "katanakit-js";
 
 export default defineApiConfig({
   apis: {
@@ -94,7 +94,7 @@ export default defineApiConfig({
   methods: {
     async getPokemon(id: number) {
       this.data.calls += 1;
-      return useFetch("pokeapi", "pokemonById", { params: { id } });
+      return onFetch("pokeapi", "pokemonById", { params: { id } });
     },
   },
 });
@@ -130,7 +130,7 @@ Parsing an untrusted payload is the one thing worth doing every time. It turns a
 runtime surprise into a compile-time error:
 
 ```ts
-import { useValidate } from "katanakit-js";
+import { onValidate } from "katanakit-js";
 import { z } from "zod";
 
 const Pokemon = z.object({
@@ -139,7 +139,7 @@ const Pokemon = z.object({
   types: z.array(z.object({ type: z.object({ name: z.string() }) })),
 });
 
-const parsed = useValidate(Pokemon, await result.data);
+const parsed = onValidate(Pokemon, await result.data);
 
 if (parsed.ok) {
   parsed.data.types[0]?.type.name; // fully typed
@@ -160,16 +160,16 @@ key), every call returns a Safe Result and never throws, and the rate source is
 a port — swap in a live-market provider when you need one:
 
 ```ts
-import { useConvertCurrency, useFormatCurrency } from "katanakit-js";
+import { onConvertCurrency, onFormatCurrency } from "katanakit-js";
 
-const result = await useConvertCurrency({ amount: 100, from: "USD", to: "EUR" });
+const result = await onConvertCurrency({ amount: 100, from: "USD", to: "EUR" });
 if (result.ok) {
   result.data.converted; // 88.87 — money: exactly 2 decimals (symmetric rounding)
   result.data.rate;      // 0.88865 — full precision from the source
   result.data.date;      // the day the ECB rate belongs to
 
   // Conversion and formatting are separate concerns — compose them:
-  useFormatCurrency({ amount: result.data.converted, currency: "EUR", locale: "es", digits: 2 });
+  onFormatCurrency({ amount: result.data.converted, currency: "EUR", locale: "es", digits: 2 });
   // "88,87 €"
 }
 ```
@@ -181,7 +181,7 @@ usual traded set. `ARS`, `COP` and `CLP` format fine but are not covered by the
 default source, so those pairs return an explicit error instead of a wrong
 number. Pairs are resolved by dividing through a pivot currency, so a small
 quote never loses precision and both directions are exactly reciprocal.
-Subscribe to rate updates with `useSubscribeRates()`, or implement
+Subscribe to rate updates with `onSubscribeRates()`, or implement
 `ICurrencyRateProvider` and inject it for live quotes.
 
 → [Currency conversion guide](https://senseikatana.com/docs/guides/currency)
@@ -193,16 +193,16 @@ they may do it to this one thing*. Both are needed the moment you share a
 document with one person and not with everybody else.
 
 ```ts
-import { AccessService, useCan, useRegisterRole } from "katanakit-js";
+import { onCan, onRegisterRole } from "katanakit-js";
 
 // The built-in ladder is owner > admin > editor > author > member > guest,
 // and each role inherits everything below it.
-useCan({ id: 1, roles: ["editor"] }, "content:publish"); // true
-useCan({ id: 2, roles: ["author"] }, "content:edit:any"); // false
+onCan({ id: 1, roles: ["editor"] }, "content:publish"); // true
+onCan({ id: 2, roles: ["author"] }, "content:edit:any"); // false
 
 // Register a role for your own domain. Roles and capabilities are open
 // strings, not a closed enum — `nomina:aprobar` is a legal capability.
-useRegisterRole({
+onRegisterRole({
   slug: "rrhh",
   label: "RRHH",
   rank: 4,
@@ -214,13 +214,13 @@ Then resolve against a **specific** resource. Global roles are checked first,
 then grants scoped to that resource:
 
 ```ts
-import { useGrantAwareCan } from "katanakit-js";
+import { onGrantAwareCan } from "katanakit-js";
 
-const decision = useGrantAwareCan({
-  subject,                                   // from useResolveSubject()
+const decision = onGrantAwareCan({
+  subject,                                   // from onResolveSubject()
   resource: { type: "expediente", id: 42 },
   capability: "expediente:read",
-  useGrants: ({ subject, resource }) => listShares(subject.id, resource),
+  onGrants: ({ subject, resource }) => listShares(subject.id, resource),
 });
 
 decision.allowed; // boolean
@@ -237,7 +237,7 @@ Pair it with a directory that refuses to lock you out:
 import { DirectoryService } from "katanakit-js";
 
 const directory = new DirectoryService({ repository });
-const result = await directory.useSuspend(actor, id, "contract ended");
+const result = await directory.suspend(actor, id, "contract ended");
 
 if (!result.ok) {
   // "last_owner", "self_suspension", "privilege_escalation", ...
@@ -257,14 +257,14 @@ normalizes the first two into a single `Principal` so the third never has to
 know which provider produced it:
 
 ```ts
-import { AuthService, useResolveSubject } from "katanakit-js";
-import { useBetterAuthProvider } from "katanakit-js/adapters/better-auth";
+import { AuthService, onResolveSubject } from "katanakit-js";
+import { onBetterAuthProvider } from "katanakit-js/adapters/better-auth";
 
-AuthService.getInstance().useRegister(useBetterAuthProvider(auth));
+AuthService.getInstance().register(onBetterAuthProvider(auth));
 
 // The seam between authentication and authorization. The role lookup is
 // yours, so the core stays free of I/O.
-const subject = await useResolveSubject("better-auth", request, (principal) =>
+const subject = await onResolveSubject("better-auth", request, (principal) =>
   directory.rolesFor(principal.subject),
 );
 
@@ -306,12 +306,12 @@ Framework-free reactivity with automatically tracked dependencies. No build step
 no decorators, no runtime dependency:
 
 ```ts
-import { useCreateEffect, useCreateMemo, useCreateSignal } from "katanakit-js";
+import { onCreateEffect, onCreateMemo, onCreateSignal } from "katanakit-js";
 
-const [count, setCount] = useCreateSignal(0);
-const doubled = useCreateMemo(() => count() * 2);
+const [count, setCount] = onCreateSignal(0);
+const doubled = onCreateMemo(() => count() * 2);
 
-useCreateEffect(() => {
+onCreateEffect(() => {
   console.log("now", doubled()); // re-runs only when `count` actually changes
 });
 
@@ -328,9 +328,9 @@ where there is no DOM to update.
 One import path per runtime, so a bundle only ever contains what it uses:
 
 ```ts
-import { useAuthClient } from "katanakit-js/adapters/vue";
-import { useRequireCapability } from "katanakit-js/adapters/express";
-import { useAstroAuthLocals } from "katanakit-js/adapters/better-auth";
+import { onQuery } from "katanakit-js/adapters/vue";
+import { onRequireCapability } from "katanakit-js/adapters/express";
+import { onAuthClient } from "katanakit-js/adapters/better-auth";
 ```
 
 Available entry points: `express`, `hono`, `bun`, `nestjs`, `nuxt`, `vue`,
@@ -343,16 +343,16 @@ Available entry points: `express`, `hono`, `bun`, `nestjs`, `nuxt`, `vue`,
 ### Typed HTTP, dates, arrays and more
 
 ```ts
-import { useDateAdd, useDateBetween, useDateOrder, useFormat } from "katanakit-js";
+import { DatesService, onDateAdd, onDateBetween, onDateOrder } from "katanakit-js";
 
-useFormat("2026-03-01", "es", { dateStyle: "long" }); // "1 de marzo de 2026"
-useDateAdd("2026-03-01", 30, "days");                 // "2026-03-31"
-useDateBetween("2026-03-01", "2026-04-01", "days");   // 31
-useDateBetween("2026-03-01", "2026-04-01", "months"); // 1
-useDateOrder("2026-04-01", "2026-03-01");             // "after"
+DatesService.getInstance().format("2026-03-01", "es", { dateStyle: "long" }); // "1 de marzo de 2026"
+onDateAdd("2026-03-01", 30, "days");                 // "2026-03-31"
+onDateBetween("2026-03-01", "2026-04-01", "days");   // 31
+onDateBetween("2026-03-01", "2026-04-01", "months"); // 1
+onDateOrder("2026-04-01", "2026-03-01");             // "after"
 ```
 
-`useDateBetween()` is signed and never fractional, and its units are the ones
+`onDateBetween()` is signed and never fractional, and its units are the ones
 Notion uses in its formula editor — `years`, `quarters`, `months`, `weeks`,
 `days`, `hours`, `minutes`.
 
@@ -382,13 +382,22 @@ the submit button reports `aria-busy` until an async `onSubmit` settles. No
 ### One service shape
 
 Every core service is a **Singleton facade class** — `getInstance()` plus
-`use*` methods — re-exported as thin `use*` functions, so the call style is the
-same whether you reach for `FormatterService`, `UnitConverterService` or
-`CurrencyConverterService`. The pattern vocabulary is small and fixed:
-**Singleton**, **Facade**, **Observer**, **Strategy** and **Dependency
-Injection** (`create()` builds an isolated instance with injected
-collaborators). Public methods use the `use*` prefix; `on*` is reserved
-exclusively for Observer callbacks the service invokes.
+descriptive methods — with thin module-level `on*` helpers in the same module
+for the common calls. Both styles reach the same instance, so the call shape
+does not change between `FormatterService`, `UnitConverterService` and
+`CurrencyConverterService`. Pure class methods keep plain names (`filter`,
+`get`, `can`); side-effecting helpers use `on<Name>` (`onFetch`, `onLogger`,
+`onInitTheme`). The pattern vocabulary is small and fixed: **Singleton**,
+**Facade**, **Observer**, **Strategy** and **Dependency Injection** (`create()`
+builds an isolated instance with injected collaborators).
+
+```ts
+import { AccessService, ArrayService, FetchApiManager } from "katanakit-js";
+
+ArrayService.getInstance().filter(products, (product) => product.inStock);
+AccessService.getInstance().can(subject, "content:publish");
+await FetchApiManager.getInstance().get("pokeapi", "pokemonById", { params: { id: 25 } });
+```
 
 → [Service architecture](https://senseikatana.com/docs/explanation/service-architecture)
 
@@ -396,21 +405,190 @@ exclusively for Observer callbacks the service invokes.
 
 ## Examples
 
-Runnable projects live in [`examples/`](./examples):
+These patterns take more than a single call. Each example is embedded here, so
+it stays next to the API it documents.
 
-| Example | What it shows | Docs |
-| --- | --- | --- |
-| [`api-manager`](./examples/api-manager) | Typed HTTP clients, interceptors, Safe Results | |
-| [`query`](./examples/query) | TanStack Query caching and framework adapters | [Query](./docs/examples/query.md) |
-| [`astro`](./examples/astro) | SSR-safe imports and the Astro integration | |
-| [`vue`](./examples/vue) | Reactive signals inside Vue | |
-| [`drizzle`](./examples/drizzle) | The Drizzle tables, lazy client and typed queries | |
-| [`prisma`](./examples/prisma) | The Prisma contract and typed queries | |
-| [`assistant`](./examples/assistant) | The AI assistant with a capability guard | [Assistant](./docs/examples/assistant.md) |
-| [`notion`](./examples/notion) · [`wordpress`](./examples/wordpress) | Content integrations | |
-| [`agent`](./examples/agent) · [`observer`](./examples/observer) · [`geometry`](./examples/geometry) | Agent providers, watchers, geometry helpers | |
-| [`seed`](./examples/seed) | Faker-driven test data | [Seed data](./docs/examples/seed.md) |
-| [`dashboard`](./examples/dashboard) | Every documented UI component composed into a full admin dashboard | [Dashboard](./docs/examples/dashboard.md) |
+<details>
+<summary>Query cache with React</summary>
+
+```tsx
+import { onGet, defineApiConfig } from "katanakit-js";
+import { onQuery, onSafeQueryFn } from "katanakit-js/adapters/react";
+
+defineApiConfig({
+  pokeapi: {
+    baseUri: "https://pokeapi.co/api/v2",
+    endpoints: { pokemonById: "/pokemon/:id/" },
+  },
+});
+
+function PokemonCard({ id }: { id: number }) {
+  const { data, isPending, isFetching, isError, error } = onQuery({
+    queryKey: ["pokemon", id],
+    queryFn: onSafeQueryFn(() =>
+      onGet<{ name: string }>("pokeapi", "pokemonById", { params: { id } }),
+    ),
+    staleTime: 60_000,
+  });
+
+  if (isPending) return <p>Loading…</p>;
+  if (isError) return <p role="alert">{error.message}</p>;
+
+  return (
+    <article>
+      <h2>{data?.name}</h2>
+      {isFetching && <small>refreshing…</small>}
+    </article>
+  );
+}
+```
+
+The other adapters expose the same `onQuery` / `onSafeQueryFn` pair with their
+own reactivity bridge: `vue`, `solid`, `svelte`, `angular` and `vanilla`.
+
+</details>
+
+<details>
+<summary>Assistant endpoint with tools</summary>
+
+```ts
+import { mkdir, readFile, appendFile } from "node:fs/promises";
+import { dirname, join, resolve, sep } from "node:path";
+import { fileURLToPath } from "node:url";
+
+import { onInitAssistant, type AiTool } from "katanakit-js";
+import { onStartAssistant } from "katanakit-js/adapters/assistant";
+
+const dataDir = join(dirname(fileURLToPath(import.meta.url)), "data");
+await mkdir(dataDir, { recursive: true });
+
+function confine(requested: string): string | null {
+  const candidate = resolve(dataDir, requested);
+  return candidate === dataDir || candidate.startsWith(dataDir + sep) ? candidate : null;
+}
+
+const tools: AiTool[] = [
+  {
+    name: "readFile",
+    description: "Reads a document from the local knowledge base.",
+    parameters: { type: "object", properties: { path: { type: "string" } }, required: ["path"] },
+    execute: async (input) => {
+      const path = confine((input as { path: string }).path);
+      return path ? readFile(path, "utf8") : { error: "Path outside the knowledge base." };
+    },
+  },
+  {
+    name: "saveNote",
+    description: "Appends a note for a human follow-up.",
+    parameters: { type: "object", properties: { note: { type: "string" } }, required: ["note"] },
+    execute: async (input) => {
+      const note = (input as { note: string }).note;
+      await appendFile(join(dataDir, "notes.jsonl"), `${JSON.stringify({ note })}\n`);
+      return { saved: true };
+    },
+  },
+];
+
+onInitAssistant({ tools, maxSteps: 6 });
+onStartAssistant(Number(process.env.PORT ?? 3000));
+// POST /assistant/chat { "message": "What are your hours?" }
+```
+
+`onStartAssistant()` mounts the router and starts Express. Use
+`onCreateAssistantRouter()` when the app already owns the server. See the
+[katanakitAI guide](https://senseikatana.com/docs/guides/services/katanakit-ai).
+
+</details>
+
+<details>
+<summary>Deterministic seed data</summary>
+
+```ts
+import {
+  onFakeDate,
+  onFakeEmail,
+  onFakeFullName,
+  onFakeList,
+  onFakeSeed,
+  onFakeSetDefaultRefDate,
+  onFakeUuid,
+  onEnsureDir,
+  onGetDirname,
+  onJoinPath,
+  onWriteJsonFile,
+} from "katanakit-js";
+
+await onFakeSeed(42);
+await onFakeSetDefaultRefDate("2026-01-01");
+
+const users = await onFakeList(async () => ({
+  id: await onFakeUuid(),
+  fullName: await onFakeFullName(),
+  email: await onFakeEmail(),
+  createdAt: (await onFakeDate("2024-01-01")).toISOString(),
+}), 5);
+
+const outDir = await onJoinPath(await onGetDirname(import.meta.url), "out");
+await onEnsureDir(outDir);
+const written = await onWriteJsonFile(await onJoinPath(outDir, "users.json"), users);
+if (!written.ok) throw new Error(`[${written.error.code}] ${written.error.message}`);
+```
+
+Same seed + same reference date + same call order = byte-identical files.
+`onFakeList` receives the zero-based index, which is what makes relations
+(`users[index % users.length]`) reproducible.
+
+</details>
+
+<details>
+<summary>Dashboard shell from the UI kit</summary>
+
+```ts
+import { onAlert, onBadge, onCard, onTabs, toast } from "@katanakit/ui";
+import { onAppend, onGetElementById, onSetHtml } from "katanakit-js";
+
+const mount = (id: string, ...nodes: HTMLElement[]) => {
+  const host = onGetElementById(id);
+  if (!host) throw new Error(`Missing #${id}`);
+  onSetHtml(host, "");
+  for (const node of nodes) onAppend(host, node);
+};
+
+const stats = [
+  { label: "Revenue", value: "$48,290", delta: "+12.4%", variant: "success" as const },
+  { label: "Orders", value: "1,284", delta: "+3.1%", variant: "info" as const },
+];
+
+mount(
+  "stats",
+  ...stats.map((stat) =>
+    onCard({
+      elevated: true,
+      children: [
+        `${stat.label}: ${stat.value}`,
+        onBadge({ label: stat.delta, variant: stat.variant }),
+      ],
+    }),
+  ),
+);
+
+mount("alert", onAlert({ variant: "info", message: "Figures are mocked.", dismissible: true }));
+
+const tabs = onTabs({
+  label: "Overview",
+  tabs: [
+    { id: "revenue", label: "Revenue", content: "…" },
+    { id: "activity", label: "Activity", content: "…" },
+  ],
+  onChange: (id) => toast.info(`Showing ${id}.`),
+});
+mount("tabs", tabs.root);
+```
+
+The component factories own markup, focus handling and ARIA state; the
+services own DOM, theme, timing and observer wiring.
+
+</details>
 
 ---
 
@@ -425,9 +603,9 @@ Ready-to-run project scaffolds using `katanakit-js` where it removes boilerplate
 
 | Gist | What it scaffolds |
 | --- | --- |
-| [Nuxt 4](https://gist.github.com/senseikatana/0833bd560e547bdebf752b291a65ca8e) | `nuxt.config.ts`, `runtimeConfig` vs `app.config`, route rules, error page, API routes with `useEventResponse` / `useUnwrap` |
-| [Astro 7](https://gist.github.com/senseikatana/7b6595e7b51fe39fc7459442de9ba196) | Content collections, `getStaticPaths` with `useAstroPathsFrom`, pagination, tag pages, RSS endpoint |
-| [React 19 + Vite 8](https://gist.github.com/senseikatana/8d4a152a98c6f99b3c2745b0787fb393) | `createRoot`, error boundary, `useQuery` + `useSafeQueryFn`, mutations, typed env |
+| [Nuxt 4](https://gist.github.com/senseikatana/0833bd560e547bdebf752b291a65ca8e) | `nuxt.config.ts`, `runtimeConfig` vs `app.config`, route rules, error page, API routes with `onEventResponse` / `onUnwrap` |
+| [Astro 7](https://gist.github.com/senseikatana/7b6595e7b51fe39fc7459442de9ba196) | Content collections, `getStaticPaths` with `pathsFrom`, pagination, tag pages, RSS endpoint |
+| [React 19 + Vite 8](https://gist.github.com/senseikatana/8d4a152a98c6f99b3c2745b0787fb393) | `createRoot`, error boundary, `onQuery` + `onSafeQueryFn`, mutations, typed env |
 | [VS Code snippets](https://gist.github.com/senseikatana/2dea6c57e380e0c617a9b8662f9a163e) | 36 whole-file scaffolds — type `nuxt-config`, `astro-static-paths`, `react-main`, … |
 
 ### Standalone source

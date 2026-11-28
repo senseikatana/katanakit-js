@@ -100,7 +100,7 @@ function renderItem(bullet, files) {
 
 /**
  * Collects a release from git. With `pending`, the tag does not exist yet
- * (`useGit` writes the changelog before creating it): the range ends at HEAD
+ * (`onGit` writes the changelog before creating it): the range ends at HEAD
  * and the newest existing tag is the base.
  */
 function collect(tag, { pending = false } = {}) {
@@ -246,7 +246,7 @@ const VERSIONED_DOCS = [
 function syncVersionRefs(version) {
 	rejectForbiddenVersion(version, "sync-versions");
 	// package.json first: it is the version npm publishes, so a tag created
-	// outside this script (`useGit release create`) must be mirrored back.
+	// outside this script (`onGit release create`) must be mirrored back.
 	// (repos without package.json only sync the docs below)
 	const manifest = join(ROOT, "package.json");
 	if (existsSync(manifest)) {
@@ -283,7 +283,7 @@ function syncVersionRefs(version) {
 /**
  * Inserts `## [X.Y.Z] - date` at the top of CHANGELOG.md, built from the
  * commits between the previous tag and this one (`[Unreleased]`, if any, is
- * dropped by `useGit` before this runs, so the version section lands on top).
+ * dropped by `onGit` before this runs, so the version section lands on top).
  *
  * The section is a "What's news:" checklist: one '- [ ]' task per commit with
  * its full subject and the files it touched — a complete record on GitHub and
@@ -388,7 +388,7 @@ if (syncVersions) {
 	try {
 		execFileSync("git", ["rev-parse", "-q", "--verify", `refs/tags/${tag}`], { cwd: ROOT });
 	} catch {
-		// The tag may not exist yet: `useGit` writes the changelog first so the
+		// The tag may not exist yet: `onGit` writes the changelog first so the
 		// tag itself includes the entry. Collect from HEAD instead of skipping.
 		tagged = false;
 		console.warn(`write: tag ${tag} not found — collecting commits from HEAD`);
@@ -397,7 +397,7 @@ if (syncVersions) {
 	writeChangelog(release, { force });
 	// Sync to max(release, newest tag): backfilling an older tag must not
 	// downgrade the docs, and a release created before its own tag exists
-	// (`useGit push` writes the changelog first) must still bump to it.
+	// (`onGit push` writes the changelog first) must still bump to it.
 	const newest = allTags()[0]?.replace(/^v/, "");
 	const syncTarget =
 		newest && compareSemver(newest, release.version) > 0 ? newest : release.version;
