@@ -35,16 +35,6 @@
 			"import": "./dist/adapters/bun/index.js",
 			"default": "./dist/adapters/bun/index.js"
 		},
-		"./adapters/nuxt": {
-			"types": "./dist/adapters/nuxt/index.d.ts",
-			"import": "./dist/adapters/nuxt/index.js",
-			"default": "./dist/adapters/nuxt/index.js"
-		},
-		"./adapters/vue": {
-			"types": "./dist/adapters/vue/index.d.ts",
-			"import": "./dist/adapters/vue/index.js",
-			"default": "./dist/adapters/vue/index.js"
-		},
 		"./adapters/astro": {
 			"types": "./dist/adapters/astro/index.d.ts",
 			"import": "./dist/adapters/astro/index.js",
@@ -166,9 +156,6 @@
 		"build:meta": "node scripts/copy-prisma-artifacts.mjs && node scripts/generate-release-notes.mjs --sync-versions && node scripts/verify-package.mjs",
 		"build:lib": "bun run build:types && bun run build:assets && bun run build:meta",
 		"build": "bun run clean && bun run build:lib",
-		"dev": "cd ../senseikatana && bun run docs:dev",
-		"docs": "cd ../senseikatana && bun run docs:build",
-		"deploy": "bun run check && bun run build && cd ../senseikatana && bun run docs:deploy",
 		"release": "bun run check && bun run build && node scripts/release.mjs",
 		"audit:urls": "node scripts/audit-urls.mjs"
 	},
@@ -188,8 +175,6 @@
 		"hexagonal-architecture",
 		"astro",
 		"express",
-		"nuxt",
-		"vue",
 		"react",
 		"solid",
 		"svelte",
@@ -232,8 +217,7 @@
 		"react": ">=18.0.0",
 		"react-dom": ">=18.0.0",
 		"solid-js": ">=1.7.0",
-		"svelte": ">=3.0.0",
-		"vue": ">=3.0.0"
+		"svelte": ">=3.0.0"
 	},
 	"peerDependenciesMeta": {
 		"@angular/core": {
@@ -279,9 +263,6 @@
 			"optional": true
 		},
 		"svelte": {
-			"optional": true
-		},
-		"vue": {
 			"optional": true
 		},
 		"photoswipe": {
@@ -350,12 +331,10 @@
 		"tsx": "4.23.15",
 		"typedoc": "^0.28.20",
 		"typedoc-plugin-markdown": "^4.14.1",
-		"typedoc-vitepress-theme": "^1.1.4",
 		"typescript": "npm:@typescript/typescript6@6.0.2",
 		"typescript-eslint": "^8.72.2",
 		"vite": "8.3.8",
 		"vitest": "5.1.0",
-		"vue": "3.5.45",
 		"wrangler": "4.162.0",
 		"zone.js": "^0.16.3"
 	}

@@ -32,9 +32,6 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const TARGETS = [
 	["dist", "bun run build"],
 	["packages/ui/dist", "bun run build:ui"],
-	["docs/api", "bun run docs"],
-	["docs/changelog.md", "bun run docs"],
-	["docs/.vitepress/theme/signals.json", "bun run docs"],
 	["node_modules/.vite", "bun run test"],
 ];
 

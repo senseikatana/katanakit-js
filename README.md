@@ -4,7 +4,7 @@ A framework-agnostic TypeScript toolkit for the services most projects need:
 typed HTTP, validation, caching, reactive signals, authorization, currency
 conversion, and browser utilities. It ships ESM, is safe to import during SSR,
 and keeps every optional framework integration on its own package entry point —
-so a Vue app never pulls React, and a server build never pulls the DOM.
+so an Astro site never pulls React, and a server build never pulls the DOM.
 
 [Documentation](https://senseikatana.com/docs/overview) ·
 [Getting started](https://senseikatana.com/docs/start/getting-started) ·
@@ -73,7 +73,7 @@ if (result.ok) {
 
 ### Options-style config
 
-The same literal also accepts Vue-Options-style sections when you want the
+The same literal also accepts options-style sections when you want the
 whole client in one object — `apis` to register, `data()` for mutable state,
 `onInit` for one-time setup, and `methods` for callable requests:
 
@@ -328,12 +328,12 @@ where there is no DOM to update.
 One import path per runtime, so a bundle only ever contains what it uses:
 
 ```ts
-import { onQuery } from "katanakit-js/adapters/vue";
+import { onQuery } from "katanakit-js/adapters/solid";
 import { onRequireCapability } from "katanakit-js/adapters/express";
 import { onAuthClient } from "katanakit-js/adapters/better-auth";
 ```
 
-Available entry points: `express`, `hono`, `bun`, `nestjs`, `nuxt`, `vue`,
+Available entry points: `express`, `hono`, `bun`, `nestjs`,
 `astro`, `next`, `react`, `solid`, `svelte`, `angular`, `vanilla`, `better-auth`,
 `insforge`, `drizzle`, `assistant`, `notion`, `wordpress`, `photoswipe`, plus `/schemas`,
 `/prisma` and `/styles.css`.
@@ -444,7 +444,7 @@ function PokemonCard({ id }: { id: number }) {
 ```
 
 The other adapters expose the same `onQuery` / `onSafeQueryFn` pair with their
-own reactivity bridge: `vue`, `solid`, `svelte`, `angular` and `vanilla`.
+own reactivity bridge: `solid`, `svelte`, `angular` and `vanilla`.
 
 </details>
 
@@ -620,7 +620,7 @@ anything. Useful when you want the source in front of you; prefer the package ot
 | [API Manager](https://gist.github.com/senseikatana/7e76dcb54999fd9c4823c59998ff4e57) | Named endpoints, interceptors, Safe Results |
 | [Reactive Core](https://gist.github.com/senseikatana/e06a918763c314932f96ff42513431e9) | Signals, effects, memos, batching |
 | [Safe Result](https://gist.github.com/senseikatana/402c590c99287bb80667420c0d96e0d5) | Errors as values |
-| [Query Adapters](https://gist.github.com/senseikatana/b2bc514e42533c218820cf86c879aa5d) | TanStack Query bindings for React, Vue, Svelte, Solid, Angular |
+| [Query Adapters](https://gist.github.com/senseikatana/b2bc514e42533c218820cf86c879aa5d) | TanStack Query bindings for React, Svelte, Solid, Angular |
 
 The same links live in the docs sidebar under **Boilerplates**.
 

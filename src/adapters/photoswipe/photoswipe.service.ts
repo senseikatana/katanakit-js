@@ -11,7 +11,7 @@ export interface PhotoSwipeError {
 
 export type PhotoSwipeResult<T> = SafeResult<T, PhotoSwipeError>;
 
-/** DOM-first configuration: every element is located by CSS selector, so the adapter works from any framework — Astro, React, Vue or a plain `<script>`. */
+/** DOM-first configuration: every element is located by CSS selector, so the adapter works from any framework — Astro, React or a plain `<script>`. */
 export interface PhotoSwipeGalleryOptions {
 	/**
 	 * CSS selector resolving one or more gallery containers.

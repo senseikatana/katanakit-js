@@ -155,14 +155,19 @@ describe("objects", () => {
 describe("async", () => {
 	it("maps in parallel and preserves order", async () => {
 		const delays = [30, 1, 15];
-		const started = Date.now();
+		let inFlight = 0;
+		let maxInFlight = 0;
 		const result = await onMapAsync(products, async (p, index) => {
+			inFlight += 1;
+			maxInFlight = Math.max(maxInFlight, inFlight);
+			// Differing delays make later items finish first, so order proves map, not timing.
 			await new Promise((resolve) => setTimeout(resolve, delays[index]));
+			inFlight -= 1;
 			return p.id;
 		});
 
 		expect(result).toEqual(["a", "b", "c"]);
-		expect(Date.now() - started).toBeLessThan(45);
+		expect(maxInFlight).toBe(products.length);
 	});
 
 	it("filters asynchronously", async () => {

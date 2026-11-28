@@ -3,7 +3,7 @@ import { onIsBrowser } from "@/infrastructure/dom/dom.service.js";
 /**
  * Hydrates click-to-play facades rendered by `onBuildVideoEmbed`.
  * SSR-safe: no-op outside the browser, no side effects on import.
- * Call once per page (Astro/React/Vue/MDX `useEffect` or inline script).
+ * Call once per page (Astro/React/MDX `useEffect` or inline script).
  *
  * @param root - Scope element or document (defaults to `document`).
  * @returns Cleanup function removing the delegated listener.

@@ -2,12 +2,11 @@ import type { AuthClient, BetterAuthClientOptions } from "better-auth/client";
 import type { ReactAuthClient } from "better-auth/react";
 import type { SolidAuthClient } from "better-auth/solid";
 import type { SvelteAuthClient } from "better-auth/svelte";
-import type { VueAuthClient } from "better-auth/vue";
 
 import type { SafeResult } from "@/types/index.js";
 
 /** Framework clients shipped by Better Auth — one `createAuthClient` per entry. */
-export type AuthFramework = "vanilla" | "react" | "vue" | "svelte" | "solid";
+export type AuthFramework = "vanilla" | "react" | "svelte" | "solid";
 
 export type { AuthClient, BetterAuthClientOptions };
 
@@ -15,15 +14,13 @@ export type { AuthClient, BetterAuthClientOptions };
 export type AuthClientFor<
 	F extends AuthFramework,
 	O extends BetterAuthClientOptions = BetterAuthClientOptions,
-> = F extends "vue"
-	? VueAuthClient<O>
-	: F extends "react"
-		? ReactAuthClient<O>
-		: F extends "svelte"
-			? SvelteAuthClient<O>
-			: F extends "solid"
-				? SolidAuthClient<O>
-				: AuthClient<O>;
+> = F extends "react"
+	? ReactAuthClient<O>
+	: F extends "svelte"
+		? SvelteAuthClient<O>
+		: F extends "solid"
+			? SolidAuthClient<O>
+			: AuthClient<O>;
 
 export interface AuthClientOptions<
 	F extends AuthFramework = "vanilla",
@@ -41,18 +38,10 @@ export type AuthResult<T> = SafeResult<T, AuthError>;
 
 /**
  * Creates the Better Auth client for the requested framework, importing only
- * that entry — the other four never reach the bundle.
+ * that entry — the other three never reach the bundle.
  *
  * @param options - `BetterAuthClientOptions` (`baseURL`, `plugins`, …) plus `framework`
  * @returns Safe result with the framework's typed client; never throws
- *
- * @example Vue / Nuxt — `lib/auth-client.ts`
- * ```ts
- * import { onAuthClient } from "katanakit-js/adapters/better-auth";
- *
- * export const authClient = await onAuthClient({ framework: "vue" });
- * export const { signIn, signUp, signOut, onSession } = authClient;
- * ```
  *
  * @example React
  * ```ts
@@ -73,10 +62,6 @@ export async function onAuthClient<F extends AuthFramework = "vanilla">(
 
 	try {
 		switch (framework) {
-			case "vue": {
-				const { createAuthClient } = await import("better-auth/vue");
-				return ok(createAuthClient(clientOptions) as AuthClientFor<F>);
-			}
 			case "react": {
 				const { createAuthClient } = await import("better-auth/react");
 				return ok(createAuthClient(clientOptions) as AuthClientFor<F>);

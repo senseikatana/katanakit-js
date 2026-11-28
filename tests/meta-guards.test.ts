@@ -8,11 +8,6 @@ import {
 	type NextGuardOptions,
 	onRequireCapability as onNextGuard,
 } from "@/adapters/next/access.guard";
-import {
-	type NuxtGuardOptions,
-	type NuxtRouteLike,
-	onRequireCapability as onNuxtGuard,
-} from "@/adapters/nuxt/access.guard";
 import { onResetRoles } from "@/core/services/access.service";
 import type { AccessSubject } from "@/types/index";
 
@@ -24,8 +19,6 @@ const guest: AccessSubject = { id: 2, roles: ["guest"] };
 
 /** A slug nobody registered — `onCan` throws on it, which must fail closed. */
 const unknown: AccessSubject = { id: 3, roles: ["role_that_does_not_exist"] };
-
-const route: NuxtRouteLike = { path: "/admin", fullPath: "/admin?tab=orders" };
 
 function astroContext(path = "/admin"): AstroContextLike {
 	return {
@@ -169,31 +162,3 @@ describe("next guard", () => {
 	});
 });
 
-describe("nuxt guard", () => {
-	it("returns undefined so the navigation continues", () => {
-		const guard = onNuxtGuard("content:publish", () => owner);
-		expect(guard(route, route)).toBeUndefined();
-	});
-
-	it("aborts the navigation when no destination is configured", () => {
-		const anonymous = onNuxtGuard("content:publish", () => null);
-		const denied = onNuxtGuard("content:publish", () => guest);
-
-		expect(anonymous(route, route)).toBe(false);
-		expect(denied(route, route)).toBe(false);
-	});
-
-	it("navigates to the configured destinations", () => {
-		const options: NuxtGuardOptions = { redirectTo: "/login", forbiddenTo: "/403" };
-		const anonymous = onNuxtGuard("content:publish", () => null, options);
-		const denied = onNuxtGuard("content:publish", () => guest, options);
-
-		expect(anonymous(route, route)).toEqual({ path: "/login" });
-		expect(denied(route, route)).toEqual({ path: "/403" });
-	});
-
-	it("fails closed on an unknown role instead of throwing", () => {
-		const guard = onNuxtGuard("content:publish", () => unknown, { forbiddenTo: "/403" });
-		expect(guard(route, route)).toEqual({ path: "/403" });
-	});
-});

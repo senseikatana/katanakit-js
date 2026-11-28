@@ -12,8 +12,8 @@ import { onQueryClient } from "@/core/services/query.service.js";
  * Vanilla (framework-free) query binding — plain TypeScript / JavaScript, no framework.
  *
  * Returns a raw TanStack {@link QueryObserver}. The framework adapters are this
- * plus a reactivity bridge (React `useSyncExternalStore`, Vue `shallowReactive`,
- * Solid store, Svelte store, Angular signals); here **you** own the bridge:
+ * plus a reactivity bridge (React `useSyncExternalStore`, Solid store,
+ * Svelte store, Angular signals); here **you** own the bridge:
  * subscribe, read `getCurrentResult()`, and re-render however you want (DOM,
  * canvas, CLI, worker, terminal UI).
  *

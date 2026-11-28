@@ -1,6 +1,6 @@
 /**
  * Site-wide configuration for KatanaKit SEO / RSS helpers.
- * Framework-agnostic — reuse in Vanilla, Astro, Vue/React SPAs, Express, etc.
+ * Framework-agnostic — reuse in Vanilla, Astro, React SPAs, Express, etc.
  *
  * Prefer defining your own `siteConfig` in the consuming app.
  * This default is only a demo / fallback for {@link onSeoMeta}.

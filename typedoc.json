@@ -2,9 +2,8 @@
 	"$schema": "https://typedoc.org/schema.json",
 	"entryPoints": ["src/index.ts"],
 	"tsconfig": "tsconfig.json",
-	"plugin": [
+	"	plugin": [
 		"./node_modules/typedoc-plugin-markdown/dist/index.js",
-		"./node_modules/typedoc-vitepress-theme/dist/index.js",
 		"./scripts/typedoc-drop-deprecated.mjs"
 	],
 	"out": "docs/api",
@@ -26,9 +25,5 @@
 		"@tanstack/query-core": {
 			"functionalUpdate": "#"
 		}
-	},
-	"sidebar": {
-		"autoConfiguration": true,
-		"pretty": true
 	}
 }

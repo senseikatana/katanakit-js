@@ -181,7 +181,7 @@ import { onRequest } from "katanakit-js/adapters/vue";
 ```
 
 More depth per integration: [Astro Adapter](/guides/services/astro-adapter),
-[Nuxt Adapter](/guides/services/nuxt-adapter), [Vue Adapter](/guides/services/vue-adapter),
+[Nuxt Adapter](/guides/services/nuxt-adapter),
 [Express Server](/guides/services/express-server), and the reactive
 `onQuery`/`onMutation` bindings in [Framework Adapters](/guides/framework-adapters).
 

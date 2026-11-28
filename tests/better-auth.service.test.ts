@@ -11,8 +11,8 @@ import { onAuthClient } from "@/adapters/better-auth/client";
 vi.mock("better-auth/client", () => ({
 	createAuthClient: vi.fn((options?: unknown) => ({ framework: "vanilla", options })),
 }));
-vi.mock("better-auth/vue", () => ({
-	createAuthClient: vi.fn((options?: unknown) => ({ framework: "vue", options })),
+vi.mock("better-auth/react", () => ({
+	createAuthClient: vi.fn((options?: unknown) => ({ framework: "react", options })),
 }));
 
 const user = { id: "user_1", email: "ada@example.com" } as never;
@@ -142,10 +142,10 @@ describe("Better Auth adapter", () => {
 		});
 
 		it("loads the requested framework entry", async () => {
-			const result = await onAuthClient({ framework: "vue", baseURL: "https://auth.example.com" });
+			const result = await onAuthClient({ framework: "react", baseURL: "https://auth.example.com" });
 
 			expect(result.ok).toBe(true);
-			expect(tag(result.data).framework).toBe("vue");
+			expect(tag(result.data).framework).toBe("react");
 			expect(result.ok && (result.data as { options?: { baseURL?: string } }).options?.baseURL).toBe(
 				"https://auth.example.com",
 			);

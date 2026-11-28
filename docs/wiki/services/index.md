@@ -76,5 +76,4 @@ and one section per method with runnable examples.
 | Service                                        | Description                                                       |
 | ---------------------------------------------- | ----------------------------------------------------------------- |
 | [Nuxt Adapter](/guides/services/nuxt-adapter)   | Nuxt composables and server-plugin helpers for the HTTP client.   |
-| [Vue Adapter](/guides/services/vue-adapter)     | Vue reactivity wrappers around the HTTP client and query cache.   |
 | [Express Server](/guides/services/express-server) | Start an Express server with the toolkit defaults and API config. |

@@ -29,8 +29,7 @@ export function wikiPageName(sourcePath) {
  * Tracked Markdown that belongs in the Wiki.
  *
  * Hand-written documentation lives in two places only: the root `README.md`
- * and `docs/`. Everything under `docs/` is either written there or generated
- * by `scripts/docs-prepare.mjs`, and the generated files are gitignored, so
+ * and `docs/`. Generated files under `docs/` are gitignored, so
  * `git ls-files` already filters them out. Example sources keep a README-less
  * layout on purpose: their documentation is `docs/examples/*.md`, so moving a
  * demo never strands a page the Wiki still has to publish.

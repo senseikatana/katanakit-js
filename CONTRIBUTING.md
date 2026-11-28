@@ -22,12 +22,11 @@ These rules keep the codebase consistent and maintainable. Please read
    record the boundary. Adapters that own platform I/O
    live in `src/infrastructure/` (DOM, storage, viewport, sensors, observer,
    worker, theme). Framework-facing adapters live in `src/adapters/` (`astro/`,
-   `express/`, `nuxt/`), site config/SEO in `src/config/`. Put new capabilities
+   `express/`, `react/`), site config/SEO in `src/config/`. Put new capabilities
    in the layer that matches their responsibility.
 2. **Design patterns** — services are Singleton facades and use
    Strategy/Observer/Factory/Facade/Adapter where it makes sense. Preserve the
-   pattern when extending a service. `adapters/nuxt` is the one deliberate
-   exception: it exports pure functions, not a singleton.
+   pattern when extending a service.
 3. **`on*` convention** — never use the `use` prefix. Public methods use
    descriptive names, and module-level helpers use `on<Name>` (e.g. `onInit`,
    `onFetch`, `onLogger`, `onCreateSignal`). Pure class methods keep plain
@@ -55,15 +54,15 @@ These rules keep the codebase consistent and maintainable. Please read
 6. **Single source of truth for types** — every contract and shared domain type
    lives under `src/types/`, organized by feature (FBA): one folder per domain
    or integration (`core/`, `astro/`, `express/`, `insforge/`, `notion/`,
-   `rss/`, `vue/`, `wordpress/`, `cli/`), each with an `index.ts` barrel;
+   `rss/`, `wordpress/`, `cli/`), each with an `index.ts` barrel;
    leaf modules split by topic where it helps (`core/access.ts`,
    `cli/keyvault.ts`). `src/types/index.ts` re-exports the feature barrels.
    Services reference these interfaces (`I*`, `LogStrategy`, `StorageStrategy`,
    ...) instead of re-declaring shapes.
 7. **Framework adapters as subpaths** — anything that imports a framework
-   (`express`, `h3`/Nuxt, `vue`/`astro`) must not be re-exported from the main
+   (`express`, `astro`, `react`) must not be re-exported from the main
    barrel `src/index.ts`. Expose it through the `exports` map in
-   `package.json` (`katanakit-js/adapters/express`, `katanakit-js/adapters/nuxt`)
+   `package.json` (`katanakit-js/adapters/express`, `katanakit-js/adapters/astro`)
    so library consumers never pull those dependencies.
 8. **Optional peer dependencies** — keep heavy/framework dependencies out of
    `dependencies`. Only add a runtime dependency when every consumer needs it.
@@ -100,13 +99,9 @@ Useful scripts:
 | **build**   | `bun run clean`        | Removes every regenerable artifact (`-- --dry` previews) |
 |             | `bun run build`        | `clean` → `build:lib` (compile + `tsc-alias`, UI, styles, version sync, package verification) |
 |             | `bun run build:ui`     | Builds `@katanakit/ui` (vendored framework + components CSS) |
-| **develop** | `bun run dev`          | VitePress dev server (delegates to `senseikatana/docs`) |
-| **develop** | `bun run dev`          | VitePress dev server (delegates to `senseikatana/docs`) |
 | **verify**  | `bun run check`        | `lint` → typecheck (root + UI) → unit tests. **The gate.** |
 |             | `bun run audit:urls`   | Reachability audit for all http(s) URLs in tracked files (network-dependent; not in `check`) |
-| **ship**    | `bun run deploy`       | Builds the docs site, then publishes it to Cloudflare Pages (senseikatana.com/docs/) |
-|             | `bun run deploy`       | `check` → `build` → docs deploy to Cloudflare Pages |
-|             | `bun run release`      | `build` → write the CHANGELOG section → preflight → `npm publish` |
+| **ship**    | `bun run release`      | `build` → write the CHANGELOG section → preflight → `npm publish` |
 
 At most three commands per job, so the list stays learnable. Coverage is the one
 thing without a script — run `bunx vitest run --coverage` when you need it.
@@ -183,7 +178,7 @@ Biggest gaps at the baseline: `viewport.service.ts` (117 statements, 0%),
 - `src/types/` — single source of truth for all contracts and domain types.
 - `src/core/services/` — pure domain services (no platform I/O).
 - `src/infrastructure/` — adapters that own browser/runtime I/O.
-- `src/adapters/` — framework adapters (`astro/`, `express/`, `vue/`, `nuxt/`).
+- `src/adapters/` — framework adapters (`astro/`, `express/`, `react/`, `svelte/`, `solid/`, `angular/`, `vanilla/`).
 - `src/adapters/notion/` — Notion REST API adapter.
 - `src/adapters/wordpress/` — WordPress REST API adapter.
 - `src/config/` — `site.config.ts` + `seo.service.ts`.
@@ -196,8 +191,9 @@ Biggest gaps at the baseline: `viewport.service.ts` (117 statements, 0%),
 ## Updating documentation
 
 The public documentation site lives at
-**[senseikatana.com/docs/overview](https://senseikatana.com/docs/overview)** and
-is built with VitePress. The source is in `docs/`.
+**[senseikatana.com/docs/overview](https://senseikatana.com/docs/overview)**.
+Its content is the Markdown in `docs/`; the site build is maintained outside
+this repository.
 
 ### The four kinds of documentation
 
@@ -223,9 +219,8 @@ When you change a public API:
 - First ask **"which document is no longer true because of this change?"** and
   update it in the same pull request — docs travel with the code.
 - **API Reference is auto-generated** from JSDoc/TSDoc comments in `src/` by
-  TypeDoc (`scripts/docs-prepare.mjs` writes `docs/api/` and the VitePress sidebar).
-  Write good doc comments on your exported functions and types — they become
-  the public API docs automatically.
+  TypeDoc. Write good doc comments on your exported functions and types — they
+  become the public API docs automatically.
 - Update the matching entry in the README Features list and the docs page that
   covers the API (`docs/guides/*.md`).
 - **Hard-to-reverse decisions** (a new runtime dependency, a public contract
@@ -242,7 +237,7 @@ When you change a public API:
 
 ### Writing docs pages
 
-Every page starts with YAML frontmatter so both VitePress and Obsidian read it:
+Every page starts with YAML frontmatter so the site tooling and Obsidian read it:
 
 ```md
 ---
@@ -251,50 +246,22 @@ description: Cache, retry and invalidate server state.
 ---
 ```
 
-- JS/TS inside a page goes in a `<script setup lang="ts">` block after the
-  frontmatter (Vue-in-Markdown). VitePress does **not** support MDX.
-- Use `::: code‑group` for tabbed code samples and `::: warning` for callouts.
-- `docs/api/` and `docs/changelog.md` are generated — never hand‑edit them.
-  The changelog page (one single title, one `<details>` card per release) is
-  built by `scripts/docs-prepare.mjs`; change the title or the layout there.
+- JS/TS inside a page goes in a fenced code block after the frontmatter.
+- `docs/api/` is generated — never hand-edit it.
 
-### Running the docs locally
+### Running the checks locally
 
 ```bash
-bun run dev            # generate API + changelog, then live‑reloading server
-bun run docs           # static build of the docs site (output in senseikatana/docs/)
-bun run deploy         # check, build, then deploy docs to Cloudflare Pages
+bun run check          # lint + typecheck + tests
 bun run release        # check, build, publish to npm
 bun run clean          # purge every regenerable artifact
 ```
-
-`deploy` needs Cloudflare credentials: either `CLOUDFLARE_API_TOKEN` in
-`.env` (see `.env.example`, never committed) or a `bunx wrangler login` session.
-It always builds first, so the published site is never a stale artifact.
 
 > **TypeDoc plugins load by relative path** (`./node_modules/.../dist/index.js`
 > in `typedoc.json`, not by package name): store-based package managers
 > (pnpm-style symlinked installs) install TypeDoc outside the project, and
 > name-based plugin resolution then walks up from the store and never sees the
 > project's `node_modules`.
-
-The VitePress config mounts every route under `/docs/`, and
-`scripts/docs.mjs` nests the build output to match, because Cloudflare Pages
-serves a deployment at the domain root. The home page is published at
-`https://senseikatana.com/docs/overview` (the proxy Worker aliases that URL
-onto the build's section root). The whole URL scheme (origin, base path, home
-URL, public Pages URL) lives in `senseikatana/config/docs-site.json`;
-`scripts/docs-site.json` in this repository is its tested mirror, because CI
-scripts run here with only this repository checked out.
-
-The apex domain (`senseikatana.com`) gets `/docs/` through the
-reverse-proxy Worker in the sibling `senseikatana` repository
-(`workers/docs-proxy/`). `scripts/docs.mjs deploy` redeploys the Worker
-automatically after every docs deploy, since the URL contract (base path, home
-alias, legacy redirects) is one unit. The Worker uses a Service Binding to the
-Pages project (no HTTP hop);
-it falls back to an HTTP fetch of `katanakit-docs.pages.dev` when the binding
-is not yet wired.
 
 ### GitHub Wiki synchronization
 
@@ -309,14 +276,6 @@ with the `public_repo` scope and add it under **Settings → Secrets and variabl
 → Actions** as `WIKI_SYNC_TOKEN`. Never commit the token or paste it into the
 workflow. The workflow only runs on `main`; local changes become automatic
 after they are committed and merged there.
-
-::: warning Never run dev and docs/docs:gh at the same time
-VitePress shares `docs/.vitepress/.temp` between the dev server and the build,
-so running both corrupts it and the build fails with
-`Cannot find module '…/.vitepress/.temp/…'`. `scripts/docs.mjs` enforces an
-exclusive lock and fails fast with that guidance; if a process was killed,
-bun run clean resets the temp state.
-:::
 
 ## Versioning and changelog
 

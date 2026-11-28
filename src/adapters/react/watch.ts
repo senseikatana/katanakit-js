@@ -2,7 +2,7 @@ import { useEffect, useRef } from "react";
 
 /** Options for {@link onWatch}. */
 export interface OnWatchOptions {
-	/** Compare values deeply (via JSON serialization) instead of by reference. Defaults to `true`, matching the Vue adapter. */
+	/** Compare values deeply (via JSON serialization) instead of by reference. Defaults to `true`. */
 	deep?: boolean;
 }
 

@@ -5,5 +5,4 @@ export * from "./express/index.js";
 export * from "./insforge/index.js";
 export * from "./notion/index.js";
 export * from "./rss/index.js";
-export * from "./vue/index.js";
 export * from "./wordpress/index.js";

@@ -83,14 +83,14 @@ Both take an optional algorithm typed by `FileHashAlgorithm`:
 ```ts
 import { onHashFile, onVerifyFileHash } from "katanakit-js";
 
-const digest = await onHashFile("releases/katanakit-7.3.0.tgz"); // sha256
+const digest = await onHashFile("releases/katanakit-7.6.0.tgz"); // sha256
 if (digest.ok) console.log(digest.data);
 
 // Pick an algorithm explicitly (e.g. an md5 checksum file)
-const md5 = await onHashFile("releases/katanakit-7.3.0.tgz", "md5");
+const md5 = await onHashFile("releases/katanakit-7.6.0.tgz", "md5");
 
 // Verify against a published checksum (case-insensitive)
-const check = await onVerifyFileHash("releases/katanakit-7.3.0.tgz", "e3b0c442…");
+const check = await onVerifyFileHash("releases/katanakit-7.6.0.tgz", "e3b0c442…");
 if (check.ok && check.data) console.log("checksum matches");
 ```
 

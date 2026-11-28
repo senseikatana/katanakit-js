@@ -13,7 +13,7 @@ import type {
  * assistive tech; the missing piece is turning a `FormData` into the object a
  * schema expects and turning schema issues back into per-field messages. That
  * is all this service does — pure, no I/O, no framework — so the vanilla,
- * React, Vue or Astro adapter on top stays thin.
+ * React or Astro adapter on top stays thin.
  *
  * Pairs with any {@link ValidationSchema}: Zod (`safeParse`), Valibot or a
  * Standard Schema object. Zod is the shape this repo ships for.

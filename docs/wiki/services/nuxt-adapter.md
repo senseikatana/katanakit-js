@@ -332,8 +332,7 @@ common assumption that the source does not support.
 
 The reason is compositional: requests in KatanaKit are already isomorphic, so a
 Nuxt component can call the core client directly, and reactive composables are a
-Vue concern that lives in `katanakit-js/adapters/vue` (see the
-[Vue adapter](/guides/services/vue-adapter)). The package also does not ship a
+Vue concern that lives outside this server-focused subpath. The package also does not ship a
 Nuxt module, so nothing is auto-imported — every helper on this page is a named
 import.
 
@@ -464,6 +463,5 @@ consequences (page reset, analytics event, refetch) from a single callback.
 
 - [HTTP Client](/guides/services/http-client) — `defineApiConfig` and the Safe Result every helper on this page consumes.
 - [Error Handling](/start/errors) — `onAttempt`, `onErrorNormalize` and the `ApiError` shape behind `error.status`.
-- [Vue Adapter](/guides/services/vue-adapter) — the composables that live outside this server-focused subpath.
-- [Framework Adapters](/guides/framework-adapters) — how the Nuxt adapter fits next to the React, Solid, Svelte, Angular and Vue entries.
+- [Framework Adapters](/guides/framework-adapters) — how the Nuxt adapter fits next to the React, Solid, Svelte and Angular entries.
 - [API Reference](/api/) — every export, generated from source.
