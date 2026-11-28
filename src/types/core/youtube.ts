@@ -14,7 +14,7 @@ import {
 /** Config for the YouTube service. One GCP project serves all repos. */
 export type YoutubeApiConfig = z.infer<typeof YoutubeApiConfigSchema>;
 
-/** Params for {@link useGetChannelVideos}. */
+/** Params for {@link onGetChannelVideos}. */
 export type YoutubeListParams = z.infer<typeof YoutubeListParamsSchema>;
 
 /** Resolution-keyed thumbnails (all derivable without an API key). */

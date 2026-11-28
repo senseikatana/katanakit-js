@@ -1,17 +1,17 @@
-export { useRequireCapability } from "./access.guard.js";
-export { app, useGetApp, useStart } from "./app.js";
+export { onRequireCapability } from "./access.guard.js";
+export { app, onGetApp, onStart } from "./app.js";
 export {
-	useExpressCreateProduct,
-	useExpressDeleteProduct,
-	useExpressGetAllProducts,
-	useExpressGetProductById,
-	useExpressUpdateProduct,
+	onExpressCreateProduct,
+	onExpressDeleteProduct,
+	onExpressGetAllProducts,
+	onExpressGetProductById,
+	onExpressUpdateProduct,
 } from "./products.controller.js";
 export { default as router } from "./router.js";
 export {
-	useExpressCreate,
-	useExpressFinalize,
-	useExpressGetApp,
-	useExpressStart,
-	useGetRawBody,
+	onExpressCreate,
+	onExpressFinalize,
+	onExpressGetApp,
+	onExpressStart,
+	onGetRawBody,
 } from "./server.js";

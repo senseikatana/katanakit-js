@@ -47,10 +47,7 @@ export const DirectoryErrorCodeSchema = z.enum([
 	"invalid_input",
 ]);
 
-/**
- * A page request. `cursor` is opaque and provider-defined — the kit neither
- * issues nor interprets it.
- */
+/** A page request. `cursor` is opaque and provider-defined — the kit neither issues nor interprets it. */
 export const DirectoryQuerySchema = z.object({
 	search: z.string().min(1).optional(),
 	status: IdentityStatusSchema.optional(),

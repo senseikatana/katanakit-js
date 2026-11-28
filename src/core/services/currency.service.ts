@@ -11,8 +11,8 @@ import type {
 	SafeResult,
 } from "@/types/index.js";
 
-import { useLogger } from "./logger.service.js";
-import { useAttempt } from "./result.service.js";
+import { onLogger } from "./logger.service.js";
+import { onAttempt } from "./result.service.js";
 
 /** Default cache time-to-live: 10 minutes. */
 const DEFAULT_TTL_MS = 10 * 60 * 1000;
@@ -27,9 +27,9 @@ const DEFAULT_PIVOT: Currency = "USD";
 
 /** Actionable error returned when no rate source has been injected. */
 const NO_PROVIDER_MESSAGE =
-	"No exchange-rate provider configured. Use useCurrencyConverter() from " +
+	"No exchange-rate provider configured. Use onCurrencyConverter() from " +
 	'"katanakit-js" (wires Frankfurter) or call ' +
-	"CurrencyConverterService.getInstance().useSetProvider(provider).";
+	"CurrencyConverterService.getInstance().setProvider(provider).";
 
 /** Internal cache entry: a snapshot plus the moment it was stored. */
 interface RateCacheEntry {
@@ -51,9 +51,9 @@ interface RateCacheEntry {
  *   kit: `on*` marks *a callback the service invokes*, never a method you call.
  * - **Dependency Injection** — the rate source is an {@link ICurrencyRateProvider}
  *   port, injected through {@link CurrencyConverterService.create} or
- *   {@link CurrencyConverterService.useSetProvider}. The default implementation
+ *   {@link CurrencyConverterService.setProvider}. The default implementation
  *   lives in `src/infrastructure/` (runtime I/O stays out of the core), and the
- *   `useCurrencyConverter()` helper wires it for you.
+ *   `onCurrencyConverter()` helper wires it for you.
  *
  * Every fallible call returns a {@link SafeResult} — this service never throws.
  * `converted` is money: rounded to exactly 2 decimals with `Intl`'s symmetric
@@ -62,19 +62,19 @@ interface RateCacheEntry {
  *
  * This service **converts and never formats**. Presentation is a separate
  * responsibility owned by {@link FormatterService}; compose the two when you
- * need a string (`useFormatCurrency({ amount: converted, currency: to })`).
+ * need a string (`onFormatCurrency({ amount: converted, currency: to })`).
  *
  * @example
  * ```ts
- * import { useCurrencyConverter, useConvertCurrency } from "katanakit-js";
+ * import { onCurrencyConverter, convertCurrency } from "katanakit-js";
  *
  * // One-shot helper (wires the Frankfurter provider on first call):
- * const result = await useConvertCurrency({ amount: 100, from: "USD", to: "EUR" });
+ * const result = await convertCurrency({ amount: 100, from: "USD", to: "EUR" });
  * if (result.ok) console.log(result.data.converted, result.data.rate);
  *
  * // Or hold the facade and subscribe to rate updates (Observer):
- * const currency = useCurrencyConverter();
- * const unsubscribe = currency.useSubscribe({
+ * const currency = onCurrencyConverter();
+ * const unsubscribe = currency.subscribe({
  *   onRatesUpdate: (snapshot) => console.log("rates for", snapshot.date),
  * });
  * ```
@@ -143,7 +143,7 @@ export class CurrencyConverterService implements ICurrencyConverterService {
 	 *
 	 * @param provider - The new {@link ICurrencyRateProvider}.
 	 */
-	useSetProvider(provider: ICurrencyRateProvider): void {
+	setProvider(provider: ICurrencyRateProvider): void {
 		if (this.provider === provider) return;
 		this.provider = provider;
 		this.invalidate();
@@ -155,16 +155,16 @@ export class CurrencyConverterService implements ICurrencyConverterService {
 	 * Wiring helpers use it to install a default provider only when none is
 	 * configured, so a custom one is never clobbered.
 	 */
-	useHasProvider(): boolean {
+	hasProvider(): boolean {
 		return this.provider !== null;
 	}
 
 	/**
 	 * Changes the cache time-to-live at runtime.
 	 *
-	 * @param ttlMs - New TTL in milliseconds. `0` caches until `useClearCache()`.
+	 * @param ttlMs - New TTL in milliseconds. `0` caches until `clearCache()`.
 	 */
-	useSetTtlMs(ttlMs: number): void {
+	setTtlMs(ttlMs: number): void {
 		this.ttlMs = ttlMs;
 	}
 
@@ -176,11 +176,11 @@ export class CurrencyConverterService implements ICurrencyConverterService {
 	 *
 	 * @example
 	 * ```ts
-	 * const off = currency.useSubscribe({ onRatesUpdate: (s) => render(s) });
+	 * const off = currency.subscribe({ onRatesUpdate: (s) => render(s) });
 	 * off();
 	 * ```
 	 */
-	useSubscribe(events: CurrencyRateEvents): () => void {
+	subscribe(events: CurrencyRateEvents): () => void {
 		this.subscribers.add(events);
 		return () => {
 			this.subscribers.delete(events);
@@ -200,11 +200,11 @@ export class CurrencyConverterService implements ICurrencyConverterService {
 	 *
 	 * @example
 	 * ```ts
-	 * const result = await useConvertCurrency({ amount: 100, from: "USD", to: "EUR" });
+	 * const result = await convertCurrency({ amount: 100, from: "USD", to: "EUR" });
 	 * // result.ok → { amount: 100, from: "USD", to: "EUR", rate: 0.88865, converted: 88.87, date: "2026-10-16" }
 	 * ```
 	 */
-	async useConvert(options: CurrencyConvertOptions): Promise<SafeResult<CurrencyConversion>> {
+	async convert(options: CurrencyConvertOptions): Promise<SafeResult<CurrencyConversion>> {
 		const { amount, from, to } = options;
 
 		if (!Number.isFinite(amount)) {
@@ -260,11 +260,11 @@ export class CurrencyConverterService implements ICurrencyConverterService {
 	 *
 	 * @example
 	 * ```ts
-	 * const rate = await useGetExchangeRate("USD", "EUR");
+	 * const rate = await onGetExchangeRate("USD", "EUR");
 	 * // rate.ok → 0.92
 	 * ```
 	 */
-	async useGetRate(from: Currency, to: Currency): Promise<SafeResult<number>> {
+	async getRate(from: Currency, to: Currency): Promise<SafeResult<number>> {
 		if (from === to) return { data: 1, error: null, ok: true };
 
 		const snapshot = await this.loadRates();
@@ -279,7 +279,7 @@ export class CurrencyConverterService implements ICurrencyConverterService {
 	 * @returns `{ data, error, ok }` with the snapshot quoted against the pivot.
 	 * Never throws.
 	 */
-	async useRefreshRates(): Promise<SafeResult<CurrencyRateSnapshot>> {
+	async refreshRates(): Promise<SafeResult<CurrencyRateSnapshot>> {
 		return this.loadRates(true);
 	}
 
@@ -289,15 +289,12 @@ export class CurrencyConverterService implements ICurrencyConverterService {
 	 *
 	 * @returns The cached snapshot, or `null` when nothing was fetched yet.
 	 */
-	useGetSnapshot(): CurrencyRateSnapshot | null {
+	getSnapshot(): CurrencyRateSnapshot | null {
 		return this.cacheEntry?.snapshot ?? null;
 	}
 
-	/**
-	 * Drops every cached snapshot. In-flight responses are discarded too: they
-	 * were requested before the drop and must not repopulate the cache.
-	 */
-	useClearCache(): void {
+	/** Drops every cached snapshot. In-flight responses are discarded too: they were requested before the drop and must not repopulate the cache. */
+	clearCache(): void {
 		this.invalidate();
 	}
 
@@ -345,7 +342,7 @@ export class CurrencyConverterService implements ICurrencyConverterService {
 		const provider = this.provider;
 		// Defensive: the port says implementations never throw, but this facade
 		// still owns the no-throw promise if a third-party provider misbehaves.
-		const attempt = await useAttempt(() => provider.useFetchRates(this.pivot));
+		const attempt = await onAttempt(() => provider.fetchRates(this.pivot));
 		if (!attempt.ok) {
 			this.notifyRatesError(attempt.error);
 			return attempt;
@@ -367,10 +364,7 @@ export class CurrencyConverterService implements ICurrencyConverterService {
 		return result;
 	}
 
-	/**
-	 * Invalidates cache state and raises the sequence floor, so responses that
-	 * are already in flight are discarded instead of repopulating the cache.
-	 */
+	/** Invalidates cache state and raises the sequence floor, so responses that are already in flight are discarded instead of repopulating the cache. */
 	private invalidate(): void {
 		this.minSeq = ++this.fetchSeq;
 		this.cacheEntry = null;
@@ -410,20 +404,14 @@ export class CurrencyConverterService implements ICurrencyConverterService {
 		return { data: toPerBase / fromPerBase, error: null, ok: true };
 	}
 
-	/**
-	 * Units of `currency` per 1 unit of the snapshot base. `null` when absent,
-	 * non-finite, zero or negative — a quote that cannot price anything.
-	 */
+	/** Units of `currency` per 1 unit of the snapshot base. `null` when absent, non-finite, zero or negative — a quote that cannot price anything. */
 	private lookupRate(snapshot: CurrencyRateSnapshot, currency: Currency): number | null {
 		if (snapshot.base === currency) return 1;
 		const rate = snapshot.rates[currency];
 		return typeof rate === "number" && Number.isFinite(rate) && rate > 0 ? rate : null;
 	}
 
-	/**
-	 * Date to report on a conversion that needs no rate: the cached snapshot's
-	 * date when there is one, otherwise today's ISO date.
-	 */
+	/** Date to report on a conversion that needs no rate: the cached snapshot's date when there is one, otherwise today's ISO date. */
 	private currentDate(): string {
 		return this.cacheEntry?.snapshot.date ?? new Date().toISOString().slice(0, 10);
 	}
@@ -454,7 +442,7 @@ export class CurrencyConverterService implements ICurrencyConverterService {
 			try {
 				events.onRatesUpdate(snapshot);
 			} catch (error) {
-				useLogger("[CurrencyConverterService] onRatesUpdate failed:", error, "error");
+				onLogger("[CurrencyConverterService] onRatesUpdate failed:", error, "error");
 			}
 		}
 	}
@@ -466,7 +454,7 @@ export class CurrencyConverterService implements ICurrencyConverterService {
 			try {
 				events.onRatesError(error);
 			} catch (listenerError) {
-				useLogger("[CurrencyConverterService] onRatesError failed:", listenerError, "error");
+				onLogger("[CurrencyConverterService] onRatesError failed:", listenerError, "error");
 			}
 		}
 	}

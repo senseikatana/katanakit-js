@@ -9,22 +9,10 @@ import type { ConfigData, ConfigMethodEntries } from "@/types/index.js";
 export class UtilsService {
 	private static instance: UtilsService;
 
-	/**
-	 * Constructor privado - enforce singleton.
-	 */
+	// Constructor privado - enforce singleton.
 	private constructor() {}
 
-	/**
-	 * Obtiene la instancia única del UtilsService (Singleton).
-	 *
-	 * @returns La instancia única de {@link UtilsService}.
-	 *
-	 * @example
-	 * ```ts
-	 * const utils = UtilsService.getInstance();
-	 * utils.useUnique([1, 2, 2, 3, 1]);
-	 * ```
-	 */
+	// Obtiene la instancia única del UtilsService (Singleton).
 	static getInstance(): UtilsService {
 		if (!UtilsService.instance) {
 			UtilsService.instance = new UtilsService();
@@ -41,11 +29,11 @@ export class UtilsService {
 	 *
 	 * @example
 	 * ```ts
-	 * useUnique([1, 2, 2, 3, 1]); // [1, 2, 3]
-	 * useUnique(["a", "b", "a"]); // ["a", "b"]
+	 * unique([1, 2, 2, 3, 1]); // [1, 2, 3]
+	 * unique(["a", "b", "a"]); // ["a", "b"]
 	 * ```
 	 */
-	useUnique<T>(array: T[]): T[] {
+	onUnique<T>(array: T[]): T[] {
 		return [...new Set(array)];
 	}
 
@@ -60,11 +48,11 @@ export class UtilsService {
 	 *
 	 * @example
 	 * ```ts
-	 * useChunk([1, 2, 3, 4, 5], 2); // [[1, 2], [3, 4], [5]]
-	 * useChunk(["a", "b", "c"], 1);  // [["a"], ["b"], ["c"]]
+	 * chunk([1, 2, 3, 4, 5], 2); // [[1, 2], [3, 4], [5]]
+	 * chunk(["a", "b", "c"], 1);  // [["a"], ["b"], ["c"]]
 	 * ```
 	 */
-	useChunk<T>(array: T[], size: number): T[][] {
+	onChunk<T>(array: T[], size: number): T[][] {
 		if (size <= 0) throw new Error("Chunk size must be greater than 0");
 		return Array.from({ length: Math.ceil(array.length / size) }, (_, i) =>
 			array.slice(i * size, i * size + size),
@@ -86,11 +74,11 @@ export class UtilsService {
 	 *   { type: "veggie", name: "carrot" },
 	 *   { type: "fruit", name: "banana" },
 	 * ];
-	 * useGroupBy(items, "type");
+	 * groupBy(items, "type");
 	 * // { fruit: [{ type: "fruit", name: "apple" }, { type: "fruit", name: "banana" }], veggie: [...] }
 	 * ```
 	 */
-	useGroupBy<T>(array: T[], key: keyof T | ((item: T) => string)): Record<string, T[]> {
+	onGroupBy<T>(array: T[], key: keyof T | ((item: T) => string)): Record<string, T[]> {
 		return array.reduce(
 			(acc, item) => {
 				const groupKey: string = typeof key === "function" ? key(item) : String(item[key]);
@@ -113,12 +101,12 @@ export class UtilsService {
 	 *
 	 * @example
 	 * ```ts
-	 * useIsObject({ a: 1 });       // true
-	 * useIsObject([1, 2]);          // false
-	 * useIsObject(null);            // false
+	 * isObject({ a: 1 });       // true
+	 * isObject([1, 2]);          // false
+	 * isObject(null);            // false
 	 * ```
 	 */
-	useIsObject(item: unknown): item is Record<string, unknown> {
+	onIsObject(item: unknown): item is Record<string, unknown> {
 		return typeof item === "object" && item !== null && !Array.isArray(item);
 	}
 
@@ -133,12 +121,12 @@ export class UtilsService {
 	 * @example
 	 * ```ts
 	 * const original = { a: { b: 1 } };
-	 * const copy = useDeepClone(original);
+	 * const copy = deepClone(original);
 	 * copy.a.b = 2;
 	 * original.a.b; // 1 (unchanged)
 	 * ```
 	 */
-	useDeepClone<T>(value: T): T {
+	onDeepClone<T>(value: T): T {
 		if (typeof structuredClone === "function") {
 			return structuredClone(value);
 		}
@@ -159,11 +147,11 @@ export class UtilsService {
 	 * ```ts
 	 * const base = { a: 1, b: { c: 2, d: 3 } };
 	 * const override = { b: { c: 99, e: 4 }, f: 5 };
-	 * useDeepMerge(base, override);
+	 * deepMerge(base, override);
 	 * // { a: 1, b: { c: 99, d: 3, e: 4 }, f: 5 }
 	 * ```
 	 */
-	useDeepMerge<T extends Record<string, unknown>>(target: T, source: Record<string, unknown>): T {
+	onDeepMerge<T extends Record<string, unknown>>(target: T, source: Record<string, unknown>): T {
 		if (!target || !source) return { ...target };
 		const output = { ...target } as Record<string, unknown>;
 		const dangerousKeys = new Set(["__proto__", "constructor", "prototype"]);
@@ -174,8 +162,8 @@ export class UtilsService {
 			const targetVal = target[key];
 			const sourceVal = source[key];
 
-			if (this.useIsObject(targetVal) && this.useIsObject(sourceVal)) {
-				output[key] = this.useDeepMerge(targetVal, sourceVal);
+			if (UtilsService.getInstance().onIsObject(targetVal) && UtilsService.getInstance().onIsObject(sourceVal)) {
+				output[key] = UtilsService.getInstance().onDeepMerge(targetVal, sourceVal);
 			} else {
 				output[key] = sourceVal;
 			}
@@ -195,10 +183,10 @@ export class UtilsService {
 	 * @example
 	 * ```ts
 	 * const user = { id: 1, name: "Alice", email: "a@b.com" };
-	 * usePick(user, ["id", "name"]); // { id: 1, name: "Alice" }
+	 * pick(user, ["id", "name"]); // { id: 1, name: "Alice" }
 	 * ```
 	 */
-	usePick<T extends object, K extends keyof T>(obj: T, keys: K[]): Pick<T, K> {
+	onPick<T extends object, K extends keyof T>(obj: T, keys: K[]): Pick<T, K> {
 		return keys.reduce(
 			(acc, key) => {
 				if (key in obj) acc[key] = obj[key];
@@ -222,10 +210,10 @@ export class UtilsService {
 	 * @example
 	 * ```ts
 	 * const user = { id: 1, name: "Alice", password: "secret" };
-	 * useOmit(user, ["password"]); // { id: 1, name: "Alice" }
+	 * omit(user, ["password"]); // { id: 1, name: "Alice" }
 	 * ```
 	 */
-	useOmit<T extends object, K extends keyof T>(obj: T, keys: K[]): Omit<T, K> {
+	onOmit<T extends object, K extends keyof T>(obj: T, keys: K[]): Omit<T, K> {
 		const omit = new Set(keys as readonly PropertyKey[]);
 		const result: Record<string, unknown> = {};
 		for (const key of Object.keys(obj as object)) {
@@ -244,10 +232,10 @@ export class UtilsService {
 	 *
 	 * @example
 	 * ```ts
-	 * await useSleep(1000); // waits 1 second
+	 * await onSleep(1000); // waits 1 second
 	 * ```
 	 */
-	useSleep(ms: number): Promise<void> {
+	onSleep(ms: number): Promise<void> {
 		return new Promise((resolve) => setTimeout(resolve, ms));
 	}
 
@@ -263,16 +251,16 @@ export class UtilsService {
 	 *
 	 * @example
 	 * ```ts
-	 * const data = await useRetry(() => fetch("/api").then(r => r.json()), 3, 500);
+	 * const data = await retry(() => fetch("/api").then(r => r.json()), 3, 500);
 	 * ```
 	 */
-	async useRetry<T>(fn: () => Promise<T>, retries = 3, delayMs = 1000): Promise<T> {
+	async onRetry<T>(fn: () => Promise<T>, retries = 3, delayMs = 1000): Promise<T> {
 		try {
 			return await fn();
 		} catch (error) {
 			if (retries <= 0) throw error;
-			await this.useSleep(delayMs);
-			return this.useRetry(fn, retries - 1, delayMs);
+			await UtilsService.getInstance().onSleep(delayMs);
+			return UtilsService.getInstance().onRetry(fn, retries - 1, delayMs);
 		}
 	}
 
@@ -285,11 +273,11 @@ export class UtilsService {
 	 *
 	 * @example
 	 * ```ts
-	 * const ok = await useCopyToClipboard("Hello, world!");
+	 * const ok = await copyToClipboard("Hello, world!");
 	 * console.log(ok); // true (in a browser with clipboard API)
 	 * ```
 	 */
-	async useCopyToClipboard(text: string): Promise<boolean> {
+	async onCopyToClipboard(text: string): Promise<boolean> {
 		if (typeof navigator === "undefined" || !navigator.clipboard) {
 			return false;
 		}
@@ -310,11 +298,11 @@ export class UtilsService {
 	 *
 	 * @example
 	 * ```ts
-	 * useGetUrlParams("https://example.com?q=hello&page=1");
+	 * getUrlParams("https://example.com?q=hello&page=1");
 	 * // { q: "hello", page: "1" }
 	 * ```
 	 */
-	useGetUrlParams(urlString: string): Record<string, string> {
+	onGetUrlParams(urlString: string): Record<string, string> {
 		try {
 			const url = new URL(urlString);
 			return Object.fromEntries(url.searchParams.entries());
@@ -333,11 +321,11 @@ export class UtilsService {
 	 *
 	 * @example
 	 * ```ts
-	 * useRound(3.14159, 2);   // 3.14
-	 * useRound("5.678", 1);   // 5.7
+	 * round(3.14159, 2);   // 3.14
+	 * round("5.678", 1);   // 5.7
 	 * ```
 	 */
-	useRound(value: string | number, decimals = 2): number {
+	onRound(value: string | number, decimals = 2): number {
 		const num = typeof value === "string" ? Number.parseFloat(value) : value;
 		if (Number.isNaN(num)) return 0;
 		const factor = 10 ** decimals;
@@ -353,11 +341,11 @@ export class UtilsService {
 	 *
 	 * @example
 	 * ```ts
-	 * useAverage([1, 2, 3, 4, 5]); // 3
-	 * useAverage([]);               // 0
+	 * average([1, 2, 3, 4, 5]); // 3
+	 * average([]);               // 0
 	 * ```
 	 */
-	useAverage(numbers: number[]): number {
+	onAverage(numbers: number[]): number {
 		if (numbers.length === 0) return 0;
 		const sum = numbers.reduce((acc, n) => acc + n, 0);
 		return sum / numbers.length;
@@ -376,7 +364,7 @@ export class UtilsService {
 	 *
 	 * @example
 	 * ```ts
-	 * const { config, methods } = useSplitConfig({
+	 * const { config, methods } = splitConfig({
 	 *   token: "abc",
 	 *   debug: true,
 	 *   send: async function () {},
@@ -385,7 +373,7 @@ export class UtilsService {
 	 * // methods → { send }
 	 * ```
 	 */
-	useSplitConfig<T extends object>(
+	onSplitConfig<T extends object>(
 		input: T,
 	): {
 		config: ConfigData<T>;
@@ -407,197 +395,20 @@ export class UtilsService {
 	}
 }
 
-/* -------------------------------------------------------------------------- */
-/* Wrappers (backward compatibility)                                          */
-/* -------------------------------------------------------------------------- */
-
-/**
- * Returns a new array with duplicate values removed, preserving first-seen order.
- *
- * @example
- * ```ts
- * useUnique([1, 2, 2, 3, 1]); // [1, 2, 3]
- * ```
- */
-export function useUnique<T>(array: T[]): T[] {
-	return UtilsService.getInstance().useUnique(array);
-}
-
-/**
- * Splits an array into chunks of the given size.
- *
- * @example
- * ```ts
- * useChunk([1, 2, 3, 4, 5], 2); // [[1, 2], [3, 4], [5]]
- * ```
- */
-export function useChunk<T>(array: T[], size: number): T[][] {
-	return UtilsService.getInstance().useChunk(array, size);
-}
-
-/**
- * Groups array items by a key property or key selector function.
- *
- * @example
- * ```ts
- * useGroupBy(items, "type");
- * ```
- */
-export function useGroupBy<T>(
-	array: T[],
-	key: keyof T | ((item: T) => string),
-): Record<string, T[]> {
-	return UtilsService.getInstance().useGroupBy(array, key);
-}
-
-/**
- * Type guard that checks whether a value is a plain object (not null, not an array).
- *
- * @example
- * ```ts
- * useIsObject({ a: 1 }); // true
- * ```
- */
-export function useIsObject(item: unknown): item is Record<string, unknown> {
-	return UtilsService.getInstance().useIsObject(item);
-}
-
-/**
- * Deep clones a value using `structuredClone` with a JSON fallback.
- *
- * @example
- * ```ts
- * const copy = useDeepClone(original);
- * ```
- */
-export function useDeepClone<T>(value: T): T {
-	return UtilsService.getInstance().useDeepClone(value);
-}
-
-/**
- * Deep merges `source` into a shallow copy of `target`.
- *
- * @example
- * ```ts
- * useDeepMerge(base, override);
- * ```
- */
-export function useDeepMerge<T extends Record<string, unknown>>(
-	target: T,
-	source: Record<string, unknown>,
-): T {
-	return UtilsService.getInstance().useDeepMerge(target, source);
-}
-
-/**
- * Picks the listed keys from an object into a new object.
- *
- * @example
- * ```ts
- * usePick(user, ["id", "name"]);
- * ```
- */
-export function usePick<T extends object, K extends keyof T>(obj: T, keys: K[]): Pick<T, K> {
-	return UtilsService.getInstance().usePick(obj, keys);
-}
-
-/**
- * Omits the listed keys from an object, returning a shallow copy without them.
- *
- * @example
- * ```ts
- * useOmit(user, ["password"]);
- * ```
- */
-export function useOmit<T extends object, K extends keyof T>(obj: T, keys: K[]): Omit<T, K> {
-	return UtilsService.getInstance().useOmit(obj, keys);
-}
-
-/**
- * Returns a promise that resolves after `ms` milliseconds.
- *
- * @example
- * ```ts
- * await useSleep(1000);
- * ```
- */
-export function useSleep(ms: number): Promise<void> {
-	return UtilsService.getInstance().useSleep(ms);
-}
-
-/**
- * Retries an async function with a fixed delay between attempts.
- *
- * @example
- * ```ts
- * const data = await useRetry(() => fetch("/api"), 3, 500);
- * ```
- */
-export async function useRetry<T>(fn: () => Promise<T>, retries = 3, delayMs = 1000): Promise<T> {
-	return UtilsService.getInstance().useRetry(fn, retries, delayMs);
-}
-
-/**
- * Copies text to the clipboard (browser only).
- *
- * @example
- * ```ts
- * const ok = await useCopyToClipboard("Hello, world!");
- * ```
- */
-export async function useCopyToClipboard(text: string): Promise<boolean> {
-	return UtilsService.getInstance().useCopyToClipboard(text);
-}
-
-/**
- * Parses query parameters from a URL string into a plain object.
- *
- * @example
- * ```ts
- * useGetUrlParams("https://example.com?q=hello&page=1");
- * ```
- */
-export function useGetUrlParams(urlString: string): Record<string, string> {
-	return UtilsService.getInstance().useGetUrlParams(urlString);
-}
-
-/**
- * Rounds a number (or numeric string) to the specified number of decimal places.
- *
- * @example
- * ```ts
- * useRound(3.14159, 2); // 3.14
- * ```
- */
-export function useRound(value: string | number, decimals = 2): number {
-	return UtilsService.getInstance().useRound(value, decimals);
-}
-
-/**
- * Computes the arithmetic mean of an array of numbers.
- *
- * @example
- * ```ts
- * useAverage([1, 2, 3, 4, 5]); // 3
- * ```
- */
-export function useAverage(numbers: number[]): number {
-	return UtilsService.getInstance().useAverage(numbers);
-}
-
-/**
- * Splits a `define*Config` literal into its config half and its method half.
- *
- * @example
- * ```ts
- * const { config, methods } = useSplitConfig({ token: "abc", send: async function () {} });
- * ```
- */
-export function useSplitConfig<T extends object>(
-	input: T,
-): {
-	config: ConfigData<T>;
-	methods: ConfigMethodEntries<T>;
-} {
-	return UtilsService.getInstance().useSplitConfig(input);
-}
+export const {
+	onAverage,
+	onRound,
+	onSplitConfig,
+	onUnique,
+	onChunk,
+	onGroupBy,
+	onIsObject,
+	onDeepClone,
+	onDeepMerge,
+	onPick,
+	onOmit,
+	onSleep,
+	onRetry,
+	onCopyToClipboard,
+	onGetUrlParams,
+} = UtilsService.getInstance();

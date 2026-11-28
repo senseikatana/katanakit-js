@@ -18,9 +18,9 @@ import type { ICryptoStrategy, IUuidStrategy } from "@/types/index.js";
  *
  * @example
  * ```ts
- * import { useUuid } from "katanakit-js";
+ * import { uuid } from "katanakit-js";
  *
- * const id = useUuid();
+ * const id = uuid();
  * // => "3b241101-e2bb-4d7a-8615-..."
  * ```
  */
@@ -48,13 +48,13 @@ export class GeneratorService {
 	 *
 	 * @example
 	 * ```ts
-	 * import { useNumericId } from "katanakit-js";
+	 * import { numericId } from "katanakit-js";
 	 *
-	 * useNumericId(); // 1
-	 * useNumericId(); // 2
+	 * numericId(); // 1
+	 * numericId(); // 2
 	 * ```
 	 */
-	useNumericId(): number {
+	numericId(): number {
 		return ++this.counter;
 	}
 
@@ -68,9 +68,9 @@ export class GeneratorService {
 	 *
 	 * @example
 	 * ```ts
-	 * import { useUuid } from "katanakit-js";
+	 * import { uuid } from "katanakit-js";
 	 *
-	 * const id = useUuid();
+	 * const id = uuid();
 	 * // => "3b241101-e2bb-4d7a-8615-..."
 	 * ```
 	 *
@@ -78,11 +78,11 @@ export class GeneratorService {
 	 * ```ts
 	 * import { NativeUuidStrategy } from "katanakit-js";
 	 *
-	 * const id = NativeUuidStrategy.useGenerate();
+	 * const id = NativeUuidStrategy.generate();
 	 * // => "3b241101-e2bb-4d7a-8615-..."
 	 * ```
 	 */
-	useUuid(): string {
+	uuid(): string {
 		if (
 			typeof globalThis.crypto !== "undefined" &&
 			typeof globalThis.crypto.randomUUID === "function"
@@ -105,13 +105,13 @@ export class GeneratorService {
 	 *
 	 * @example
 	 * ```ts
-	 * import { useSlugify } from "katanakit-js";
+	 * import { slugify } from "katanakit-js";
 	 *
-	 * useSlugify("Hello World!");      // "hello-world"
-	 * useSlugify("  Café au Lait  ");  // "cafe-au-lait"
+	 * slugify("Hello World!");      // "hello-world"
+	 * slugify("  Café au Lait  ");  // "cafe-au-lait"
 	 * ```
 	 */
-	useSlugify(text: string): string {
+	slugify(text: string): string {
 		if (!text) throw new Error("Text is required for slugify");
 
 		return text
@@ -134,12 +134,12 @@ export class GeneratorService {
 	 *
 	 * @example
 	 * ```ts
-	 * import { useToken } from "katanakit-js";
+	 * import { token } from "katanakit-js";
 	 *
-	 * const code = useToken(); // e.g. 482916
+	 * const code = token(); // e.g. 482916
 	 * ```
 	 */
-	useToken(): number {
+	token(): number {
 		if (typeof globalThis.crypto?.getRandomValues === "function") {
 			const buffer = new Uint32Array(1);
 			globalThis.crypto.getRandomValues(buffer);
@@ -164,9 +164,9 @@ export class GeneratorService {
 	 *
 	 * @example
 	 * ```ts
-	 * import { useHash } from "katanakit-js";
+	 * import { hash } from "katanakit-js";
 	 *
-	 * const digest = await useHash("secret", "optional-salt");
+	 * const digest = await hash("secret", "optional-salt");
 	 * // => "optional-salt:<128 hex chars>"
 	 * ```
 	 *
@@ -174,11 +174,11 @@ export class GeneratorService {
 	 * ```ts
 	 * import { LazyNodeCryptoStrategy } from "katanakit-js";
 	 *
-	 * const digest = await LazyNodeCryptoStrategy.useHash("secret");
+	 * const digest = await LazyNodeCryptoStrategy.hash("secret");
 	 * // => "<32-char salt>:<128-char hex>"
 	 * ```
 	 */
-	async useHash(plainText: string, salt?: string): Promise<string> {
+	async hash(plainText: string, salt?: string): Promise<string> {
 		const cryptoModule = await import("node:crypto");
 		// Supports both CJS and pure ESM environments.
 		const cryptoInstance = cryptoModule.default ?? cryptoModule;
@@ -199,7 +199,7 @@ export class GeneratorService {
 	}
 
 	/**
-	 * Alias for {@link GeneratorService.useHash}.
+	 * Alias for {@link GeneratorService.hash}.
 	 *
 	 * @param plainText - The text to hash.
 	 * @param salt - Optional hex salt. When omitted a random 16-byte salt is generated.
@@ -207,72 +207,42 @@ export class GeneratorService {
 	 *
 	 * @example
 	 * ```ts
-	 * import { usePbkdf2Hash } from "katanakit-js";
+	 * import { pbkdf2Hash } from "katanakit-js";
 	 *
-	 * const digest = await usePbkdf2Hash("secret");
+	 * const digest = await pbkdf2Hash("secret");
 	 * // => "<32-char salt>:<128-char hex>"
 	 * ```
 	 */
-	async usePbkdf2Hash(plainText: string, salt?: string): Promise<string> {
-		return this.useHash(plainText, salt);
+	async pbkdf2Hash(plainText: string, salt?: string): Promise<string> {
+		return this.hash(plainText, salt);
 	}
 }
 
 /**
  * Lazy Node.js `crypto` strategy for PBKDF2 hashing — thin adapter over
- * {@link GeneratorService.useHash} satisfying {@link ICryptoStrategy}.
+ * {@link GeneratorService.hash} satisfying {@link ICryptoStrategy}.
  *
  * **NOTE:** this is a one-way hash, not encryption. Do not rely on the fixed
  * default salt for real password hashing; prefer scrypt/argon2id instead.
  *
- * @see {@link GeneratorService.useHash}
+ * @see {@link GeneratorService.hash}
  */
 export const LazyNodeCryptoStrategy: ICryptoStrategy = {
-	/** Derives a PBKDF2-SHA512 hash asynchronously. See {@link GeneratorService.useHash}. */
-	async useHash(plainText: string, salt?: string): Promise<string> {
-		return GeneratorService.getInstance().useHash(plainText, salt);
+	/** Derives a PBKDF2-SHA512 hash asynchronously. See {@link GeneratorService.hash}. */
+	async hash(plainText: string, salt?: string): Promise<string> {
+		return GeneratorService.getInstance().hash(plainText, salt);
 	},
 };
 
 /**
  * Native UUID strategy using `globalThis.crypto.randomUUID`, with a fallback —
- * thin adapter over {@link GeneratorService.useUuid} satisfying {@link IUuidStrategy}.
+ * thin adapter over {@link GeneratorService.uuid} satisfying {@link IUuidStrategy}.
  *
- * @see {@link GeneratorService.useUuid}
+ * @see {@link GeneratorService.uuid}
  */
 export const NativeUuidStrategy: IUuidStrategy = {
-	/** Generates a v4 UUID string. See {@link GeneratorService.useUuid}. */
-	useGenerate(): string {
-		return GeneratorService.getInstance().useUuid();
+	/** Generates a v4 UUID string. See {@link GeneratorService.uuid}. */
+	generate(): string {
+		return GeneratorService.getInstance().uuid();
 	},
 };
-
-/** Returns the next auto-incrementing numeric id. See {@link GeneratorService.useNumericId}. */
-export function useNumericId(): number {
-	return GeneratorService.getInstance().useNumericId();
-}
-
-/** Generates a RFC 4122 v4 UUID string. See {@link GeneratorService.useUuid}. */
-export function useUuid(): string {
-	return GeneratorService.getInstance().useUuid();
-}
-
-/** Converts a text string into a URL-friendly slug. See {@link GeneratorService.useSlugify}. */
-export function useSlugify(text: string): string {
-	return GeneratorService.getInstance().useSlugify(text);
-}
-
-/** Returns a cryptographically strong 6-digit numeric token. See {@link GeneratorService.useToken}. */
-export function useToken(): number {
-	return GeneratorService.getInstance().useToken();
-}
-
-/** Derives a PBKDF2-SHA512 hash of `plainText`. See {@link GeneratorService.useHash}. */
-export async function useHash(plainText: string, salt?: string): Promise<string> {
-	return GeneratorService.getInstance().useHash(plainText, salt);
-}
-
-/** Alias for {@link GeneratorService.useHash}. See {@link GeneratorService.usePbkdf2Hash}. */
-export async function usePbkdf2Hash(plainText: string, salt?: string): Promise<string> {
-	return GeneratorService.getInstance().usePbkdf2Hash(plainText, salt);
-}

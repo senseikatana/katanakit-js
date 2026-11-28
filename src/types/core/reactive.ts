@@ -1,7 +1,7 @@
 export type SignalListener<T> = (newValue: T, oldValue: T) => void;
 
 export interface Subscribable<T> {
-	useSubscribe: (listener: SignalListener<T>) => () => void;
+	onSubscribe: (listener: SignalListener<T>) => () => void;
 }
 
 export interface SignalGetter<T> extends Subscribable<T> {
@@ -11,22 +11,22 @@ export interface SignalGetter<T> extends Subscribable<T> {
 export type SignalSetter<T> = (newValue: T | ((prev: T) => T)) => void;
 
 export interface ToggleSignalSetter {
-	useSet: (value: boolean) => void;
-	useToggle: () => void;
+	onSet: (value: boolean) => void;
+	onToggle: () => void;
 }
 
 /** Contract of the reactive facade. */
 export interface IReactiveService {
-	useCreateSignal<T>(initialValue: T): [SignalGetter<T>, SignalSetter<T>];
-	useCreateEffect(
+	createSignal<T>(initialValue: T): [SignalGetter<T>, SignalSetter<T>];
+	createEffect(
 		callback: () => void | (() => void),
 		signals?: Subscribable<unknown>[],
 	): () => void;
-	useCreateMemo<T>(computation: () => T, signals?: Subscribable<unknown>[]): SignalGetter<T>;
-	useCreateToggle(initialValue?: boolean): [SignalGetter<boolean>, ToggleSignalSetter];
-	useCreateDebouncedSignal<T>(
+	createMemo<T>(computation: () => T, signals?: Subscribable<unknown>[]): SignalGetter<T>;
+	createToggle(initialValue?: boolean): [SignalGetter<boolean>, ToggleSignalSetter];
+	createDebouncedSignal<T>(
 		initialValue: T,
 		delayMs?: number,
-	): [SignalGetter<T>, SignalSetter<T> & { useCancel: () => void }];
-	useCreateBatch(): (callback: () => void) => void;
+	): [SignalGetter<T>, SignalSetter<T> & { onCancel: () => void }];
+	createBatch(): (callback: () => void) => void;
 }

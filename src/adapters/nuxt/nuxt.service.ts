@@ -28,7 +28,7 @@ function tryLoadH3CreateError(): H3CreateError | null {
  *
  * Prefers `h3.createError` when available so Nuxt/H3 status codes work correctly.
  *
- * @param result - The Safe Result from `useFetch`, `useGet`, `usePost`, etc.
+ * @param result - The Safe Result from `onFetch`, `onGet`, `onPost`, etc.
  * @param context - Optional context prefix for the error message.
  * @returns The data from the result.
  * @throws H3-compatible error with the appropriate status code.
@@ -36,17 +36,17 @@ function tryLoadH3CreateError(): H3CreateError | null {
  * @example
  * ```ts
  * // server/api/pokemon/[id].ts
- * import { useGetApi } from "katanakit-js";
- * import { useUnwrap } from "katanakit-js/adapters/nuxt";
+ * import { onGetApi } from "katanakit-js";
+ * import { onUnwrap } from "katanakit-js/adapters/nuxt";
  *
  * export default defineEventHandler(async (event) => {
  *   const id = getRouterParam(event, "id");
- *   const result = await useGetApi("pokeapi", "pokemonById", { params: { id } });
- *   return useUnwrap(result, `Pokemon ${id}`);
+ *   const result = await onGetApi("pokeapi", "pokemonById", { params: { id } });
+ *   return onUnwrap(result, `Pokemon ${id}`);
  * });
  * ```
  */
-export function useUnwrap<T>(result: FetchResult<T>, context?: string): T {
+export function onUnwrap<T>(result: FetchResult<T>, context?: string): T {
 	if (result.ok) {
 		return result.data;
 	}
@@ -69,16 +69,16 @@ export function useUnwrap<T>(result: FetchResult<T>, context?: string): T {
  * @example
  * ```ts
  * // server/api/users.ts
- * import { useGetApi } from "katanakit-js";
- * import { useSafeResponse } from "katanakit-js/adapters/nuxt";
+ * import { onGetApi } from "katanakit-js";
+ * import { onSafeResponse } from "katanakit-js/adapters/nuxt";
  *
  * export default defineEventHandler(async () => {
- *   const result = await useGetApi("api", "users");
- *   return useSafeResponse(result);
+ *   const result = await onGetApi("api", "users");
+ *   return onSafeResponse(result);
  * });
  * ```
  */
-export function useSafeResponse<T>(result: FetchResult<T>): {
+export function onSafeResponse<T>(result: FetchResult<T>): {
 	data: T | null;
 	error: { message: string; status: number } | null;
 	ok: boolean;
@@ -108,16 +108,16 @@ export function useSafeResponse<T>(result: FetchResult<T>): {
  * @example
  * ```ts
  * // server/api/products.ts
- * import { useFetchApi } from "katanakit-js";
- * import { useEventResponse } from "katanakit-js/adapters/nuxt";
+ * import { onFetchApi } from "katanakit-js";
+ * import { onEventResponse } from "katanakit-js/adapters/nuxt";
  *
  * export default defineEventHandler(async (event) => {
- *   const result = await useFetchApi("shop", "products");
- *   return useEventResponse(event, result);
+ *   const result = await onFetchApi("shop", "products");
+ *   return onEventResponse(event, result);
  * });
  * ```
  */
-export function useEventResponse<T>(
+export function onEventResponse<T>(
 	event: { node: { res: { statusCode: number } } },
 	result: FetchResult<T>,
 ): T | { error: string; status: number } {
@@ -133,10 +133,7 @@ export function useEventResponse<T>(
 	};
 }
 
-/**
- * Creates an error that H3/Nuxt recognize (statusCode / statusMessage).
- * Uses `h3.createError` when the peer is installed; otherwise brands a plain Error.
- */
+/** Creates an error that H3/Nuxt recognize (statusCode / statusMessage). Uses `h3.createError` when the peer is installed; otherwise brands a plain Error. */
 function createH3Error(statusCode: number, message: string): Error {
 	const createError = tryLoadH3CreateError();
 	if (createError) {

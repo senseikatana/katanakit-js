@@ -1,7 +1,7 @@
 import { effect } from "@angular/core";
 
-/** Options for {@link useWatch}. Accepted for API parity; Angular tracks signal reads natively. */
-export interface UseWatchOptions {
+/** Options for {@link onWatch}. Accepted for API parity; Angular tracks signal reads natively. */
+export interface OnWatchOptions {
 	deep?: boolean;
 }
 
@@ -22,21 +22,21 @@ export interface UseWatchOptions {
  * @example
  * ```ts
  * import { Component, signal } from "@angular/core";
- * import { useWatch } from "katanakit-js/adapters/angular";
+ * import { onWatch } from "katanakit-js/adapters/angular";
  *
  * @Component({ selector: "app-form", template: "" })
  * export class FormComponent {
  *   readonly product = signal({ name: "", price: 0 });
  *   constructor() {
- *     useWatch(() => this.product(), (next, prev) => console.log(next, prev));
+ *     onWatch(() => this.product(), (next, prev) => console.log(next, prev));
  *   }
  * }
  * ```
  */
-export function useWatch<T>(
+export function onWatch<T>(
 	source: () => T,
 	callback: (value: T, previous: T | undefined) => void,
-	_options: UseWatchOptions = {},
+	_options: OnWatchOptions = {},
 ): void {
 	let previous: T | undefined;
 

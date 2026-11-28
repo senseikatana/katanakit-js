@@ -1,7 +1,7 @@
-import { useIsBrowser } from "@/infrastructure/dom/dom.service.js";
+import { onIsBrowser } from "@/infrastructure/dom/dom.service.js";
 
 /**
- * Hydrates click-to-play facades rendered by `useBuildVideoEmbed`.
+ * Hydrates click-to-play facades rendered by `onBuildVideoEmbed`.
  * SSR-safe: no-op outside the browser, no side effects on import.
  * Call once per page (Astro/React/Vue/MDX `useEffect` or inline script).
  *
@@ -10,11 +10,11 @@ import { useIsBrowser } from "@/infrastructure/dom/dom.service.js";
  *
  * @example
  * ```ts
- * useEnhanceVideoFacades(); // click on [data-video-facade] swaps in the iframe
+ * onEnhanceVideoFacades(); // click on [data-video-facade] swaps in the iframe
  * ```
  */
-export function useEnhanceVideoFacades(root?: ParentNode): () => void {
-	if (!useIsBrowser()) return () => undefined;
+export function onEnhanceVideoFacades(root?: ParentNode): () => void {
+	if (!onIsBrowser()) return () => undefined;
 	const scope = root ?? document;
 
 	const onClick = (event: Event): void => {

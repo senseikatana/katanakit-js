@@ -26,10 +26,10 @@ import type { WatchCallback, WatchOptions, WatchSource, WatchStopHandle } from "
  * @example
  * ```ts
  * import { ref } from "vue";
- * import { useKatanaWatch } from "katanakit-js/adapters/vue";
+ * import { onKatanaWatch } from "katanakit-js/adapters/vue";
  *
  * const product = ref({ name: "", price: 0 });
- * const stop = useKatanaWatch(product, (next) => {
+ * const stop = onKatanaWatch(product, (next) => {
  *   console.log("changed:", next);
  * });
  *
@@ -40,7 +40,7 @@ import type { WatchCallback, WatchOptions, WatchSource, WatchStopHandle } from "
  * ```ts
  * // Schema-agnostic validation (Zod, Valibot, ArkType, Yup or custom):
  * import { ref } from "vue";
- * import { useKatanaWatch } from "katanakit-js/adapters/vue";
+ * import { onKatanaWatch } from "katanakit-js/adapters/vue";
  *
  * const newProduct = ref({ name: "", price: 0 });
  * const fieldErrors = ref<Record<string, string>>({});
@@ -58,10 +58,10 @@ import type { WatchCallback, WatchOptions, WatchSource, WatchStopHandle } from "
  *   return true;
  * };
  *
- * useKatanaWatch(newProduct, () => checkValidations(), { deep: true });
+ * onKatanaWatch(newProduct, () => checkValidations(), { deep: true });
  * ```
  */
-export function useKatanaWatch<T>(
+export function onKatanaWatch<T>(
 	source: WatchSource<T> | Array<WatchSource<unknown>>,
 	callback: WatchCallback<T, T | undefined>,
 	options: WatchOptions = {},
@@ -76,14 +76,14 @@ export function useKatanaWatch<T>(
 }
 
 /**
- * Alias of {@link useKatanaWatch} with the short name requested for
+ * Alias of {@link onKatanaWatch} with the short name requested for
  * everyday use. Both share the same signature and behaviour.
  *
  * @example
  * ```ts
- * import { useWatch } from "katanakit-js/adapters/vue";
+ * import { onWatch } from "katanakit-js/adapters/vue";
  *
- * useWatch(() => cart.total, (total) => console.log(total));
+ * onWatch(() => cart.total, (total) => console.log(total));
  * ```
  */
-export const useWatch = useKatanaWatch;
+export const onWatch = onKatanaWatch;

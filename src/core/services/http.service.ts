@@ -10,8 +10,8 @@ import type {
 	UrlOptions,
 } from "@/types/index.js";
 
-import { useTryJsonParse } from "./result.service.js";
-import { useSplitConfig } from "./utils.service.js";
+import { onTryJsonParse } from "./result.service.js";
+import { onSplitConfig } from "./utils.service.js";
 
 /** Error bodies are truncated so a hostile response cannot exhaust memory. */
 const MAX_ERROR_BODY_CHARS = 32 * 1024;
@@ -53,7 +53,7 @@ async function readBody(response: Response, maxChars?: number): Promise<unknown>
 	}
 
 	// JSON first; non-JSON bodies fall back to the raw text.
-	const parsed = useTryJsonParse(text);
+	const parsed = onTryJsonParse(text);
 	return parsed.ok ? parsed.data : text;
 }
 
@@ -115,8 +115,8 @@ function pickUrl(urlOptions?: UrlOptions): UrlOptions {
  * @example
  * ```ts
  * const fetchApi = FetchApiManager.getInstance();
- * fetchApi.useInit({ pokeapi: { baseUri: "https://pokeapi.co/api/v2", endpoints: { byId: "/pokemon/:id/" } } });
- * const result = await fetchApi.useFetch("pokeapi", "byId", { params: { id: 25 } });
+ * fetchApi.init({ pokeapi: { baseUri: "https://pokeapi.co/api/v2", endpoints: { byId: "/pokemon/:id/" } } });
+ * const result = await fetchApi.fetch("pokeapi", "byId", { params: { id: 25 } });
  * ```
  */
 export class FetchApiManager {
@@ -128,9 +128,7 @@ export class FetchApiManager {
 	/** Request interceptors in registration order. */
 	private requestInterceptors: { interceptor: RequestInterceptor }[] = [];
 
-	/**
-	 * Constructor privado - enforce singleton.
-	 */
+	/** Constructor privado - enforce singleton. */
 	private constructor() {}
 
 	/**
@@ -152,7 +150,7 @@ export class FetchApiManager {
 	 * @returns The {@link ApiEntry} for the given name.
 	 * @throws {Error} If the API is not registered.
 	 */
-	private useGetApiEntry(apiName: string): ApiEntry {
+	private getApiEntry(apiName: string): ApiEntry {
 		const api = this.apis[apiName];
 		if (!api) {
 			throw new Error(`[FetchApiManager] API "${apiName}" is not registered.`);
@@ -167,12 +165,12 @@ export class FetchApiManager {
 	 *
 	 * @example
 	 * ```ts
-	 * FetchApiManager.getInstance().useInit({
+	 * FetchApiManager.getInstance().init({
 	 *   pokeapi: { baseUri: "https://pokeapi.co/api/v2", endpoints: { pokemonById: "/pokemon/:id/" } },
 	 * });
 	 * ```
 	 */
-	useInit(apisConfig: ApisConfig): void {
+	init(apisConfig: ApisConfig): void {
 		this.apis = { ...this.apis, ...apisConfig };
 	}
 
@@ -181,7 +179,7 @@ export class FetchApiManager {
 	 *
 	 * @returns A shallow copy of the current API registry.
 	 */
-	useGetApis(): ApisConfig {
+	getApis(): ApisConfig {
 		return { ...this.apis };
 	}
 
@@ -193,7 +191,7 @@ export class FetchApiManager {
 	 * @param interceptor - The function to run before the request is sent.
 	 * @returns A function that unregisters the interceptor.
 	 */
-	useAddRequestInterceptor(interceptor: RequestInterceptor): () => void {
+	addRequestInterceptor(interceptor: RequestInterceptor): () => void {
 		const registration = { interceptor };
 		this.requestInterceptors.push(registration);
 
@@ -206,7 +204,7 @@ export class FetchApiManager {
 	/**
 	 * Returns the URL of a registered endpoint **without calling `fetch`**.
 	 *
-	 * It builds the same URL {@link useFetch} would request - same registry,
+	 * It builds the same URL {@link fetch} would request - same registry,
 	 * same `:param` substitution, same `query` merge with `defaultQueryParams`,
 	 * same http(s) guard - then stops and hands you the string.
 	 *
@@ -218,16 +216,16 @@ export class FetchApiManager {
 	 *
 	 * @example
 	 * ```ts
-	 * FetchApiManager.getInstance().useBuildUrl("pokeapi", "pokemonById", { params: { id: 25 } });
+	 * FetchApiManager.getInstance().buildUrl("pokeapi", "pokemonById", { params: { id: 25 } });
 	 * // → "https://pokeapi.co/api/v2/pokemon/25"
 	 * ```
 	 *
 	 * @remarks Synchronous, so it **throws** instead of returning a Safe Result -
 	 * Safe Result covers fallible async work, and this never leaves the process.
 	 */
-	useBuildUrl(apiName: string, endpointName: string, options: UrlOptions = {}): string {
+	buildUrl(apiName: string, endpointName: string, options: UrlOptions = {}): string {
 		const { params, query, ignoreDefaultQuery = false } = options;
-		const api = this.useGetApiEntry(apiName);
+		const api = this.getApiEntry(apiName);
 		let path = api.endpoints?.[endpointName] ?? "";
 
 		if (!path) {
@@ -270,7 +268,7 @@ export class FetchApiManager {
 	 * Fetches a registered endpoint and returns a Safe Result.
 	 *
 	 * URL options sit at the top level, next to `method`/`headers`/`body` - no
-	 * nesting, same shape as `useGet` and Nuxt's `useFetch`.
+	 * nesting, same shape as `get` and Nuxt's `fetch`.
 	 *
 	 * @param apiName - The registered API key.
 	 * @param endpointName - The endpoint key within the API.
@@ -280,7 +278,7 @@ export class FetchApiManager {
 	 *
 	 * @example
 	 * ```ts
-	 * const result = await FetchApiManager.getInstance().useFetch<{ results: unknown[] }>(
+	 * const result = await FetchApiManager.getInstance().fetch<{ results: unknown[] }>(
 	 *   "pokeapi",
 	 *   "pokemons",
 	 *   { method: "GET", query: { limit: 2 } },
@@ -288,7 +286,7 @@ export class FetchApiManager {
 	 * if (result.ok) console.log(result.data.results);
 	 * ```
 	 */
-	async useFetch<T = unknown>(
+	async fetch<T = unknown>(
 		apiName: string,
 		endpointName: string,
 		{ params, query, ignoreDefaultQuery, transform, ...init }: FetchOptions<T> = {},
@@ -296,7 +294,7 @@ export class FetchApiManager {
 		let url = "";
 
 		try {
-			url = this.useBuildUrl(apiName, endpointName, { params, query, ignoreDefaultQuery });
+			url = this.buildUrl(apiName, endpointName, { params, query, ignoreDefaultQuery });
 		} catch (err: unknown) {
 			const message = err instanceof Error ? err.message : String(err);
 			return {
@@ -374,7 +372,7 @@ export class FetchApiManager {
 					data = await transform(body);
 				} catch (err: unknown) {
 					// A failing transform is still a failed request - return it as a
-					// Safe Result instead of letting it escape `useFetch`.
+					// Safe Result instead of letting it escape `fetch`.
 					const message = err instanceof Error ? err.message : String(err);
 					return {
 						data: null,
@@ -419,12 +417,12 @@ export class FetchApiManager {
 	 * @param urlOptions - Optional URL building options.
 	 * @returns A `FetchResult` with data or error.
 	 */
-	async useGet<T = unknown>(
+	async get<T = unknown>(
 		apiName: string,
 		endpointName: string,
 		urlOptions?: UrlOptions,
 	): Promise<FetchResult<T>> {
-		return this.useFetch<T>(apiName, endpointName, {
+		return this.fetch<T>(apiName, endpointName, {
 			method: "GET",
 			...pickUrl(urlOptions),
 		});
@@ -439,13 +437,13 @@ export class FetchApiManager {
 	 * @param urlOptions - Optional URL building options.
 	 * @returns A `FetchResult` with data or error.
 	 */
-	async usePost<T = unknown>(
+	async post<T = unknown>(
 		apiName: string,
 		endpointName: string,
 		body?: unknown,
 		urlOptions?: UrlOptions,
 	): Promise<FetchResult<T>> {
-		return this.useFetch<T>(apiName, endpointName, {
+		return this.fetch<T>(apiName, endpointName, {
 			method: "POST",
 			...serializeBody(body),
 			...pickUrl(urlOptions),
@@ -461,13 +459,13 @@ export class FetchApiManager {
 	 * @param urlOptions - Optional URL building options.
 	 * @returns A `FetchResult` with data or error.
 	 */
-	async usePut<T = unknown>(
+	async put<T = unknown>(
 		apiName: string,
 		endpointName: string,
 		body?: unknown,
 		urlOptions?: UrlOptions,
 	): Promise<FetchResult<T>> {
-		return this.useFetch<T>(apiName, endpointName, {
+		return this.fetch<T>(apiName, endpointName, {
 			method: "PUT",
 			...serializeBody(body),
 			...pickUrl(urlOptions),
@@ -483,13 +481,13 @@ export class FetchApiManager {
 	 * @param urlOptions - Optional URL building options.
 	 * @returns A `FetchResult` with data or error.
 	 */
-	async usePatch<T = unknown>(
+	async patch<T = unknown>(
 		apiName: string,
 		endpointName: string,
 		body?: unknown,
 		urlOptions?: UrlOptions,
 	): Promise<FetchResult<T>> {
-		return this.useFetch<T>(apiName, endpointName, {
+		return this.fetch<T>(apiName, endpointName, {
 			method: "PATCH",
 			...serializeBody(body),
 			...pickUrl(urlOptions),
@@ -504,12 +502,12 @@ export class FetchApiManager {
 	 * @param urlOptions - Optional URL building options.
 	 * @returns A `FetchResult` with data or error.
 	 */
-	async useDelete<T = unknown>(
+	async delete<T = unknown>(
 		apiName: string,
 		endpointName: string,
 		urlOptions?: UrlOptions,
 	): Promise<FetchResult<T>> {
-		return this.useFetch<T>(apiName, endpointName, {
+		return this.fetch<T>(apiName, endpointName, {
 			method: "DELETE",
 			...pickUrl(urlOptions),
 		});
@@ -542,7 +540,7 @@ export class FetchApiManager {
  *
  * @example
  * ```ts
- * import { defineApiConfig, useFetch } from "katanakit-js";
+ * import { defineApiConfig, fetch } from "katanakit-js";
  *
  * export default defineApiConfig({
  *   apis: {
@@ -555,7 +553,7 @@ export class FetchApiManager {
  *   methods: {
  *     async getPokemon(id: number) {
  *       this.data.calls += 1;
- *       return useFetch("pokeapi", "byId", { params: { id } });
+ *       return fetch("pokeapi", "byId", { params: { id } });
  *     },
  *   },
  * });
@@ -615,7 +613,7 @@ export function defineApiConfig<T extends object>(
 		}
 	}
 
-	const { config, methods: flatMethods } = useSplitConfig(flat);
+	const { config, methods: flatMethods } = onSplitConfig(flat);
 
 	const registered: ApisConfig = { ...grouped };
 	for (const [name, value] of Object.entries(config)) {
@@ -630,7 +628,7 @@ export function defineApiConfig<T extends object>(
 			);
 		}
 	}
-	FetchApiManager.getInstance().useInit(registered);
+	FetchApiManager.getInstance().init(registered);
 
 	const state = data ? data() : {};
 	// The sections widen the literal, so TS cannot prove the exact facade shape.
@@ -642,223 +640,73 @@ export function defineApiConfig<T extends object>(
 	return facade;
 }
 
-/* -------------------------------------------------------------------------- */
-/* Wrappers (backward compatibility)                                          */
-/* -------------------------------------------------------------------------- */
-
-/**
- * Registers a request interceptor on the singleton HTTP client.
- *
- * @param interceptor - The function to run before the request is sent.
- * @returns A function that unregisters the interceptor.
- */
-export function useAddRequestInterceptor(interceptor: RequestInterceptor): () => void {
-	return FetchApiManager.getInstance().useAddRequestInterceptor(interceptor);
+export function onInitApis(apisConfig: ApisConfig): void {
+	FetchApiManager.getInstance().init(apisConfig);
 }
 
-/**
- * Returns a shallow copy of the registered APIs (safe to mutate locally).
- *
- * @returns A shallow copy of the current API registry.
- *
- * @example
- * ```ts
- * import { useGetApis } from "katanakit-js";
- *
- * const apis = useGetApis();
- * ```
- */
-export function useGetApis(): ApisConfig {
-	return FetchApiManager.getInstance().useGetApis();
+export function onGetApis(): ApisConfig {
+	return FetchApiManager.getInstance().getApis();
 }
 
-/**
- * Returns a shallow copy of the registered APIs. Alias for {@link useGetApis}.
- *
- * @returns A shallow copy of the current API registry.
- */
-export function useGetApisConfig(): ApisConfig {
-	return useGetApis();
+export function onAddRequestInterceptor(interceptor: RequestInterceptor): () => void {
+	return FetchApiManager.getInstance().addRequestInterceptor(interceptor);
 }
 
-/**
- * Returns the URL of a registered endpoint **without calling `fetch`**.
- *
- * @param apiName - Registered API key (from `defineApiConfig`).
- * @param endpointName - Endpoint key inside that API.
- * @param options - `params` fills `:placeholders`, `query` becomes the search string.
- * @returns The fully built URL.
- * @throws {Error} Unknown API, unknown endpoint, or a scheme that is not http(s).
- *
- * @example
- * ```ts
- * import { useBuildUrl } from "katanakit-js";
- *
- * useBuildUrl("pokeapi", "pokemonById", { params: { id: 25 } });
- * // → "https://pokeapi.co/api/v2/pokemon/25"
- * ```
- */
-export function useBuildUrl(
+export function onBuildUrl(
 	apiName: string,
 	endpointName: string,
 	options: UrlOptions = {},
 ): string {
-	return FetchApiManager.getInstance().useBuildUrl(apiName, endpointName, options);
+	return FetchApiManager.getInstance().buildUrl(apiName, endpointName, options);
 }
 
-/**
- * Fetches a registered endpoint and returns a Safe Result.
- *
- * @param apiName - The registered API key.
- * @param endpointName - The endpoint key within the API.
- * @param options - Fetch options: `params`, `query`, `transform` and any `RequestInit` field.
- * @returns A `FetchResult` with data or error. Never throws.
- *
- * @example
- * ```ts
- * import { useFetch } from "katanakit-js";
- *
- * const result = await useFetch("pokeapi", "pokemonById", { params: { id: 25 } });
- * if (result.ok) console.log(result.data);
- * ```
- */
-export async function useFetch<T = unknown>(
+export async function onFetch<T = unknown>(
 	apiName: string,
 	endpointName: string,
 	options: FetchOptions<T> = {},
 ): Promise<FetchResult<T>> {
-	return FetchApiManager.getInstance().useFetch<T>(apiName, endpointName, options);
+	return FetchApiManager.getInstance().fetch<T>(apiName, endpointName, options);
 }
 
-/**
- * Fetches a registered endpoint and returns a Safe Result.
- * Alias for {@link useFetch}.
- *
- * @param apiName - The registered API key.
- * @param endpointName - The endpoint key within the API.
- * @param options - Optional fetch options.
- * @returns A `FetchResult` with data or error.
- */
-export async function useFetchApi<T = unknown>(
-	apiName: string,
-	endpointName: string,
-	options?: FetchOptions<T>,
-): Promise<FetchResult<T>> {
-	return useFetch<T>(apiName, endpointName, options);
-}
-
-/**
- * GET helper over a registered API endpoint.
- *
- * @param apiName - The registered API key.
- * @param endpointName - The endpoint key within the API.
- * @param urlOptions - Optional URL building options.
- * @returns A `FetchResult` with data or error.
- *
- * @example
- * ```ts
- * import { useGet } from "katanakit-js";
- *
- * const result = await useGet("pokeapi", "pokemonById", { params: { id: 25 } });
- * ```
- */
-export async function useGet<T = unknown>(
+export async function onGet<T = unknown>(
 	apiName: string,
 	endpointName: string,
 	urlOptions?: UrlOptions,
 ): Promise<FetchResult<T>> {
-	return FetchApiManager.getInstance().useGet<T>(apiName, endpointName, urlOptions);
+	return FetchApiManager.getInstance().get<T>(apiName, endpointName, urlOptions);
 }
 
-/**
- * GET helper over a registered API endpoint. Alias for {@link useGet}.
- *
- * @param apiName - The registered API key.
- * @param endpointName - The endpoint key within the API.
- * @param urlOptions - Optional URL building options.
- * @returns A `FetchResult` with data or error.
- */
-export async function useGetApi<T = unknown>(
-	apiName: string,
-	endpointName: string,
-	urlOptions?: UrlOptions,
-): Promise<FetchResult<T>> {
-	return useGet<T>(apiName, endpointName, urlOptions);
-}
-
-/**
- * POST helper over a registered API endpoint.
- *
- * @param apiName - The registered API key.
- * @param endpointName - The endpoint key within the API.
- * @param body - Optional request body (auto-serialized to JSON unless raw).
- * @param urlOptions - Optional URL building options.
- * @returns A `FetchResult` with data or error.
- *
- * @example
- * ```ts
- * import { usePost } from "katanakit-js";
- *
- * const result = await usePost("pokeapi", "createPokemon", { name: "Pikachu" });
- * ```
- */
-export async function usePost<T = unknown>(
+export async function onPost<T = unknown>(
 	apiName: string,
 	endpointName: string,
 	body?: unknown,
 	urlOptions?: UrlOptions,
 ): Promise<FetchResult<T>> {
-	return FetchApiManager.getInstance().usePost<T>(apiName, endpointName, body, urlOptions);
+	return FetchApiManager.getInstance().post<T>(apiName, endpointName, body, urlOptions);
 }
 
-/**
- * PUT helper over a registered API endpoint.
- *
- * @param apiName - The registered API key.
- * @param endpointName - The endpoint key within the API.
- * @param body - Optional request body (auto-serialized to JSON unless raw).
- * @param urlOptions - Optional URL building options.
- * @returns A `FetchResult` with data or error.
- */
-export async function usePut<T = unknown>(
+export async function onPut<T = unknown>(
 	apiName: string,
 	endpointName: string,
 	body?: unknown,
 	urlOptions?: UrlOptions,
 ): Promise<FetchResult<T>> {
-	return FetchApiManager.getInstance().usePut<T>(apiName, endpointName, body, urlOptions);
+	return FetchApiManager.getInstance().put<T>(apiName, endpointName, body, urlOptions);
 }
 
-/**
- * PATCH helper over a registered API endpoint.
- *
- * @param apiName - The registered API key.
- * @param endpointName - The endpoint key within the API.
- * @param body - Optional request body (auto-serialized to JSON unless raw).
- * @param urlOptions - Optional URL building options.
- * @returns A `FetchResult` with data or error.
- */
-export async function usePatch<T = unknown>(
+export async function onPatch<T = unknown>(
 	apiName: string,
 	endpointName: string,
 	body?: unknown,
 	urlOptions?: UrlOptions,
 ): Promise<FetchResult<T>> {
-	return FetchApiManager.getInstance().usePatch<T>(apiName, endpointName, body, urlOptions);
+	return FetchApiManager.getInstance().patch<T>(apiName, endpointName, body, urlOptions);
 }
 
-/**
- * DELETE helper over a registered API endpoint.
- *
- * @param apiName - The registered API key.
- * @param endpointName - The endpoint key within the API.
- * @param urlOptions - Optional URL building options.
- * @returns A `FetchResult` with data or error.
- */
-export async function useDelete<T = unknown>(
+export async function onDelete<T = unknown>(
 	apiName: string,
 	endpointName: string,
 	urlOptions?: UrlOptions,
 ): Promise<FetchResult<T>> {
-	return FetchApiManager.getInstance().useDelete<T>(apiName, endpointName, urlOptions);
+	return FetchApiManager.getInstance().delete<T>(apiName, endpointName, urlOptions);
 }

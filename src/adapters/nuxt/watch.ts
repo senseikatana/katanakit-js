@@ -1,1 +1,1 @@
-export { useKatanaWatch, useWatch } from "@/adapters/vue/watch.js";
+export { onKatanaWatch, onWatch } from "@/adapters/vue/watch.js";

@@ -1,4 +1,4 @@
-import { useTryJsonParse } from "@/core/services/result.service.js";
+import { onTryJsonParse } from "@/core/services/result.service.js";
 import { EncryptedVaultSchema, VaultDataSchema } from "@/schemas/keyvault.schema.js";
 import type { SafeResult, VaultData } from "@/types/index.js";
 
@@ -31,10 +31,10 @@ const VAULT_MODE = 0o600;
  *
  * @example
  * ```ts
- * import { useSaveVaultFile, useLoadVaultFile } from "katanakit-js/infrastructure";
+ * import { onSaveVaultFile, onLoadVaultFile } from "katanakit-js/infrastructure";
  *
- * await useSaveVaultFile(path, vault, passphrase);
- * const loaded = await useLoadVaultFile(path, passphrase);
+ * await onSaveVaultFile(path, vault, passphrase);
+ * const loaded = await onLoadVaultFile(path, passphrase);
  * ```
  */
 export class VaultStore {
@@ -58,7 +58,7 @@ export class VaultStore {
 	 *
 	 * @returns The absolute vault file path.
 	 */
-	async useVaultPath(): Promise<string> {
+	async onVaultPath(): Promise<string> {
 		const { join } = await import("node:path");
 		const { homedir } = await import("node:os");
 		const override = process.env.KATANAKITAI_VAULT?.trim();
@@ -74,7 +74,7 @@ export class VaultStore {
 	 * @param passphrase - The passphrase the vault is sealed with.
 	 * @returns `{ data, error, ok }` with the serialized envelope.
 	 */
-	async useEncryptVault(data: VaultData, passphrase: string): Promise<SafeResult<string>> {
+	async onEncryptVault(data: VaultData, passphrase: string): Promise<SafeResult<string>> {
 		const validated = VaultDataSchema.safeParse(data);
 		if (!validated.success) {
 			return {
@@ -101,7 +101,7 @@ export class VaultStore {
 			const { createCipheriv, randomBytes } = await import("node:crypto");
 			const salt = randomBytes(16);
 			const iv = randomBytes(IV_LENGTH);
-			const key = await this.useDeriveKey(passphrase, salt, SCRYPT_PARAMS);
+			const key = await this.onDeriveKey(passphrase, salt, SCRYPT_PARAMS);
 			const cipher = createCipheriv("aes-256-gcm", key, iv);
 			const plaintext = JSON.stringify(validated.data);
 			const ciphertext = Buffer.concat([cipher.update(plaintext, "utf8"), cipher.final()]);
@@ -144,8 +144,8 @@ export class VaultStore {
 	 * @param passphrase - The passphrase to open it with.
 	 * @returns `{ data, error, ok }` with the decrypted payload.
 	 */
-	async useDecryptVault(payload: string, passphrase: string): Promise<SafeResult<VaultData>> {
-		const parsed = useTryJsonParse(payload);
+	async onDecryptVault(payload: string, passphrase: string): Promise<SafeResult<VaultData>> {
+		const parsed = onTryJsonParse(payload);
 		if (!parsed.ok) {
 			return {
 				data: null,
@@ -169,7 +169,7 @@ export class VaultStore {
 		try {
 			const { createDecipheriv } = await import("node:crypto");
 			const { kdf, cipher } = envelope.data;
-			const key = await this.useDeriveKey(passphrase, Buffer.from(kdf.salt, "base64"), {
+			const key = await this.onDeriveKey(passphrase, Buffer.from(kdf.salt, "base64"), {
 				N: kdf.N,
 				r: kdf.r,
 				p: kdf.p,
@@ -182,7 +182,7 @@ export class VaultStore {
 				decipher.final(),
 			]).toString("utf8");
 
-			const decoded = useTryJsonParse(plaintext);
+			const decoded = onTryJsonParse(plaintext);
 			if (!decoded.ok) {
 				return {
 					data: null,
@@ -224,12 +224,12 @@ export class VaultStore {
 	 * @param passphrase - The passphrase to seal it with.
 	 * @returns `{ data, error, ok }` with the written path.
 	 */
-	async useSaveVaultFile(
+	async onSaveVaultFile(
 		path: string,
 		data: VaultData,
 		passphrase: string,
 	): Promise<SafeResult<string>> {
-		const encrypted = await this.useEncryptVault(data, passphrase);
+		const encrypted = await this.onEncryptVault(data, passphrase);
 		if (!encrypted.ok) return { data: null, error: encrypted.error, ok: false };
 
 		try {
@@ -262,7 +262,7 @@ export class VaultStore {
 	 * @param passphrase - The passphrase to open it with.
 	 * @returns `{ data, error, ok }` with the decrypted payload.
 	 */
-	async useLoadVaultFile(path: string, passphrase: string): Promise<SafeResult<VaultData>> {
+	async onLoadVaultFile(path: string, passphrase: string): Promise<SafeResult<VaultData>> {
 		let payload: string;
 		try {
 			const { readFile } = await import("node:fs/promises");
@@ -281,11 +281,11 @@ export class VaultStore {
 				ok: false,
 			};
 		}
-		return this.useDecryptVault(payload, passphrase);
+		return this.onDecryptVault(payload, passphrase);
 	}
 
 	/** Derives the AES key from a passphrase with the given scrypt parameters. */
-	private async useDeriveKey(
+	private async onDeriveKey(
 		passphrase: string,
 		salt: Buffer,
 		params: { N: number; r: number; p: number; keylen: number },
@@ -303,34 +303,34 @@ export class VaultStore {
 	}
 }
 
-/** Resolves the vault file location. See {@link VaultStore.useVaultPath}. */
-export function useVaultPath(): Promise<string> {
-	return VaultStore.getInstance().useVaultPath();
+/** Resolves the vault file location. See {@link VaultStore.onVaultPath}. */
+export function onVaultPath(): Promise<string> {
+	return VaultStore.getInstance().onVaultPath();
 }
 
-/** Encrypts a vault payload. See {@link VaultStore.useEncryptVault}. */
-export function useEncryptVault(data: VaultData, passphrase: string): Promise<SafeResult<string>> {
-	return VaultStore.getInstance().useEncryptVault(data, passphrase);
+/** Encrypts a vault payload. See {@link VaultStore.onEncryptVault}. */
+export function onEncryptVault(data: VaultData, passphrase: string): Promise<SafeResult<string>> {
+	return VaultStore.getInstance().onEncryptVault(data, passphrase);
 }
 
-/** Opens an encrypted envelope. See {@link VaultStore.useDecryptVault}. */
-export function useDecryptVault(
+/** Opens an encrypted envelope. See {@link VaultStore.onDecryptVault}. */
+export function onDecryptVault(
 	payload: string,
 	passphrase: string,
 ): Promise<SafeResult<VaultData>> {
-	return VaultStore.getInstance().useDecryptVault(payload, passphrase);
+	return VaultStore.getInstance().onDecryptVault(payload, passphrase);
 }
 
-/** Encrypts and writes the vault atomically. See {@link VaultStore.useSaveVaultFile}. */
-export function useSaveVaultFile(
+/** Encrypts and writes the vault atomically. See {@link VaultStore.onSaveVaultFile}. */
+export function onSaveVaultFile(
 	path: string,
 	data: VaultData,
 	passphrase: string,
 ): Promise<SafeResult<string>> {
-	return VaultStore.getInstance().useSaveVaultFile(path, data, passphrase);
+	return VaultStore.getInstance().onSaveVaultFile(path, data, passphrase);
 }
 
-/** Reads and opens a vault file. See {@link VaultStore.useLoadVaultFile}. */
-export function useLoadVaultFile(path: string, passphrase: string): Promise<SafeResult<VaultData>> {
-	return VaultStore.getInstance().useLoadVaultFile(path, passphrase);
+/** Reads and opens a vault file. See {@link VaultStore.onLoadVaultFile}. */
+export function onLoadVaultFile(path: string, passphrase: string): Promise<SafeResult<VaultData>> {
+	return VaultStore.getInstance().onLoadVaultFile(path, passphrase);
 }

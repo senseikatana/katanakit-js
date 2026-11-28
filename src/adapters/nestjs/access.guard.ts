@@ -6,12 +6,12 @@ import {
 	UnauthorizedException,
 } from "@nestjs/common";
 
-import { useCan } from "@/core/services/access.service.js";
+import { onCan } from "@/core/services/access.service.js";
 import type { AccessCapability, AccessSubject } from "@/types/index.js";
 
 /**
  * Builds a Nest guard that requires an access capability, mirroring the
- * Express `useRequireCapability()` behavior on Nest's exception pipeline.
+ * Express `onRequireCapability()` behavior on Nest's exception pipeline.
  *
  * The project ships no auth provider, so the subject is resolved by the caller
  * (JWT, session, API key…). Return `null` for anonymous requests — they get a
@@ -21,14 +21,14 @@ import type { AccessCapability, AccessSubject } from "@/types/index.js";
  * @typeParam TRequest - The platform request type (Express by default).
  * @param capability - The capability required to activate the route.
  * @param resolveSubject - Resolves the access subject from the request.
- * @returns A guard class ready for `@UseGuards(...)`.
+ * @returns A guard class ready for `@OnGuards(...)`.
  *
  * @example
  * ```ts
- * import { Controller, Get, UseGuards } from "@nestjs/common";
- * import { useRequireCapability } from "katanakit-js/adapters/nestjs";
+ * import { Controller, Get, OnGuards } from "@nestjs/common";
+ * import { onRequireCapability } from "katanakit-js/adapters/nestjs";
  *
- * const CanPublish = useRequireCapability(
+ * const CanPublish = onRequireCapability(
  *   "content:publish",
  *   (request: { account?: { id: number; roles: string[] } }) => request.account ?? null,
  * );
@@ -36,14 +36,14 @@ import type { AccessCapability, AccessSubject } from "@/types/index.js";
  * @Controller("articles")
  * export class ArticlesController {
  *   @Get("drafts")
- *   @UseGuards(CanPublish)
+ *   @OnGuards(CanPublish)
  *   drafts() {
  *     return [];
  *   }
  * }
  * ```
  */
-export function useRequireCapability<TRequest = unknown>(
+export function onRequireCapability<TRequest = unknown>(
 	capability: AccessCapability,
 	resolveSubject: (request: TRequest) => AccessSubject | null,
 ): Type<CanActivate> {
@@ -62,7 +62,7 @@ export function useRequireCapability<TRequest = unknown>(
 
 			let allowed: boolean;
 			try {
-				allowed = useCan(subject, capability);
+				allowed = onCan(subject, capability);
 			} catch {
 				// Malformed subject or unknown role: fail closed at the HTTP boundary.
 				allowed = false;

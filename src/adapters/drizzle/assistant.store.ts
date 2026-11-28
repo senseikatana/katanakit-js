@@ -3,7 +3,7 @@ import { asc, eq } from "drizzle-orm";
 import type { AiMessage, AiRole, ConversationStore } from "@/types/index.js";
 
 import { conversations, messages } from "./schema.js";
-import { useDrizzleClient } from "./use-drizzle.js";
+import { onDrizzleClient } from "./use-drizzle.js";
 
 /**
  * Drizzle-backed conversation store for the assistant.
@@ -16,12 +16,12 @@ import { useDrizzleClient } from "./use-drizzle.js";
  * The client is resolved lazily on first use so that importing
  * `katanakit-js/adapters/drizzle` never throws when `DATABASE_URL` is absent.
  */
-export function useCreateDrizzleStore(): ConversationStore {
-	let client: ReturnType<typeof useDrizzleClient> | null = null;
+export function onCreateDrizzleStore(): ConversationStore {
+	let client: ReturnType<typeof onDrizzleClient> | null = null;
 
-	const getDb = (): ReturnType<typeof useDrizzleClient> => (client ??= useDrizzleClient());
+	const getDb = (): ReturnType<typeof onDrizzleClient> => (client ??= onDrizzleClient());
 
-	const useCreate = async (channel?: string): Promise<string> => {
+	const onCreate = async (channel?: string): Promise<string> => {
 		const rows = await getDb()
 			.insert(conversations)
 			.values(channel ? { channel } : {})
@@ -29,7 +29,7 @@ export function useCreateDrizzleStore(): ConversationStore {
 		return rows[0].id;
 	};
 
-	const useExists = async (sessionId: string): Promise<boolean> => {
+	const onExists = async (sessionId: string): Promise<boolean> => {
 		const rows = await getDb()
 			.select({ id: conversations.id })
 			.from(conversations)
@@ -38,7 +38,7 @@ export function useCreateDrizzleStore(): ConversationStore {
 		return rows.length > 0;
 	};
 
-	const useAppend = async (sessionId: string, message: AiMessage): Promise<void> => {
+	const onAppend = async (sessionId: string, message: AiMessage): Promise<void> => {
 		await getDb()
 			.insert(messages)
 			.values({
@@ -48,7 +48,7 @@ export function useCreateDrizzleStore(): ConversationStore {
 			});
 	};
 
-	const useGetHistory = async (sessionId: string): Promise<AiMessage[]> => {
+	const onGetHistory = async (sessionId: string): Promise<AiMessage[]> => {
 		const rows = await getDb()
 			.select({ role: messages.role, content: messages.content })
 			.from(messages)
@@ -61,12 +61,18 @@ export function useCreateDrizzleStore(): ConversationStore {
 		}));
 	};
 
-	const useReset = async (sessionId: string): Promise<void> => {
+	const onReset = async (sessionId: string): Promise<void> => {
 		await getDb().delete(conversations).where(eq(conversations.id, sessionId));
 	};
 
-	return { useCreate, useExists, useAppend, useGetHistory, useReset };
+	return {
+		create: onCreate,
+		exists: onExists,
+		append: onAppend,
+		getHistory: onGetHistory,
+		reset: onReset,
+	};
 }
 
 /** Shared default store backed by the Drizzle client. */
-export const DrizzleConversationStore: ConversationStore = useCreateDrizzleStore();
+export const DrizzleConversationStore: ConversationStore = onCreateDrizzleStore();

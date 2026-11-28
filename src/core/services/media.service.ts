@@ -7,7 +7,7 @@ import type {
 	YoutubeThumbnailQuality,
 } from "@/types/index.js";
 
-import { useValidate } from "./validation.service.js";
+import { onValidate } from "./validation.service.js";
 
 const YOUTUBE_ID_PATTERN = /^[A-Za-z0-9_-]{11}$/;
 const VIMEO_ID_PATTERN = /^\d{6,12}$/;
@@ -28,9 +28,9 @@ const DIRECT_FILE_PATTERN = /\.(mp4|webm|ogv|mov|m4v)(\?|#|$)/i;
  *
  * @example
  * ```ts
- * import { useBuildVideoEmbed } from "katanakit-js";
+ * import { onBuildVideoEmbed } from "katanakit-js";
  *
- * const { html } = useBuildVideoEmbed({ src: "https://youtu.be/…", title: "My talk" });
+ * const { html } = onBuildVideoEmbed({ src: "https://youtu.be/…", title: "My talk" });
  * ```
  */
 export class MediaService {
@@ -81,12 +81,12 @@ export class MediaService {
 	 *
 	 * @example
 	 * ```ts
-	 * useGetYoutubeVideoId("https://www.youtube.com/watch?v=dQw4w9WgXcQ"); // "dQw4w9WgXcQ"
-	 * useGetYoutubeVideoId("https://youtu.be/dQw4w9WgXcQ"); // "dQw4w9WgXcQ"
-	 * useGetYoutubeVideoId("dQw4w9WgXcQ"); // "dQw4w9WgXcQ"
+	 * onGetYoutubeVideoId("https://www.youtube.com/watch?v=dQw4w9WgXcQ"); // "dQw4w9WgXcQ"
+	 * onGetYoutubeVideoId("https://youtu.be/dQw4w9WgXcQ"); // "dQw4w9WgXcQ"
+	 * onGetYoutubeVideoId("dQw4w9WgXcQ"); // "dQw4w9WgXcQ"
 	 * ```
 	 */
-	useGetYoutubeVideoId(input: string): string | null {
+	onGetYoutubeVideoId(input: string): string | null {
 		const value = input.trim();
 		if (!value) return null;
 		if (YOUTUBE_ID_PATTERN.test(value)) return value;
@@ -126,7 +126,7 @@ export class MediaService {
 	 * @param input - URL or bare numeric id.
 	 * @returns The numeric id or `null`.
 	 */
-	useGetVimeoVideoId(input: string): string | null {
+	onGetVimeoVideoId(input: string): string | null {
 		const value = input.trim();
 		if (!value) return null;
 		if (VIMEO_ID_PATTERN.test(value)) return value;
@@ -149,16 +149,16 @@ export class MediaService {
 	 *
 	 * @example
 	 * ```ts
-	 * useParseMediaSource("https://youtu.be/dQw4w9WgXcQ");
+	 * onParseMediaSource("https://youtu.be/dQw4w9WgXcQ");
 	 * // { provider: "youtube", id: "dQw4w9WgXcQ", raw: "…" }
 	 * ```
 	 */
-	useParseMediaSource(input: string): MediaSource {
+	onParseMediaSource(input: string): MediaSource {
 		const raw = input;
 		const value = input.trim();
-		const youtubeId = this.useGetYoutubeVideoId(value);
+		const youtubeId = this.onGetYoutubeVideoId(value);
 		if (youtubeId) return { provider: "youtube", id: youtubeId, raw };
-		const vimeoId = this.useGetVimeoVideoId(value);
+		const vimeoId = this.onGetVimeoVideoId(value);
 		if (vimeoId) return { provider: "vimeo", id: vimeoId, raw };
 		if (DIRECT_FILE_PATTERN.test(value)) return { provider: "file", id: value, raw };
 		return { provider: "unknown", id: value, raw };
@@ -171,7 +171,7 @@ export class MediaService {
 	 * @param options - Player options (start/end/autoplay/extra params).
 	 * @returns Embed URL ready for `<iframe src>`.
 	 */
-	useBuildYoutubeEmbedUrl(videoId: string, options: YoutubeEmbedOptions = {}): string {
+	onBuildYoutubeEmbedUrl(videoId: string, options: YoutubeEmbedOptions = {}): string {
 		const url = new URL(`https://www.youtube-nocookie.com/embed/${videoId}`);
 		const params: Record<string, string> = { rel: "0" };
 		if (options.autoplay) params["autoplay"] = "1";
@@ -192,7 +192,7 @@ export class MediaService {
 	 * @param videoId - Numeric Vimeo video id.
 	 * @returns Player URL ready for `<iframe src>`.
 	 */
-	useBuildVimeoEmbedUrl(videoId: string): string {
+	onBuildVimeoEmbedUrl(videoId: string): string {
 		const url = new URL(`https://player.vimeo.com/video/${videoId}`);
 		url.searchParams.set("dnt", "1");
 		return url.toString();
@@ -205,7 +205,7 @@ export class MediaService {
 	 * @param quality - Thumbnail quality (defaults to `hqdefault`).
 	 * @returns Thumbnail image URL.
 	 */
-	useBuildYoutubeThumbnail(videoId: string, quality: YoutubeThumbnailQuality = "hqdefault"): string {
+	onBuildYoutubeThumbnail(videoId: string, quality: YoutubeThumbnailQuality = "hqdefault"): string {
 		return `https://i.ytimg.com/vi/${videoId}/${quality}.jpg`;
 	}
 
@@ -218,12 +218,12 @@ export class MediaService {
 	 *
 	 * @example
 	 * ```ts
-	 * const result = useParseSmartVideoOptions(JSON.parse(raw));
-	 * if (result.ok) useBuildVideoEmbed(result.data);
+	 * const result = onParseSmartVideoOptions(JSON.parse(raw));
+	 * if (result.ok) onBuildVideoEmbed(result.data);
 	 * ```
 	 */
-	useParseSmartVideoOptions(input: unknown): FetchResult<SmartVideoOptions> {
-		return useValidate(SmartVideoOptionsSchema, input);
+	onParseSmartVideoOptions(input: unknown): FetchResult<SmartVideoOptions> {
+		return onValidate(SmartVideoOptionsSchema, input);
 	}
 
 	/**
@@ -242,12 +242,12 @@ export class MediaService {
 	 *
 	 * @example
 	 * ```ts
-	 * const { html } = useBuildVideoEmbed({ src: "https://youtu.be/…", title: "My talk" });
+	 * const { html } = onBuildVideoEmbed({ src: "https://youtu.be/…", title: "My talk" });
 	 * ```
 	 */
-	useBuildVideoEmbed(options: SmartVideoOptions): MediaSource & { html: string } {
+	onBuildVideoEmbed(options: SmartVideoOptions): MediaSource & { html: string } {
 		const { src, title, caption, poster, className, aspect = "16/9", facade = true } = options;
-		const source = this.useParseMediaSource(src);
+		const source = this.onParseMediaSource(src);
 		const safeTitle = this.escapeHtml(title);
 		const safeCaption = caption ? `<figcaption>${this.escapeHtml(caption)}</figcaption>` : "";
 		const figureClass = ["katanakit-video", className].filter(Boolean).join(" ");
@@ -267,15 +267,15 @@ export class MediaService {
 		if (source.provider === "youtube" || source.provider === "vimeo") {
 			const embedUrl =
 				source.provider === "youtube"
-					? this.useBuildYoutubeEmbedUrl(source.id, {
+					? this.onBuildYoutubeEmbedUrl(source.id, {
 							autoplay: facade,
 							...(options.youtube ?? {}),
 						})
-					: this.useBuildVimeoEmbedUrl(source.id);
+					: this.onBuildVimeoEmbedUrl(source.id);
 			const safeEmbed = this.escapeHtml(embedUrl);
 			const thumb =
 				poster ??
-				(source.provider === "youtube" ? this.useBuildYoutubeThumbnail(source.id) : undefined);
+				(source.provider === "youtube" ? this.onBuildYoutubeThumbnail(source.id) : undefined);
 			const safeThumb = thumb ? this.escapeHtml(thumb) : "";
 
 			if (facade && safeThumb) {
@@ -304,48 +304,48 @@ export class MediaService {
 	}
 }
 
-/** Extracts a YouTube video id from a URL or bare id. @see {@link MediaService.useGetYoutubeVideoId} */
-export function useGetYoutubeVideoId(input: string): string | null {
-	return MediaService.getInstance().useGetYoutubeVideoId(input);
+/** Extracts a YouTube video id from a URL or bare id. @see {@link MediaService.onGetYoutubeVideoId} */
+export function onGetYoutubeVideoId(input: string): string | null {
+	return MediaService.getInstance().onGetYoutubeVideoId(input);
 }
 
-/** Extracts a Vimeo video id from a URL or bare id. @see {@link MediaService.useGetVimeoVideoId} */
-export function useGetVimeoVideoId(input: string): string | null {
-	return MediaService.getInstance().useGetVimeoVideoId(input);
+/** Extracts a Vimeo video id from a URL or bare id. @see {@link MediaService.onGetVimeoVideoId} */
+export function onGetVimeoVideoId(input: string): string | null {
+	return MediaService.getInstance().onGetVimeoVideoId(input);
 }
 
-/** Normalizes any supported input into a `MediaSource`. @see {@link MediaService.useParseMediaSource} */
-export function useParseMediaSource(input: string): MediaSource {
-	return MediaService.getInstance().useParseMediaSource(input);
+/** Normalizes any supported input into a `MediaSource`. @see {@link MediaService.onParseMediaSource} */
+export function onParseMediaSource(input: string): MediaSource {
+	return MediaService.getInstance().onParseMediaSource(input);
 }
 
-/** Builds the privacy-enhanced YouTube embed URL. @see {@link MediaService.useBuildYoutubeEmbedUrl} */
-export function useBuildYoutubeEmbedUrl(
+/** Builds the privacy-enhanced YouTube embed URL. @see {@link MediaService.onBuildYoutubeEmbedUrl} */
+export function onBuildYoutubeEmbedUrl(
 	videoId: string,
 	options: YoutubeEmbedOptions = {},
 ): string {
-	return MediaService.getInstance().useBuildYoutubeEmbedUrl(videoId, options);
+	return MediaService.getInstance().onBuildYoutubeEmbedUrl(videoId, options);
 }
 
-/** Builds the Vimeo player embed URL. @see {@link MediaService.useBuildVimeoEmbedUrl} */
-export function useBuildVimeoEmbedUrl(videoId: string): string {
-	return MediaService.getInstance().useBuildVimeoEmbedUrl(videoId);
+/** Builds the Vimeo player embed URL. @see {@link MediaService.onBuildVimeoEmbedUrl} */
+export function onBuildVimeoEmbedUrl(videoId: string): string {
+	return MediaService.getInstance().onBuildVimeoEmbedUrl(videoId);
 }
 
-/** Builds the public YouTube thumbnail URL. @see {@link MediaService.useBuildYoutubeThumbnail} */
-export function useBuildYoutubeThumbnail(
+/** Builds the public YouTube thumbnail URL. @see {@link MediaService.onBuildYoutubeThumbnail} */
+export function onBuildYoutubeThumbnail(
 	videoId: string,
 	quality: YoutubeThumbnailQuality = "hqdefault",
 ): string {
-	return MediaService.getInstance().useBuildYoutubeThumbnail(videoId, quality);
+	return MediaService.getInstance().onBuildYoutubeThumbnail(videoId, quality);
 }
 
-/** Validates input against the `SmartVideoOptions` schema. @see {@link MediaService.useParseSmartVideoOptions} */
-export function useParseSmartVideoOptions(input: unknown): FetchResult<SmartVideoOptions> {
-	return MediaService.getInstance().useParseSmartVideoOptions(input);
+/** Validates input against the `SmartVideoOptions` schema. @see {@link MediaService.onParseSmartVideoOptions} */
+export function onParseSmartVideoOptions(input: unknown): FetchResult<SmartVideoOptions> {
+	return MediaService.getInstance().onParseSmartVideoOptions(input);
 }
 
-/** Builds the embed HTML for any supported source. @see {@link MediaService.useBuildVideoEmbed} */
-export function useBuildVideoEmbed(options: SmartVideoOptions): MediaSource & { html: string } {
-	return MediaService.getInstance().useBuildVideoEmbed(options);
+/** Builds the embed HTML for any supported source. @see {@link MediaService.onBuildVideoEmbed} */
+export function onBuildVideoEmbed(options: SmartVideoOptions): MediaSource & { html: string } {
+	return MediaService.getInstance().onBuildVideoEmbed(options);
 }

@@ -17,15 +17,15 @@ export type RssResult = SafeResult<string, { message: string; details?: unknown 
 /** Contract of the RSS facade. */
 export interface IRssService {
 	/** Generates the RSS XML string from a config. */
-	useGenerateRss(config: RssConfig): RssResult;
+	onGenerateRss(config: RssConfig): RssResult;
 	/** Generates an HTML `<link>` tag for the RSS feed. */
-	useRssLinkTag(config: Pick<RssConfig, "title" | "xmlPath">): string;
+	onRssLinkTag(config: Pick<RssConfig, "title" | "xmlPath">): string;
 	/** Generates an Astro GET endpoint handler for the RSS feed. */
-	useCreateRssEndpoint(
+	onCreateRssEndpoint(
 		config: Omit<RssConfig, "items"> & { items: RssItem[] | (() => RssItem[] | Promise<RssItem[]>) },
 	): (context: { site?: URL | string }) => Promise<Response>;
 	/** Convenience: creates an RSS endpoint from a SiteConfig. */
-	useCreateRssEndpointFromConfig(
+	onCreateRssEndpointFromConfig(
 		siteConfig: SiteConfig,
 		items: RssItem[] | (() => RssItem[] | Promise<RssItem[]>),
 	): (context: { site?: URL | string }) => Promise<Response>;

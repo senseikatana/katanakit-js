@@ -6,7 +6,7 @@ import { z } from "zod";
  * The vocabulary is deliberately editorial but domain-neutral — it describes
  * *how much* of a resource pool a subject may touch, not *which* domain it
  * belongs to. Deployments that need other names register their own (see
- * `useRegisterRole`); nothing here is closed.
+ * `onRegisterRole`); nothing here is closed.
  *
  * - `owner` — the developer seat: the only role that can grant other roles.
  * - `admin` — day-to-day administration: manage members, moderate anything.

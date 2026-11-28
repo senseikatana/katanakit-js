@@ -1,8 +1,8 @@
 import type { z } from "zod";
 
-import { useAttempt } from "@/core/services/result.service.js";
-import { useSplitConfig } from "@/core/services/utils.service.js";
-import { useValidate } from "@/core/services/validation.service.js";
+import { onAttempt } from "@/core/services/result.service.js";
+import { onSplitConfig } from "@/core/services/utils.service.js";
+import { onValidate } from "@/core/services/validation.service.js";
 import {
 	NotionBlockListSchema,
 	NotionBlockResponseSchema,
@@ -43,7 +43,7 @@ const NOTION_API_BASE = "https://api.notion.com/v1";
 /** Default Notion API version. */
 const NOTION_API_VERSION = "2022-06-28";
 
-/** Builds a throwable error carrying `status`/`details` for `useAttempt`. */
+/** Builds a throwable error carrying `status`/`details` for `onAttempt`. */
 function apiError(message: string, status: number, details?: unknown): Error {
 	return Object.assign(new Error(message), { status, details });
 }
@@ -58,8 +58,8 @@ function apiError(message: string, status: number, details?: unknown): Error {
  * @example
  * ```ts
  * const notion = NotionService.getInstance();
- * notion.useInit({ token: process.env.NOTION_TOKEN });
- * const result = await notion.useGetPage("page-id");
+ * notion.onInit({ token: process.env.NOTION_TOKEN });
+ * const result = await notion.onGetPage("page-id");
  * ```
  */
 export class NotionService {
@@ -68,9 +68,7 @@ export class NotionService {
 	/** Registered Notion configuration. */
 	private config: NotionConfig | null = null;
 
-	/**
-	 * Constructor privado - enforce singleton.
-	 */
+	/** Constructor privado - enforce singleton. */
 	private constructor() {}
 
 	/**
@@ -94,11 +92,11 @@ export class NotionService {
 	 *
 	 * @example
 	 * ```ts
-	 * NotionService.getInstance().useInit({ token: process.env.NOTION_TOKEN });
+	 * NotionService.getInstance().onInit({ token: process.env.NOTION_TOKEN });
 	 * ```
 	 */
-	useInit(cfg: NotionConfig): void {
-		const parsed = useValidate(NotionConfigSchema, cfg);
+	onInit(cfg: NotionConfig): void {
+		const parsed = onValidate(NotionConfigSchema, cfg);
 		if (!parsed.ok) {
 			throw new Error("[Notion] Invalid config: " + parsed.error.message);
 		}
@@ -110,7 +108,7 @@ export class NotionService {
 	 * Handles Authorization header, Notion-Version, and JSON serialization.
 	 * @internal
 	 */
-	private async useRequest<T>(
+	private async onRequest<T>(
 		endpoint: string,
 		options: RequestInit = {},
 		schema?: z.ZodType<unknown>,
@@ -134,7 +132,7 @@ export class NotionService {
 		const version = apiVersion ?? NOTION_API_VERSION;
 		const url = `${base}${endpoint}`;
 
-		const attempt = await useAttempt(async () => {
+		const attempt = await onAttempt(async () => {
 			const response = await fetch(url, {
 				...options,
 				headers: {
@@ -156,7 +154,7 @@ export class NotionService {
 
 			const data = (await response.json()) as unknown;
 			if (schema) {
-				const parsed = useValidate(schema, data);
+				const parsed = onValidate(schema, data);
 				if (!parsed.ok) {
 					throw apiError("Notion Validation Error: " + parsed.error.message, 502, parsed.error.details);
 				}
@@ -187,18 +185,18 @@ export class NotionService {
 	/* ---------------------------------------------------------------------- */
 
 	/** Retrieves a single Notion page by its ID. */
-	async useGetPage(pageId: string): Promise<FetchResult<NotionPage>> {
-		return this.useRequest<NotionPage>(`/pages/${pageId}`, {}, NotionPageResponseSchema);
+	async onGetPage(pageId: string): Promise<FetchResult<NotionPage>> {
+		return this.onRequest<NotionPage>(`/pages/${pageId}`, {}, NotionPageResponseSchema);
 	}
 
 	/** Creates a new Notion page inside a database or as a child of another page. */
-	async useCreatePage(
+	async onCreatePage(
 		parent: NotionParent,
 		properties: Record<string, unknown>,
 		children?: unknown[],
 	): Promise<FetchResult<NotionPage>> {
 		// Payload is Record<string, unknown>: no strict shape possible, skip input validation.
-		return this.useRequest<NotionPage>(
+		return this.onRequest<NotionPage>(
 			"/pages",
 			{ method: "POST", body: JSON.stringify({ parent, properties, children }) },
 			NotionPageResponseSchema,
@@ -206,12 +204,12 @@ export class NotionService {
 	}
 
 	/** Updates properties of an existing Notion page. */
-	async useUpdatePage(
+	async onUpdatePage(
 		pageId: string,
 		properties: Record<string, unknown>,
 	): Promise<FetchResult<NotionPage>> {
 		// Payload is Record<string, unknown>: no strict shape possible, skip input validation.
-		return this.useRequest<NotionPage>(
+		return this.onRequest<NotionPage>(
 			`/pages/${pageId}`,
 			{ method: "PATCH", body: JSON.stringify({ properties }) },
 			NotionPageResponseSchema,
@@ -219,8 +217,8 @@ export class NotionService {
 	}
 
 	/** Archives (soft-deletes) a Notion page. */
-	async useArchivePage(pageId: string): Promise<FetchResult<NotionPage>> {
-		return this.useRequest<NotionPage>(
+	async onArchivePage(pageId: string): Promise<FetchResult<NotionPage>> {
+		return this.onRequest<NotionPage>(
 			`/pages/${pageId}`,
 			{ method: "PATCH", body: JSON.stringify({ archived: true }) },
 			NotionPageResponseSchema,
@@ -232,20 +230,20 @@ export class NotionService {
 	/* ---------------------------------------------------------------------- */
 
 	/** Retrieves a single Notion block by its ID. */
-	async useGetBlock(blockId: string): Promise<FetchResult<NotionBlock>> {
-		return this.useRequest<NotionBlock>(`/blocks/${blockId}`, {}, NotionBlockResponseSchema);
+	async onGetBlock(blockId: string): Promise<FetchResult<NotionBlock>> {
+		return this.onRequest<NotionBlock>(`/blocks/${blockId}`, {}, NotionBlockResponseSchema);
 	}
 
 	/**
 	 * Retrieves the direct children blocks of a block (single page).
 	 *
 	 * Use for manual pagination. For most cases, prefer
-	 * {@link useListAllBlockChildren} which handles pagination automatically.
+	 * {@link onListAllBlockChildren} which handles pagination automatically.
 	 *
 	 * @param blockId - The parent block ID (usually a page ID).
 	 * @param options - Pagination: `start_cursor` for next page, `page_size` (max 100).
 	 */
-	async useGetBlockChildren(
+	async onGetBlockChildren(
 		blockId: string,
 		options?: { start_cursor?: string; page_size?: number },
 	): Promise<FetchResult<NotionBlockList>> {
@@ -253,7 +251,7 @@ export class NotionService {
 		if (options?.start_cursor) params.set("start_cursor", options.start_cursor);
 		if (options?.page_size) params.set("page_size", String(options.page_size));
 		const qs = params.toString();
-		return this.useRequest<NotionBlockList>(
+		return this.onRequest<NotionBlockList>(
 			`/blocks/${blockId}/children${qs ? `?${qs}` : ""}`,
 			{},
 			NotionBlockListSchema,
@@ -261,9 +259,9 @@ export class NotionService {
 	}
 
 	/** Appends new child blocks to a parent block. */
-	async useAppendBlocks(blockId: string, children: unknown[]): Promise<FetchResult<NotionBlock>> {
+	async onAppendBlocks(blockId: string, children: unknown[]): Promise<FetchResult<NotionBlock>> {
 		// Payload is unknown[]: no strict shape possible, skip input validation.
-		return this.useRequest<NotionBlock>(
+		return this.onRequest<NotionBlock>(
 			`/blocks/${blockId}/children`,
 			{ method: "PATCH", body: JSON.stringify({ children }) },
 			NotionBlockResponseSchema,
@@ -271,12 +269,12 @@ export class NotionService {
 	}
 
 	/** Updates the content of an existing block. */
-	async useUpdateBlock(
+	async onUpdateBlock(
 		blockId: string,
 		content: Record<string, unknown>,
 	): Promise<FetchResult<NotionBlock>> {
 		// Payload is Record<string, unknown>: no strict shape possible, skip input validation.
-		return this.useRequest<NotionBlock>(
+		return this.onRequest<NotionBlock>(
 			`/blocks/${blockId}`,
 			{ method: "PATCH", body: JSON.stringify(content) },
 			NotionBlockResponseSchema,
@@ -284,8 +282,8 @@ export class NotionService {
 	}
 
 	/** Deletes (archives) a Notion block. The block is soft-deleted. */
-	async useDeleteBlock(blockId: string): Promise<FetchResult<NotionBlock>> {
-		return this.useRequest<NotionBlock>(
+	async onDeleteBlock(blockId: string): Promise<FetchResult<NotionBlock>> {
+		return this.onRequest<NotionBlock>(
 			`/blocks/${blockId}`,
 			{ method: "DELETE" },
 			NotionBlockResponseSchema,
@@ -297,8 +295,8 @@ export class NotionService {
 	/* ---------------------------------------------------------------------- */
 
 	/** Retrieves a Notion database schema by its ID. */
-	async useGetDatabase(databaseId: string): Promise<FetchResult<NotionDatabase>> {
-		return this.useRequest<NotionDatabase>(
+	async onGetDatabase(databaseId: string): Promise<FetchResult<NotionDatabase>> {
+		return this.onRequest<NotionDatabase>(
 			`/databases/${databaseId}`,
 			{},
 			NotionDatabaseResponseSchema,
@@ -308,20 +306,20 @@ export class NotionService {
 	/**
 	 * Queries a Notion database with filters and sorts (single page).
 	 *
-	 * For most cases, prefer {@link useListAllDatabasePages} which handles
+	 * For most cases, prefer {@link onListAllDatabasePages} which handles
 	 * pagination automatically.
 	 */
-	async useQueryDatabase(
+	async onQueryDatabase(
 		databaseId: string,
 		query?: NotionDatabaseQuery,
 	): Promise<FetchResult<NotionPageList>> {
 		if (query !== undefined) {
-			const parsed = useValidate(NotionDatabaseQuerySchema, query);
+			const parsed = onValidate(NotionDatabaseQuerySchema, query);
 			if (!parsed.ok) {
 				return { data: null, error: parsed.error, url: "", status: parsed.status, ok: false };
 			}
 		}
-		return this.useRequest<NotionPageList>(
+		return this.onRequest<NotionPageList>(
 			`/databases/${databaseId}/query`,
 			{ method: "POST", body: JSON.stringify(query ?? {}) },
 			NotionPageListSchema,
@@ -329,13 +327,13 @@ export class NotionService {
 	}
 
 	/** Creates a new Notion database inside a page. */
-	async useCreateDatabase(
+	async onCreateDatabase(
 		parent: NotionParent,
 		title: NotionRichText[],
 		properties: Record<string, NotionPropertySchema>,
 	): Promise<FetchResult<NotionDatabase>> {
 		// Payload properties are Record<string, NotionPropertySchema>: free-form, skip input validation.
-		return this.useRequest<NotionDatabase>(
+		return this.onRequest<NotionDatabase>(
 			"/databases",
 			{ method: "POST", body: JSON.stringify({ parent, title, properties }) },
 			NotionDatabaseResponseSchema,
@@ -343,7 +341,7 @@ export class NotionService {
 	}
 
 	/** Updates a Notion database title and/or property schemas. */
-	async useUpdateDatabase(
+	async onUpdateDatabase(
 		databaseId: string,
 		title: NotionRichText[],
 		properties?: Record<string, NotionPropertySchema>,
@@ -351,7 +349,7 @@ export class NotionService {
 		const body: Record<string, unknown> = { title };
 		if (properties) body.properties = properties;
 		// Payload properties are Record<string, NotionPropertySchema>: free-form, skip input validation.
-		return this.useRequest<NotionDatabase>(
+		return this.onRequest<NotionDatabase>(
 			`/databases/${databaseId}`,
 			{ method: "PATCH", body: JSON.stringify(body) },
 			NotionDatabaseResponseSchema,
@@ -363,12 +361,12 @@ export class NotionService {
 	/* ---------------------------------------------------------------------- */
 
 	/** Retrieves a Notion workspace member or bot by their user ID. */
-	async useGetUser(userId: string): Promise<FetchResult<NotionUser>> {
-		return this.useRequest<NotionUser>(`/users/${userId}`, {}, NotionUserResponseSchema);
+	async onGetUser(userId: string): Promise<FetchResult<NotionUser>> {
+		return this.onRequest<NotionUser>(`/users/${userId}`, {}, NotionUserResponseSchema);
 	}
 
 	/** Lists all users (members + bots) in the workspace (paginated). */
-	async useListUsers(options?: {
+	async onListUsers(options?: {
 		start_cursor?: string;
 		page_size?: number;
 	}): Promise<FetchResult<NotionUserList>> {
@@ -376,7 +374,7 @@ export class NotionService {
 		if (options?.start_cursor) params.set("start_cursor", options.start_cursor);
 		if (options?.page_size) params.set("page_size", String(options.page_size));
 		const qs = params.toString();
-		return this.useRequest<NotionUserList>(`/users${qs ? `?${qs}` : ""}`, {}, NotionUserListSchema);
+		return this.onRequest<NotionUserList>(`/users${qs ? `?${qs}` : ""}`, {}, NotionUserListSchema);
 	}
 
 	/* ---------------------------------------------------------------------- */
@@ -384,12 +382,12 @@ export class NotionService {
 	/* ---------------------------------------------------------------------- */
 
 	/** Searches across all pages and databases the integration has access to. */
-	async useSearchContent(query: NotionSearchQuery): Promise<FetchResult<NotionSearchResult>> {
-		const parsed = useValidate(NotionSearchQuerySchema, query);
+	async onSearchContent(query: NotionSearchQuery): Promise<FetchResult<NotionSearchResult>> {
+		const parsed = onValidate(NotionSearchQuerySchema, query);
 		if (!parsed.ok) {
 			return { data: null, error: parsed.error, url: "", status: parsed.status, ok: false };
 		}
-		return this.useRequest<NotionSearchResult>(
+		return this.onRequest<NotionSearchResult>(
 			"/search",
 			{ method: "POST", body: JSON.stringify(query) },
 			NotionSearchResultSchema,
@@ -407,7 +405,7 @@ export class NotionService {
 	 * @param maxItems - Cap on the total number of blocks to fetch (default `1000`).
 	 * @returns All child blocks as a flat array.
 	 */
-	async useListAllBlockChildren(
+	async onListAllBlockChildren(
 		blockId: string,
 		maxItems = 1000,
 	): Promise<FetchResult<NotionBlock[]>> {
@@ -415,7 +413,7 @@ export class NotionService {
 		let cursor: string | undefined;
 
 		do {
-			const result = await this.useGetBlockChildren(blockId, {
+			const result = await this.onGetBlockChildren(blockId, {
 				start_cursor: cursor,
 				page_size: 100,
 			});
@@ -445,7 +443,7 @@ export class NotionService {
 	 * @param maxItems - Cap on the total number of pages to fetch (default `1000`).
 	 * @returns All pages matching the filter as a flat array.
 	 */
-	async useListAllDatabasePages(
+	async onListAllDatabasePages(
 		databaseId: string,
 		filter?: NotionFilter,
 		sorts?: NotionSort[],
@@ -455,7 +453,7 @@ export class NotionService {
 		let cursor: string | undefined;
 
 		do {
-			const result = await this.useQueryDatabase(databaseId, {
+			const result = await this.onQueryDatabase(databaseId, {
 				filter,
 				sorts,
 				start_cursor: cursor,
@@ -486,7 +484,7 @@ export class NotionService {
 /**
  * Registers the Notion configuration and returns your methods alongside it -
  * the config-file entry point. One call is the whole setup: no separate
- * `useInitNotion(...)` step.
+ * `onInitNotion(...)` step.
  *
  * Declare methods with `function` (never arrows) so `this.config` resolves to
  * the registered config.
@@ -503,7 +501,7 @@ export class NotionService {
  * export default defineNotionConfig({
  *   token: process.env.NOTION_TOKEN,
  *   getPage: async function (pageId: string) {
- *     return useNotionGetPage(pageId);
+ *     return onNotionGetPage(pageId);
  *   },
  * });
  * ```
@@ -511,9 +509,9 @@ export class NotionService {
 export function defineNotionConfig<T extends NotionConfig>(
 	input: T & ThisType<ConfigFacade<T>>,
 ): ConfigFacade<T> {
-	const { config: cfg, methods } = useSplitConfig(input);
+	const { config: cfg, methods } = onSplitConfig(input);
 	// Zod strips the method entries, so the whole literal is safe to validate.
-	NotionService.getInstance().useInit(input as never);
+	NotionService.getInstance().onInit(input as never);
 	return { config: cfg, ...methods } as ConfigFacade<T>;
 }
 
@@ -529,12 +527,12 @@ export function defineNotionConfig<T extends NotionConfig>(
  *
  * @example
  * ```ts
- * const result = await useNotionGetPage("page-id");
+ * const result = await onNotionGetPage("page-id");
  * if (result.ok) console.log(result.data.properties);
  * ```
  */
-export async function useNotionGetPage(pageId: string): Promise<FetchResult<NotionPage>> {
-	return NotionService.getInstance().useGetPage(pageId);
+export async function onNotionGetPage(pageId: string): Promise<FetchResult<NotionPage>> {
+	return NotionService.getInstance().onGetPage(pageId);
 }
 
 /**
@@ -547,18 +545,18 @@ export async function useNotionGetPage(pageId: string): Promise<FetchResult<Noti
  *
  * @example
  * ```ts
- * const result = await useNotionCreatePage(
+ * const result = await onNotionCreatePage(
  *   { type: "database_id", database_id: "db-id" },
  *   { Name: { title: [{ type: "text", text: { content: "My Task" } }] } },
  * );
  * ```
  */
-export async function useNotionCreatePage(
+export async function onNotionCreatePage(
 	parent: NotionParent,
 	properties: Record<string, unknown>,
 	children?: unknown[],
 ): Promise<FetchResult<NotionPage>> {
-	return NotionService.getInstance().useCreatePage(parent, properties, children);
+	return NotionService.getInstance().onCreatePage(parent, properties, children);
 }
 
 /**
@@ -570,14 +568,14 @@ export async function useNotionCreatePage(
  *
  * @example
  * ```ts
- * await useNotionUpdatePage("page-id", { Status: { select: { name: "Done" } } });
+ * await onNotionUpdatePage("page-id", { Status: { select: { name: "Done" } } });
  * ```
  */
-export async function useNotionUpdatePage(
+export async function onNotionUpdatePage(
 	pageId: string,
 	properties: Record<string, unknown>,
 ): Promise<FetchResult<NotionPage>> {
-	return NotionService.getInstance().useUpdatePage(pageId, properties);
+	return NotionService.getInstance().onUpdatePage(pageId, properties);
 }
 
 /**
@@ -588,11 +586,11 @@ export async function useNotionUpdatePage(
  *
  * @example
  * ```ts
- * await useNotionArchivePage("page-id");
+ * await onNotionArchivePage("page-id");
  * ```
  */
-export async function useNotionArchivePage(pageId: string): Promise<FetchResult<NotionPage>> {
-	return NotionService.getInstance().useArchivePage(pageId);
+export async function onNotionArchivePage(pageId: string): Promise<FetchResult<NotionPage>> {
+	return NotionService.getInstance().onArchivePage(pageId);
 }
 
 /**
@@ -603,11 +601,11 @@ export async function useNotionArchivePage(pageId: string): Promise<FetchResult<
  *
  * @example
  * ```ts
- * const result = await useNotionGetBlock("block-id");
+ * const result = await onNotionGetBlock("block-id");
  * ```
  */
-export async function useNotionGetBlock(blockId: string): Promise<FetchResult<NotionBlock>> {
-	return NotionService.getInstance().useGetBlock(blockId);
+export async function onNotionGetBlock(blockId: string): Promise<FetchResult<NotionBlock>> {
+	return NotionService.getInstance().onGetBlock(blockId);
 }
 
 /**
@@ -619,14 +617,14 @@ export async function useNotionGetBlock(blockId: string): Promise<FetchResult<No
  *
  * @example
  * ```ts
- * const result = await useNotionGetBlockChildren("page-id");
+ * const result = await onNotionGetBlockChildren("page-id");
  * ```
  */
-export async function useNotionGetBlockChildren(
+export async function onNotionGetBlockChildren(
 	blockId: string,
 	options?: { start_cursor?: string; page_size?: number },
 ): Promise<FetchResult<NotionBlockList>> {
-	return NotionService.getInstance().useGetBlockChildren(blockId, options);
+	return NotionService.getInstance().onGetBlockChildren(blockId, options);
 }
 
 /**
@@ -638,16 +636,16 @@ export async function useNotionGetBlockChildren(
  *
  * @example
  * ```ts
- * await useNotionAppendBlocks("page-id", [
+ * await onNotionAppendBlocks("page-id", [
  *   { type: "paragraph", paragraph: { rich_text: [{ type: "text", text: { content: "Hi" } }] } },
  * ]);
  * ```
  */
-export async function useNotionAppendBlocks(
+export async function onNotionAppendBlocks(
 	blockId: string,
 	children: unknown[],
 ): Promise<FetchResult<NotionBlock>> {
-	return NotionService.getInstance().useAppendBlocks(blockId, children);
+	return NotionService.getInstance().onAppendBlocks(blockId, children);
 }
 
 /**
@@ -659,16 +657,16 @@ export async function useNotionAppendBlocks(
  *
  * @example
  * ```ts
- * await useNotionUpdateBlock("block-id", {
+ * await onNotionUpdateBlock("block-id", {
  *   paragraph: { rich_text: [{ type: "text", text: { content: "Updated text" } }] },
  * });
  * ```
  */
-export async function useNotionUpdateBlock(
+export async function onNotionUpdateBlock(
 	blockId: string,
 	content: Record<string, unknown>,
 ): Promise<FetchResult<NotionBlock>> {
-	return NotionService.getInstance().useUpdateBlock(blockId, content);
+	return NotionService.getInstance().onUpdateBlock(blockId, content);
 }
 
 /**
@@ -679,11 +677,11 @@ export async function useNotionUpdateBlock(
  *
  * @example
  * ```ts
- * await useNotionDeleteBlock("block-id");
+ * await onNotionDeleteBlock("block-id");
  * ```
  */
-export async function useNotionDeleteBlock(blockId: string): Promise<FetchResult<NotionBlock>> {
-	return NotionService.getInstance().useDeleteBlock(blockId);
+export async function onNotionDeleteBlock(blockId: string): Promise<FetchResult<NotionBlock>> {
+	return NotionService.getInstance().onDeleteBlock(blockId);
 }
 
 /**
@@ -694,13 +692,13 @@ export async function useNotionDeleteBlock(blockId: string): Promise<FetchResult
  *
  * @example
  * ```ts
- * const result = await useNotionGetDatabase("db-id");
+ * const result = await onNotionGetDatabase("db-id");
  * ```
  */
-export async function useNotionGetDatabase(
+export async function onNotionGetDatabase(
 	databaseId: string,
 ): Promise<FetchResult<NotionDatabase>> {
-	return NotionService.getInstance().useGetDatabase(databaseId);
+	return NotionService.getInstance().onGetDatabase(databaseId);
 }
 
 /**
@@ -712,16 +710,16 @@ export async function useNotionGetDatabase(
  *
  * @example
  * ```ts
- * const filtered = await useNotionQueryDatabase("db-id", {
+ * const filtered = await onNotionQueryDatabase("db-id", {
  *   filter: { property: "Status", select: { equals: "Done" } },
  * });
  * ```
  */
-export async function useNotionQueryDatabase(
+export async function onNotionQueryDatabase(
 	databaseId: string,
 	query?: NotionDatabaseQuery,
 ): Promise<FetchResult<NotionPageList>> {
-	return NotionService.getInstance().useQueryDatabase(databaseId, query);
+	return NotionService.getInstance().onQueryDatabase(databaseId, query);
 }
 
 /**
@@ -734,19 +732,19 @@ export async function useNotionQueryDatabase(
  *
  * @example
  * ```ts
- * await useNotionCreateDatabase(
+ * await onNotionCreateDatabase(
  *   { type: "page_id", page_id: "parent-id" },
  *   [{ type: "text", text: { content: "My Tasks" } }],
  *   { Name: { title: {} } },
  * );
  * ```
  */
-export async function useNotionCreateDatabase(
+export async function onNotionCreateDatabase(
 	parent: NotionParent,
 	title: NotionRichText[],
 	properties: Record<string, NotionPropertySchema>,
 ): Promise<FetchResult<NotionDatabase>> {
-	return NotionService.getInstance().useCreateDatabase(parent, title, properties);
+	return NotionService.getInstance().onCreateDatabase(parent, title, properties);
 }
 
 /**
@@ -759,15 +757,15 @@ export async function useNotionCreateDatabase(
  *
  * @example
  * ```ts
- * await useNotionUpdateDatabase("db-id", [{ type: "text", text: { content: "Renamed" } }]);
+ * await onNotionUpdateDatabase("db-id", [{ type: "text", text: { content: "Renamed" } }]);
  * ```
  */
-export async function useNotionUpdateDatabase(
+export async function onNotionUpdateDatabase(
 	databaseId: string,
 	title: NotionRichText[],
 	properties?: Record<string, NotionPropertySchema>,
 ): Promise<FetchResult<NotionDatabase>> {
-	return NotionService.getInstance().useUpdateDatabase(databaseId, title, properties);
+	return NotionService.getInstance().onUpdateDatabase(databaseId, title, properties);
 }
 
 /**
@@ -778,11 +776,11 @@ export async function useNotionUpdateDatabase(
  *
  * @example
  * ```ts
- * const result = await useNotionGetUser("user-id");
+ * const result = await onNotionGetUser("user-id");
  * ```
  */
-export async function useNotionGetUser(userId: string): Promise<FetchResult<NotionUser>> {
-	return NotionService.getInstance().useGetUser(userId);
+export async function onNotionGetUser(userId: string): Promise<FetchResult<NotionUser>> {
+	return NotionService.getInstance().onGetUser(userId);
 }
 
 /**
@@ -793,14 +791,14 @@ export async function useNotionGetUser(userId: string): Promise<FetchResult<Noti
  *
  * @example
  * ```ts
- * const result = await useNotionListUsers();
+ * const result = await onNotionListUsers();
  * ```
  */
-export async function useNotionListUsers(options?: {
+export async function onNotionListUsers(options?: {
 	start_cursor?: string;
 	page_size?: number;
 }): Promise<FetchResult<NotionUserList>> {
-	return NotionService.getInstance().useListUsers(options);
+	return NotionService.getInstance().onListUsers(options);
 }
 
 /**
@@ -811,13 +809,13 @@ export async function useNotionListUsers(options?: {
  *
  * @example
  * ```ts
- * const result = await useNotionSearchContent({ query: "meeting notes" });
+ * const result = await onNotionSearchContent({ query: "meeting notes" });
  * ```
  */
-export async function useNotionSearchContent(
+export async function onNotionSearchContent(
 	query: NotionSearchQuery,
 ): Promise<FetchResult<NotionSearchResult>> {
-	return NotionService.getInstance().useSearchContent(query);
+	return NotionService.getInstance().onSearchContent(query);
 }
 
 /**
@@ -829,14 +827,14 @@ export async function useNotionSearchContent(
  *
  * @example
  * ```ts
- * const result = await useNotionListAllBlockChildren("page-id");
+ * const result = await onNotionListAllBlockChildren("page-id");
  * ```
  */
-export async function useNotionListAllBlockChildren(
+export async function onNotionListAllBlockChildren(
 	blockId: string,
 	maxItems = 1000,
 ): Promise<FetchResult<NotionBlock[]>> {
-	return NotionService.getInstance().useListAllBlockChildren(blockId, maxItems);
+	return NotionService.getInstance().onListAllBlockChildren(blockId, maxItems);
 }
 
 /**
@@ -850,14 +848,14 @@ export async function useNotionListAllBlockChildren(
  *
  * @example
  * ```ts
- * const result = await useNotionListAllDatabasePages("db-id");
+ * const result = await onNotionListAllDatabasePages("db-id");
  * ```
  */
-export async function useNotionListAllDatabasePages(
+export async function onNotionListAllDatabasePages(
 	databaseId: string,
 	filter?: NotionFilter,
 	sorts?: NotionSort[],
 	maxItems = 1000,
 ): Promise<FetchResult<NotionPage[]>> {
-	return NotionService.getInstance().useListAllDatabasePages(databaseId, filter, sorts, maxItems);
+	return NotionService.getInstance().onListAllDatabasePages(databaseId, filter, sorts, maxItems);
 }

@@ -23,7 +23,7 @@ export interface ICurrencyRateProvider {
 	 * @param quotes - Optional subset of quote currencies. Omit for every rate the source knows.
 	 * @returns `{ data, error, ok }` with the snapshot or the source failure.
 	 */
-	useFetchRates(base: Currency, quotes?: Currency[]): Promise<SafeResult<CurrencyRateSnapshot>>;
+	fetchRates(base: Currency, quotes?: Currency[]): Promise<SafeResult<CurrencyRateSnapshot>>;
 }
 
 /**
@@ -60,9 +60,9 @@ export interface CurrencyConverterServiceOptions {
 
 /** Contract of the currency conversion facade. */
 export interface ICurrencyConverterService {
-	useConvert(options: CurrencyConvertOptions): Promise<SafeResult<CurrencyConversion>>;
-	useGetRate(from: Currency, to: Currency): Promise<SafeResult<number>>;
-	useRefreshRates(): Promise<SafeResult<CurrencyRateSnapshot>>;
-	useGetSnapshot(): CurrencyRateSnapshot | null;
-	useSubscribe(events: CurrencyRateEvents): () => void;
+	convert(options: CurrencyConvertOptions): Promise<SafeResult<CurrencyConversion>>;
+	getRate(from: Currency, to: Currency): Promise<SafeResult<number>>;
+	refreshRates(): Promise<SafeResult<CurrencyRateSnapshot>>;
+	getSnapshot(): CurrencyRateSnapshot | null;
+	subscribe(events: CurrencyRateEvents): () => void;
 }

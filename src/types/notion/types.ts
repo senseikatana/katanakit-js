@@ -87,51 +87,51 @@ export type NotionSearchResult = z.infer<typeof NotionSearchResultSchema>;
 
 /** Contract of the Notion adapter facade. */
 export interface INotionService {
-	useNotionGetPage(pageId: string): Promise<FetchResult<NotionPage>>;
-	useNotionCreatePage(
+	onNotionGetPage(pageId: string): Promise<FetchResult<NotionPage>>;
+	onNotionCreatePage(
 		parent: NotionParent,
 		properties: Record<string, unknown>,
 		children?: unknown[],
 	): Promise<FetchResult<NotionPage>>;
-	useNotionUpdatePage(
+	onNotionUpdatePage(
 		pageId: string,
 		properties: Record<string, unknown>,
 	): Promise<FetchResult<NotionPage>>;
-	useNotionArchivePage(pageId: string): Promise<FetchResult<NotionPage>>;
-	useNotionGetBlock(blockId: string): Promise<FetchResult<NotionBlock>>;
-	useNotionGetBlockChildren(
+	onNotionArchivePage(pageId: string): Promise<FetchResult<NotionPage>>;
+	onNotionGetBlock(blockId: string): Promise<FetchResult<NotionBlock>>;
+	onNotionGetBlockChildren(
 		blockId: string,
 		options?: { start_cursor?: string; page_size?: number },
 	): Promise<FetchResult<NotionBlockList>>;
-	useNotionAppendBlocks(blockId: string, children: unknown[]): Promise<FetchResult<NotionBlock>>;
-	useNotionUpdateBlock(
+	onNotionAppendBlocks(blockId: string, children: unknown[]): Promise<FetchResult<NotionBlock>>;
+	onNotionUpdateBlock(
 		blockId: string,
 		content: Record<string, unknown>,
 	): Promise<FetchResult<NotionBlock>>;
-	useNotionDeleteBlock(blockId: string): Promise<FetchResult<NotionBlock>>;
-	useNotionGetDatabase(databaseId: string): Promise<FetchResult<NotionDatabase>>;
-	useNotionQueryDatabase(
+	onNotionDeleteBlock(blockId: string): Promise<FetchResult<NotionBlock>>;
+	onNotionGetDatabase(databaseId: string): Promise<FetchResult<NotionDatabase>>;
+	onNotionQueryDatabase(
 		databaseId: string,
 		query?: NotionDatabaseQuery,
 	): Promise<FetchResult<NotionPageList>>;
-	useNotionCreateDatabase(
+	onNotionCreateDatabase(
 		parent: NotionParent,
 		title: NotionRichText[],
 		properties: Record<string, NotionPropertySchema>,
 	): Promise<FetchResult<NotionDatabase>>;
-	useNotionUpdateDatabase(
+	onNotionUpdateDatabase(
 		databaseId: string,
 		title: NotionRichText[],
 		properties?: Record<string, NotionPropertySchema>,
 	): Promise<FetchResult<NotionDatabase>>;
-	useNotionGetUser(userId: string): Promise<FetchResult<NotionUser>>;
-	useNotionListUsers(options?: {
+	onNotionGetUser(userId: string): Promise<FetchResult<NotionUser>>;
+	onNotionListUsers(options?: {
 		start_cursor?: string;
 		page_size?: number;
 	}): Promise<FetchResult<NotionUserList>>;
-	useNotionSearchContent(query: NotionSearchQuery): Promise<FetchResult<NotionSearchResult>>;
-	useNotionListAllBlockChildren(blockId: string): Promise<FetchResult<NotionBlock[]>>;
-	useNotionListAllDatabasePages(
+	onNotionSearchContent(query: NotionSearchQuery): Promise<FetchResult<NotionSearchResult>>;
+	onNotionListAllBlockChildren(blockId: string): Promise<FetchResult<NotionBlock[]>>;
+	onNotionListAllDatabasePages(
 		databaseId: string,
 		filter?: NotionFilter,
 		sorts?: NotionSort[],

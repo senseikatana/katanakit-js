@@ -25,10 +25,7 @@ export type AiFunctionCall = z.infer<typeof AiFunctionCallSchema>;
 /** A single tool call emitted by the model (OpenAI-compatible wire shape). */
 export type AiToolCall = z.infer<typeof AiToolCallSchema>;
 
-/**
- * A chat message. `tool_calls` and `tool_call_id` use snake_case on purpose:
- * they mirror the OpenAI-compatible protocol so messages pass through unchanged.
- */
+/** A chat message. `tool_calls` and `tool_call_id` use snake_case on purpose: they mirror the OpenAI-compatible protocol so messages pass through unchanged. */
 export type AiMessage = z.infer<typeof AiMessageSchema>;
 
 /** Provider configuration for an OpenAI-compatible chat/agent endpoint. */
@@ -50,10 +47,7 @@ export type AiError = z.infer<typeof AiErrorSchema>;
 /** Safe result (discriminated union) without throwing. */
 export type AiResult<T = string> = SafeResult<T, AiError>;
 
-/**
- * A tool the agent can invoke. `parameters` is a JSON Schema object
- * describing the expected input.
- */
+/** A tool the agent can invoke. `parameters` is a JSON Schema object describing the expected input. */
 export interface AiTool {
 	name: string;
 	description: string;
@@ -64,7 +58,7 @@ export interface AiTool {
 /** One round of tool execution inside the agent loop. */
 export type AgentStep = z.infer<typeof AgentStepSchema>;
 
-/** Payload returned by a successful {@link useRunAgent} call. */
+/** Payload returned by a successful {@link onRunAgent} call. */
 export type AgentData = z.infer<typeof AgentDataSchema>;
 
 /** Safe result of an agent run. */
@@ -80,18 +74,18 @@ export interface AgentRunOptions extends AiChatOptions {
 
 /** Contract of the AI/agent facade. */
 export interface IAiService {
-	useInitAgent(config: Partial<AiProviderConfig>): void;
-	useChat(messages: AiMessage[], options?: AiChatOptions): Promise<AiResult<string>>;
-	useRunAgent(goal: string, options?: AgentRunOptions): Promise<AgentResult>;
+	onInitAgent(config: Partial<AiProviderConfig>): void;
+	onChat(messages: AiMessage[], options?: AiChatOptions): Promise<AiResult<string>>;
+	onRunAgent(goal: string, options?: AgentRunOptions): Promise<AgentResult>;
 }
 
 /** Persistence contract for assistant conversations. */
 export interface ConversationStore {
-	useCreate(channel?: string): Promise<string>;
-	useExists(sessionId: string): Promise<boolean>;
-	useAppend(sessionId: string, message: AiMessage): Promise<void>;
-	useGetHistory(sessionId: string): Promise<AiMessage[]>;
-	useReset(sessionId: string): Promise<void>;
+	create(channel?: string): Promise<string>;
+	exists(sessionId: string): Promise<boolean>;
+	append(sessionId: string, message: AiMessage): Promise<void>;
+	getHistory(sessionId: string): Promise<AiMessage[]>;
+	reset(sessionId: string): Promise<void>;
 }
 
 /** Configuration for the assistant facade. */
@@ -115,14 +109,14 @@ export type AssistantResult = AiResult<AssistantReply>;
 
 /** Contract of the assistant facade. */
 export interface IAssistantService {
-	useInitAssistant(config?: AssistantInitConfig): void;
-	useReply(
+	initAssistant(config?: AssistantInitConfig): void;
+	reply(
 		sessionId: string | undefined,
 		text: string,
 		options?: AssistantReplyOptions,
 	): Promise<AssistantResult>;
-	useCreateSession(channel?: string): Promise<string>;
-	useSessionExists(sessionId: string): Promise<boolean>;
-	useGetHistory(sessionId: string): Promise<AiMessage[]>;
-	useResetSession(sessionId: string): Promise<void>;
+	createSession(channel?: string): Promise<string>;
+	sessionExists(sessionId: string): Promise<boolean>;
+	getHistory(sessionId: string): Promise<AiMessage[]>;
+	resetSession(sessionId: string): Promise<void>;
 }

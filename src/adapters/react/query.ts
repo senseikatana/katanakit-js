@@ -10,7 +10,7 @@ import {
 } from "@tanstack/query-core";
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 
-import { useQueryClient } from "@/core/services/query.service.js";
+import { onQueryClient } from "@/core/services/query.service.js";
 
 /**
  * React hook for a cached query, backed by TanStack Query Core.
@@ -28,13 +28,13 @@ import { useQueryClient } from "@/core/services/query.service.js";
  *
  * @example
  * ```tsx
- * import { useQuery, useSafeQueryFn } from "katanakit-js/adapters/react";
- * import { useGetApi } from "katanakit-js";
+ * import { onQuery, onSafeQueryFn } from "katanakit-js/adapters/react";
+ * import { onGetApi } from "katanakit-js";
  *
  * function Pokemon({ id }: { id: number }) {
- *   const { data, isPending, isError, error } = useQuery({
+ *   const { data, isPending, isError, error } = onQuery({
  *     queryKey: ["pokemon", id],
- *     queryFn: useSafeQueryFn(() => useGetApi("pokeapi", "pokemonById", { params: { id } })),
+ *     queryFn: onSafeQueryFn(() => onGetApi("pokeapi", "pokemonById", { params: { id } })),
  *   });
  *   if (isPending) return <div>Loading…</div>;
  *   if (isError) return <div>{error.message}</div>;
@@ -42,11 +42,11 @@ import { useQueryClient } from "@/core/services/query.service.js";
  * }
  * ```
  */
-export function useQuery<TQueryFnData = unknown, TError = Error, TData = TQueryFnData>(
+export function onQuery<TQueryFnData = unknown, TError = Error, TData = TQueryFnData>(
 	options: QueryObserverOptions<TQueryFnData, TError, TData>,
 	client?: QueryClient,
 ): QueryObserverResult<TData, TError> {
-	const queryClient = client ?? useQueryClient();
+	const queryClient = client ?? onQueryClient();
 	const defaultedOptions = queryClient.defaultQueryOptions(options);
 
 	const [observer] = useState(() => new QueryObserver(queryClient, defaultedOptions));
@@ -87,24 +87,24 @@ export function useQuery<TQueryFnData = unknown, TError = Error, TData = TQueryF
  *
  * @example
  * ```tsx
- * import { useMutation, useQueryClient } from "katanakit-js/adapters/react";
- * import { usePost } from "katanakit-js";
+ * import { onMutation, onQueryClient } from "katanakit-js/adapters/react";
+ * import { onPost } from "katanakit-js";
  *
  * function CreateUser() {
- *   const qc = useQueryClient();
- *   const { mutate, isPending } = useMutation({
- *     mutationFn: (name: string) => usePost("api", "createUser", { name }),
+ *   const qc = onQueryClient();
+ *   const { mutate, isPending } = onMutation({
+ *     mutationFn: (name: string) => onPost("api", "createUser", { name }),
  *     onSuccess: () => qc.invalidateQueries({ queryKey: ["users"] }),
  *   });
  *   return <button disabled={isPending} onClick={() => mutate("Ada")}>Create</button>;
  * }
  * ```
  */
-export function useMutation<TData = unknown, TError = Error, TVariables = void, TContext = unknown>(
+export function onMutation<TData = unknown, TError = Error, TVariables = void, TContext = unknown>(
 	options: MutationObserverOptions<TData, TError, TVariables, TContext>,
 	client?: QueryClient,
 ): MutationObserverResult<TData, TError, TVariables, TContext> {
-	const queryClient = client ?? useQueryClient();
+	const queryClient = client ?? onQueryClient();
 
 	const [observer] = useState(() => new MutationObserver(queryClient, options));
 

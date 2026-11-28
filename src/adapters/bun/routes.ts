@@ -2,19 +2,19 @@
 
 import {
 	jsonResponse,
-	useDummyJsonPostById,
-	useDummyJsonPosts,
-	useDummyJsonProductById,
-	useDummyJsonProductCategories,
-	useDummyJsonProducts,
-	useDummyJsonProductsByCategory,
-	useDummyJsonProductSearch,
-	useDummyJsonQuotes,
-	useDummyJsonRandomQuote,
-	useDummyJsonUserById,
-	useDummyJsonUsers,
+	onDummyJsonPostById,
+	onDummyJsonPosts,
+	onDummyJsonProductById,
+	onDummyJsonProductCategories,
+	onDummyJsonProducts,
+	onDummyJsonProductsByCategory,
+	onDummyJsonProductSearch,
+	onDummyJsonQuotes,
+	onDummyJsonRandomQuote,
+	onDummyJsonUserById,
+	onDummyJsonUsers,
 } from "./dummyjson.service.js";
-import { useGetDummyJsonSeed } from "./seed.js";
+import { onGetDummyJsonSeed } from "./seed.js";
 
 /**
  * Builds the Bun.serve `routes` table for the dummyjson.com demo.
@@ -27,58 +27,58 @@ import { useGetDummyJsonSeed } from "./seed.js";
  *
  * @example
  * ```ts
- * import { useBuildDummyJsonRoutes } from "katanakit-js/adapters/bun";
+ * import { onBuildDummyJsonRoutes } from "katanakit-js/adapters/bun";
  *
  * Bun.serve({
- *   routes: useBuildDummyJsonRoutes(),
+ *   routes: onBuildDummyJsonRoutes(),
  *   fetch: () => new Response("Not Found", { status: 404 }),
  * });
  * ```
  */
-export function useBuildDummyJsonRoutes() {
+export function onBuildDummyJsonRoutes() {
 	return {
 		"/api/status": jsonResponse({ status: "ok", service: "katanakit-js/adapters/bun" }),
 
 		// Products
-		"/api/products": { GET: () => useDummyJsonProducts() },
+		"/api/products": { GET: () => onDummyJsonProducts() },
 		"/api/products/:id": {
-			GET: (req: Bun.BunRequest<"/api/products/:id">) => useDummyJsonProductById(req.params.id),
+			GET: (req: Bun.BunRequest<"/api/products/:id">) => onDummyJsonProductById(req.params.id),
 		},
 		"/api/products/search": {
 			GET: (req: Request) => {
 				const query = new URL(req.url).searchParams.get("q") ?? "";
-				return useDummyJsonProductSearch(query);
+				return onDummyJsonProductSearch(query);
 			},
 		},
-		"/api/products/categories": { GET: () => useDummyJsonProductCategories() },
+		"/api/products/categories": { GET: () => onDummyJsonProductCategories() },
 		"/api/products/category/:category": {
 			GET: (req: Bun.BunRequest<"/api/products/category/:category">) =>
-				useDummyJsonProductsByCategory(req.params.category),
+				onDummyJsonProductsByCategory(req.params.category),
 		},
 
 		// Users
-		"/api/users": { GET: () => useDummyJsonUsers() },
+		"/api/users": { GET: () => onDummyJsonUsers() },
 		"/api/users/:id": {
-			GET: (req: Bun.BunRequest<"/api/users/:id">) => useDummyJsonUserById(req.params.id),
+			GET: (req: Bun.BunRequest<"/api/users/:id">) => onDummyJsonUserById(req.params.id),
 		},
 
 		// Posts
-		"/api/posts": { GET: () => useDummyJsonPosts() },
+		"/api/posts": { GET: () => onDummyJsonPosts() },
 		"/api/posts/:id": {
-			GET: (req: Bun.BunRequest<"/api/posts/:id">) => useDummyJsonPostById(req.params.id),
+			GET: (req: Bun.BunRequest<"/api/posts/:id">) => onDummyJsonPostById(req.params.id),
 		},
 
 		// Quotes
-		"/api/quotes": { GET: () => useDummyJsonQuotes() },
-		"/api/quotes/random": { GET: () => useDummyJsonRandomQuote() },
+		"/api/quotes": { GET: () => onDummyJsonQuotes() },
+		"/api/quotes/random": { GET: () => onDummyJsonRandomQuote() },
 
 		// Offline seed
-		"/api/seed": { GET: () => jsonResponse(useGetDummyJsonSeed()) },
+		"/api/seed": { GET: () => jsonResponse(onGetDummyJsonSeed()) },
 
 		// Catch-all for unmatched /api/* routes
 		"/api/*": jsonResponse({ message: "Not found" }, 404),
 	};
 }
 
-/** Route table type inferred from {@link useBuildDummyJsonRoutes}. */
-export type DummyJsonRoutes = ReturnType<typeof useBuildDummyJsonRoutes>;
+/** Route table type inferred from {@link onBuildDummyJsonRoutes}. */
+export type DummyJsonRoutes = ReturnType<typeof onBuildDummyJsonRoutes>;

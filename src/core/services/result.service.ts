@@ -1,6 +1,6 @@
 import type { ApiError, SafeResult } from "@/types/index.js";
 
-import { useErrorNormalize } from "./error.service.js";
+import { onErrorNormalize } from "./error.service.js";
 
 /**
  * ResultService — Singleton facade for Safe Result creation at service
@@ -18,9 +18,9 @@ import { useErrorNormalize } from "./error.service.js";
  *
  * @example
  * ```ts
- * import { useAttempt } from "katanakit-js";
+ * import { attempt } from "katanakit-js";
  *
- * const result = await useAttempt(() => sdk.insert("posts", row));
+ * const result = await attempt(() => sdk.insert("posts", row));
  * if (result.ok) console.log(result.data);
  * else console.error(result.error.message);
  * ```
@@ -43,26 +43,26 @@ export class ResultService {
 	 * Runs an operation (sync or async) and captures any throw as a Safe Result.
 	 *
 	 * The canonical replacement for ad-hoc `try/catch` at service boundaries: the
-	 * mapper defaults to {@link useErrorNormalize}, so SDK errors, `Error`
+	 * mapper defaults to {@link onErrorNormalize}, so SDK errors, `Error`
 	 * instances and plain strings all come back normalized.
 	 *
 	 * @typeParam T - Success value type.
 	 * @param operation - The operation to run.
-	 * @param mapError - Optional error mapper (default: `useErrorNormalize`).
+	 * @param mapError - Optional error mapper (default: `onErrorNormalize`).
 	 * @returns `{ data, error, ok }` — never throws.
 	 *
 	 * @example
 	 * ```ts
-	 * import { useAttempt } from "katanakit-js";
+	 * import { attempt } from "katanakit-js";
 	 *
-	 * const result = await useAttempt(() => sdk.insert("posts", row));
+	 * const result = await attempt(() => sdk.insert("posts", row));
 	 * if (result.ok) console.log(result.data);
 	 * else console.error(result.error.message);
 	 * ```
 	 */
-	async useAttempt<T>(
+	async attempt<T>(
 		operation: () => T | Promise<T>,
-		mapError: (error: unknown) => ApiError = useErrorNormalize,
+		mapError: (error: unknown) => ApiError = onErrorNormalize,
 	): Promise<SafeResult<T>> {
 		try {
 			return { data: await operation(), error: null, ok: true };
@@ -83,11 +83,11 @@ export class ResultService {
 	 *
 	 * @example
 	 * ```ts
-	 * const parsed = useTryJsonParse<{ id: number }>(raw);
+	 * const parsed = tryJsonParse<{ id: number }>(raw);
 	 * return parsed.ok ? parsed.data : raw;
 	 * ```
 	 */
-	useTryJsonParse<T = unknown>(text: string): SafeResult<T> {
+	tryJsonParse<T = unknown>(text: string): SafeResult<T> {
 		try {
 			return { data: JSON.parse(text) as T, error: null, ok: true };
 		} catch (error) {
@@ -101,15 +101,13 @@ export class ResultService {
 	}
 }
 
-/** Runs an operation and captures any throw as a Safe Result. See {@link ResultService.useAttempt}. */
-export async function useAttempt<T>(
+export async function onAttempt<T>(
 	operation: () => T | Promise<T>,
-	mapError: (error: unknown) => ApiError = useErrorNormalize,
+	mapError: (error: unknown) => ApiError = onErrorNormalize,
 ): Promise<SafeResult<T>> {
-	return ResultService.getInstance().useAttempt<T>(operation, mapError);
+	return ResultService.getInstance().attempt<T>(operation, mapError);
 }
 
-/** Parses JSON without throwing. See {@link ResultService.useTryJsonParse}. */
-export function useTryJsonParse<T = unknown>(text: string): SafeResult<T> {
-	return ResultService.getInstance().useTryJsonParse<T>(text);
+export function onTryJsonParse<T = unknown>(text: string): SafeResult<T> {
+	return ResultService.getInstance().tryJsonParse<T>(text);
 }

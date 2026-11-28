@@ -11,10 +11,7 @@ export interface PhotoSwipeError {
 
 export type PhotoSwipeResult<T> = SafeResult<T, PhotoSwipeError>;
 
-/**
- * DOM-first configuration: every element is located by CSS selector, so the
- * adapter works from any framework — Astro, React, Vue or a plain `<script>`.
- */
+/** DOM-first configuration: every element is located by CSS selector, so the adapter works from any framework — Astro, React, Vue or a plain `<script>`. */
 export interface PhotoSwipeGalleryOptions {
 	/**
 	 * CSS selector resolving one or more gallery containers.
@@ -28,10 +25,7 @@ export interface PhotoSwipeGalleryOptions {
 	 * @defaultValue `"a"`
 	 */
 	children?: string;
-	/**
-	 * Scope used to resolve `gallery` — an element, a selector or `null` for
-	 * `document`. Lets you bind a gallery rendered inside a widget/dialog.
-	 */
+	/** Scope used to resolve `gallery` — an element, a selector or `null` for `document`. Lets you bind a gallery rendered inside a widget/dialog. */
 	root?: ParentNode | string | null;
 	/** Passed straight to `PhotoSwipeLightbox` (`bgOpacity`, `showHideAnimationType`, …). */
 	lightbox?: PhotoSwipeOptions;
@@ -93,14 +87,14 @@ async function loadLightboxClass(): Promise<typeof PhotoSwipeLightbox | null> {
  *
  * <script>
  *   import "photoswipe/photoswipe.css";
- *   import { usePhotoSwipe } from "katanakit-js/adapters/photoswipe";
+ *   import { onPhotoSwipe } from "katanakit-js/adapters/photoswipe";
  *
- *   const result = await usePhotoSwipe({ gallery: "[data-pswp]", children: "a" });
+ *   const result = await onPhotoSwipe({ gallery: "[data-pswp]", children: "a" });
  *   if (!result.ok) console.warn(result.error.message);
  * </script>
  * ```
  */
-export async function usePhotoSwipe(
+export async function onPhotoSwipe(
 	options: PhotoSwipeGalleryOptions = {},
 ): Promise<PhotoSwipeResult<PhotoSwipeLightbox>> {
 	if (typeof document === "undefined") {
@@ -156,18 +150,18 @@ export async function usePhotoSwipe(
  *
  * @example
  * ```ts
- * await usePhotoSwipe({ gallery: "#hero" });
- * await usePhotoSwipeOpen(2, [
+ * await onPhotoSwipe({ gallery: "#hero" });
+ * await onPhotoSwipeOpen(2, [
  *   { src: "/a.jpg", width: 1600, height: 1067, alt: "A" },
  * ]);
  * ```
  */
-export async function usePhotoSwipeOpen(
+export async function onPhotoSwipeOpen(
 	index = 0,
 	dataSource?: DataSource,
 ): Promise<PhotoSwipeResult<boolean>> {
 	if (!lightbox) {
-		const bound = await usePhotoSwipe(lastOptions);
+		const bound = await onPhotoSwipe(lastOptions);
 		if (!bound.ok) return failure(bound.error.message, bound.error.details);
 	}
 	if (!lightbox?.loadAndOpen(index, dataSource)) {
@@ -182,7 +176,7 @@ export async function usePhotoSwipeOpen(
  *
  * @returns Safe result with `true` when something was destroyed
  */
-export function usePhotoSwipeDestroy(): PhotoSwipeResult<boolean> {
+export function onPhotoSwipeDestroy(): PhotoSwipeResult<boolean> {
 	if (!lightbox) return failure("[PhotoSwipe] no lightbox to destroy.");
 	lightbox.destroy();
 	lightbox = null;
@@ -191,16 +185,16 @@ export function usePhotoSwipeDestroy(): PhotoSwipeResult<boolean> {
 }
 
 /**
- * Whether {@link usePhotoSwipe} can run — `false` during SSR/prerender.
+ * Whether {@link onPhotoSwipe} can run — `false` during SSR/prerender.
  *
  * @example
  * ```ts
- * if (usePhotoSwipeSupported()) await usePhotoSwipe();
+ * if (onPhotoSwipeSupported()) await onPhotoSwipe();
  * ```
  */
-export function usePhotoSwipeSupported(): boolean {
+export function onPhotoSwipeSupported(): boolean {
 	return typeof document !== "undefined";
 }
 
-/** Slide shape accepted by {@link usePhotoSwipeOpen} — re-exported for callers. */
+/** Slide shape accepted by {@link onPhotoSwipeOpen} — re-exported for callers. */
 export type PhotoSwipeSlide = SlideData;

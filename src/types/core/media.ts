@@ -20,5 +20,5 @@ export type YoutubeEmbedOptions = z.infer<typeof YoutubeEmbedOptionsSchema>;
 /** Thumbnail quality for `i.ytimg.com`. */
 export type YoutubeThumbnailQuality = z.infer<typeof YoutubeThumbnailQualitySchema>;
 
-/** Input for {@link useBuildVideoEmbed} (core) — one `src`, unified output. */
+/** Input for {@link onBuildVideoEmbed} (core) — one `src`, unified output. */
 export type SmartVideoOptions = z.infer<typeof SmartVideoOptionsSchema>;

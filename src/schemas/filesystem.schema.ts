@@ -16,7 +16,7 @@ export const FileEncodingSchema = z.enum([
 	"utf-16le",
 ]);
 
-/** Hash algorithms supported by `useHashFile` / `useVerifyFileHash`. */
+/** Hash algorithms supported by `onHashFile` / `onVerifyFileHash`. */
 export const FileHashAlgorithmSchema = z.enum(["md5", "sha1", "sha256", "sha512"]);
 
 /** Safe error from a filesystem operation (`NodeJS.ErrnoException`-shaped). */

@@ -5,7 +5,7 @@ import type { GeometryFormatOptions } from "@/types/index.js";
  *
  * Module-level on purpose: the three shape classes share it, and their public
  * methods must stay free of `this` so that destructuring keeps working —
- * `const { useRectangle } = GeometryUtils.area` is valid call style.
+ * `const { rectangle } = GeometryUtils.area` is valid call style.
  *
  * @param value - The numeric value to format.
  * @param options - Formatting options (locale, digits, unit).
@@ -56,11 +56,11 @@ export class GeometryAreaService {
 	 * ```ts
 	 * import { GeometryUtils } from "katanakit-js";
 	 *
-	 * GeometryUtils.area.useRectangle(5, 10); // "50.00"
-	 * GeometryUtils.area.useRectangle(5, 10, { unit: "m²" }); // "50.00 m²"
+	 * GeometryUtils.area.rectangle(5, 10); // "50.00"
+	 * GeometryUtils.area.rectangle(5, 10, { unit: "m²" }); // "50.00 m²"
 	 * ```
 	 */
-	useRectangle(width: number, height: number, options?: GeometryFormatOptions): string {
+	rectangle(width: number, height: number, options?: GeometryFormatOptions): string {
 		return formatGeometry(width * height, options);
 	}
 
@@ -75,10 +75,10 @@ export class GeometryAreaService {
 	 * ```ts
 	 * import { GeometryUtils } from "katanakit-js";
 	 *
-	 * GeometryUtils.area.useSquare(4); // "16.00"
+	 * GeometryUtils.area.square(4); // "16.00"
 	 * ```
 	 */
-	useSquare(side: number, options?: GeometryFormatOptions): string {
+	square(side: number, options?: GeometryFormatOptions): string {
 		return formatGeometry(side ** 2, options);
 	}
 
@@ -94,10 +94,10 @@ export class GeometryAreaService {
 	 * ```ts
 	 * import { GeometryUtils } from "katanakit-js";
 	 *
-	 * GeometryUtils.area.useTriangle(6, 4); // "12.00"
+	 * GeometryUtils.area.triangle(6, 4); // "12.00"
 	 * ```
 	 */
-	useTriangle(base: number, height: number, options?: GeometryFormatOptions): string {
+	triangle(base: number, height: number, options?: GeometryFormatOptions): string {
 		return formatGeometry((base * height) / 2, options);
 	}
 
@@ -112,10 +112,10 @@ export class GeometryAreaService {
 	 * ```ts
 	 * import { GeometryUtils } from "katanakit-js";
 	 *
-	 * GeometryUtils.area.useCircle(5); // "78.54"
+	 * GeometryUtils.area.circle(5); // "78.54"
 	 * ```
 	 */
-	useCircle(radius: number, options?: GeometryFormatOptions): string {
+	circle(radius: number, options?: GeometryFormatOptions): string {
 		return formatGeometry(Math.PI * radius ** 2, options);
 	}
 
@@ -132,10 +132,10 @@ export class GeometryAreaService {
 	 * ```ts
 	 * import { GeometryUtils } from "katanakit-js";
 	 *
-	 * GeometryUtils.area.useTrapezoid(3, 5, 4); // "16.00"
+	 * GeometryUtils.area.trapezoid(3, 5, 4); // "16.00"
 	 * ```
 	 */
-	useTrapezoid(
+	trapezoid(
 		parallelSide1: number,
 		parallelSide2: number,
 		height: number,
@@ -155,10 +155,10 @@ export class GeometryAreaService {
 	 * ```ts
 	 * import { GeometryUtils } from "katanakit-js";
 	 *
-	 * GeometryUtils.area.useHexagon(3); // "23.38"
+	 * GeometryUtils.area.hexagon(3); // "23.38"
 	 * ```
 	 */
-	useHexagon(side: number, options?: GeometryFormatOptions): string {
+	hexagon(side: number, options?: GeometryFormatOptions): string {
 		return formatGeometry(((3 * Math.sqrt(3)) / 2) * side ** 2, options);
 	}
 
@@ -174,10 +174,10 @@ export class GeometryAreaService {
 	 * ```ts
 	 * import { GeometryUtils } from "katanakit-js";
 	 *
-	 * GeometryUtils.area.useEllipse(5, 3); // "47.12"
+	 * GeometryUtils.area.ellipse(5, 3); // "47.12"
 	 * ```
 	 */
-	useEllipse(semiMajor: number, semiMinor: number, options?: GeometryFormatOptions): string {
+	ellipse(semiMajor: number, semiMinor: number, options?: GeometryFormatOptions): string {
 		return formatGeometry(Math.PI * semiMajor * semiMinor, options);
 	}
 
@@ -193,10 +193,10 @@ export class GeometryAreaService {
 	 * ```ts
 	 * import { GeometryUtils } from "katanakit-js";
 	 *
-	 * GeometryUtils.area.useParallelogram(6, 4); // "24.00"
+	 * GeometryUtils.area.parallelogram(6, 4); // "24.00"
 	 * ```
 	 */
-	useParallelogram(base: number, height: number, options?: GeometryFormatOptions): string {
+	parallelogram(base: number, height: number, options?: GeometryFormatOptions): string {
 		return formatGeometry(base * height, options);
 	}
 }
@@ -236,11 +236,11 @@ export class GeometryPerimeterService {
 	 * ```ts
 	 * import { GeometryUtils } from "katanakit-js";
 	 *
-	 * GeometryUtils.perimeter.useRectangle(5, 10); // "30.00"
-	 * GeometryUtils.perimeter.useRectangle(5, 10, { unit: "m" }); // "30.00 m"
+	 * GeometryUtils.perimeter.rectangle(5, 10); // "30.00"
+	 * GeometryUtils.perimeter.rectangle(5, 10, { unit: "m" }); // "30.00 m"
 	 * ```
 	 */
-	useRectangle(width: number, height: number, options?: GeometryFormatOptions): string {
+	rectangle(width: number, height: number, options?: GeometryFormatOptions): string {
 		return formatGeometry(2 * (width + height), options);
 	}
 
@@ -255,10 +255,10 @@ export class GeometryPerimeterService {
 	 * ```ts
 	 * import { GeometryUtils } from "katanakit-js";
 	 *
-	 * GeometryUtils.perimeter.useSquare(4); // "16.00"
+	 * GeometryUtils.perimeter.square(4); // "16.00"
 	 * ```
 	 */
-	useSquare(side: number, options?: GeometryFormatOptions): string {
+	square(side: number, options?: GeometryFormatOptions): string {
 		return formatGeometry(4 * side, options);
 	}
 
@@ -275,10 +275,10 @@ export class GeometryPerimeterService {
 	 * ```ts
 	 * import { GeometryUtils } from "katanakit-js";
 	 *
-	 * GeometryUtils.perimeter.useTriangle(3, 4, 5); // "12.00"
+	 * GeometryUtils.perimeter.triangle(3, 4, 5); // "12.00"
 	 * ```
 	 */
-	useTriangle(side1: number, side2: number, side3: number, options?: GeometryFormatOptions): string {
+	triangle(side1: number, side2: number, side3: number, options?: GeometryFormatOptions): string {
 		return formatGeometry(side1 + side2 + side3, options);
 	}
 
@@ -293,10 +293,10 @@ export class GeometryPerimeterService {
 	 * ```ts
 	 * import { GeometryUtils } from "katanakit-js";
 	 *
-	 * GeometryUtils.perimeter.useCircle(5); // "31.42"
+	 * GeometryUtils.perimeter.circle(5); // "31.42"
 	 * ```
 	 */
-	useCircle(radius: number, options?: GeometryFormatOptions): string {
+	circle(radius: number, options?: GeometryFormatOptions): string {
 		return formatGeometry(2 * Math.PI * radius, options);
 	}
 
@@ -311,10 +311,10 @@ export class GeometryPerimeterService {
 	 * ```ts
 	 * import { GeometryUtils } from "katanakit-js";
 	 *
-	 * GeometryUtils.perimeter.useHexagon(3); // "18.00"
+	 * GeometryUtils.perimeter.hexagon(3); // "18.00"
 	 * ```
 	 */
-	useHexagon(side: number, options?: GeometryFormatOptions): string {
+	hexagon(side: number, options?: GeometryFormatOptions): string {
 		return formatGeometry(6 * side, options);
 	}
 
@@ -332,10 +332,10 @@ export class GeometryPerimeterService {
 	 * ```ts
 	 * import { GeometryUtils } from "katanakit-js";
 	 *
-	 * GeometryUtils.perimeter.useTrapezoid(3, 5, 4, 4); // "16.00"
+	 * GeometryUtils.perimeter.trapezoid(3, 5, 4, 4); // "16.00"
 	 * ```
 	 */
-	useTrapezoid(
+	trapezoid(
 		side1: number,
 		side2: number,
 		side3: number,
@@ -357,10 +357,10 @@ export class GeometryPerimeterService {
 	 * ```ts
 	 * import { GeometryUtils } from "katanakit-js";
 	 *
-	 * GeometryUtils.perimeter.useEllipse(5, 3); // "25.53"
+	 * GeometryUtils.perimeter.ellipse(5, 3); // "25.53"
 	 * ```
 	 */
-	useEllipse(semiMajor: number, semiMinor: number, options?: GeometryFormatOptions): string {
+	ellipse(semiMajor: number, semiMinor: number, options?: GeometryFormatOptions): string {
 		const a = Math.abs(semiMajor);
 		const b = Math.abs(semiMinor);
 		const sum = a + b;
@@ -385,10 +385,10 @@ export class GeometryPerimeterService {
 	 * ```ts
 	 * import { GeometryUtils } from "katanakit-js";
 	 *
-	 * GeometryUtils.perimeter.useParallelogram(5, 3); // "16.00"
+	 * GeometryUtils.perimeter.parallelogram(5, 3); // "16.00"
 	 * ```
 	 */
-	useParallelogram(side1: number, side2: number, options?: GeometryFormatOptions): string {
+	parallelogram(side1: number, side2: number, options?: GeometryFormatOptions): string {
 		return formatGeometry(2 * (side1 + side2), options);
 	}
 }
@@ -427,11 +427,11 @@ export class GeometryVolumeService {
 	 * ```ts
 	 * import { GeometryUtils } from "katanakit-js";
 	 *
-	 * GeometryUtils.volume.useCube(3); // "27.00"
-	 * GeometryUtils.volume.useCube(3, { unit: "m³" }); // "27.00 m³"
+	 * GeometryUtils.volume.cube(3); // "27.00"
+	 * GeometryUtils.volume.cube(3, { unit: "m³" }); // "27.00 m³"
 	 * ```
 	 */
-	useCube(side: number, options?: GeometryFormatOptions): string {
+	cube(side: number, options?: GeometryFormatOptions): string {
 		return formatGeometry(side ** 3, options);
 	}
 
@@ -448,10 +448,10 @@ export class GeometryVolumeService {
 	 * ```ts
 	 * import { GeometryUtils } from "katanakit-js";
 	 *
-	 * GeometryUtils.volume.useBox(2, 3, 4); // "24.00"
+	 * GeometryUtils.volume.box(2, 3, 4); // "24.00"
 	 * ```
 	 */
-	useBox(length: number, width: number, height: number, options?: GeometryFormatOptions): string {
+	box(length: number, width: number, height: number, options?: GeometryFormatOptions): string {
 		return formatGeometry(length * width * height, options);
 	}
 
@@ -466,10 +466,10 @@ export class GeometryVolumeService {
 	 * ```ts
 	 * import { GeometryUtils } from "katanakit-js";
 	 *
-	 * GeometryUtils.volume.useSphere(3); // "113.10"
+	 * GeometryUtils.volume.sphere(3); // "113.10"
 	 * ```
 	 */
-	useSphere(radius: number, options?: GeometryFormatOptions): string {
+	sphere(radius: number, options?: GeometryFormatOptions): string {
 		return formatGeometry((4 / 3) * Math.PI * radius ** 3, options);
 	}
 
@@ -485,10 +485,10 @@ export class GeometryVolumeService {
 	 * ```ts
 	 * import { GeometryUtils } from "katanakit-js";
 	 *
-	 * GeometryUtils.volume.useCylinder(3, 5); // "141.37"
+	 * GeometryUtils.volume.cylinder(3, 5); // "141.37"
 	 * ```
 	 */
-	useCylinder(radius: number, height: number, options?: GeometryFormatOptions): string {
+	cylinder(radius: number, height: number, options?: GeometryFormatOptions): string {
 		return formatGeometry(Math.PI * radius ** 2 * height, options);
 	}
 
@@ -504,10 +504,10 @@ export class GeometryVolumeService {
 	 * ```ts
 	 * import { GeometryUtils } from "katanakit-js";
 	 *
-	 * GeometryUtils.volume.useCone(3, 5); // "47.12"
+	 * GeometryUtils.volume.cone(3, 5); // "47.12"
 	 * ```
 	 */
-	useCone(radius: number, height: number, options?: GeometryFormatOptions): string {
+	cone(radius: number, height: number, options?: GeometryFormatOptions): string {
 		return formatGeometry((1 / 3) * Math.PI * radius ** 2 * height, options);
 	}
 
@@ -523,10 +523,10 @@ export class GeometryVolumeService {
 	 * ```ts
 	 * import { GeometryUtils } from "katanakit-js";
 	 *
-	 * GeometryUtils.volume.usePyramid(12, 5); // "20.00"
+	 * GeometryUtils.volume.pyramid(12, 5); // "20.00"
 	 * ```
 	 */
-	usePyramid(baseArea: number, height: number, options?: GeometryFormatOptions): string {
+	pyramid(baseArea: number, height: number, options?: GeometryFormatOptions): string {
 		return formatGeometry((1 / 3) * baseArea * height, options);
 	}
 }
@@ -543,9 +543,9 @@ export class GeometryVolumeService {
  * ```ts
  * import { GeometryUtils } from "katanakit-js";
  *
- * GeometryUtils.area.useCircle(5);       // "78.54"
- * GeometryUtils.perimeter.useCircle(5);  // "31.42"
- * GeometryUtils.volume.useSphere(3);     // "113.10"
+ * GeometryUtils.area.circle(5);       // "78.54"
+ * GeometryUtils.perimeter.circle(5);  // "31.42"
+ * GeometryUtils.volume.sphere(3);     // "113.10"
  * ```
  */
 export const GeometryUtils = {

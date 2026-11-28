@@ -117,8 +117,8 @@ export type WpCapability = z.infer<typeof WpCapabilitySchema>;
  * A role declaration: the PHP-free replacement for `add_role()`.
  *
  * Holds both capability vocabularies — the toolkit's namespaced capabilities
- * (used by `useCan()` and the framework guards) and WordPress' own snake_case
- * names (declared for the site, verified with `useWpAuditRole`).
+ * (used by `onCan()` and the framework guards) and WordPress' own snake_case
+ * names (declared for the site, verified with `onWpAuditRole`).
  */
 export type WpRoleDefinition = z.infer<typeof WpRoleDefinitionSchema>;
 
@@ -153,7 +153,7 @@ export type WpQueryParams = z.infer<typeof WpQueryParamsSchema>;
  *
  * @example
  * ```ts
- * const post = await useWpGetPost(42, { _fields: "id,title,acf" });
+ * const post = await onWpGetPost(42, { _fields: "id,title,acf" });
  * if (post.ok && post.data.acf) {
  *   console.log(post.data.acf.hero_image);     // image field
  *   console.log(post.data.acf.subtitle);        // text field
@@ -171,7 +171,7 @@ export type WpAcfFields = z.infer<typeof WpAcfFieldsSchema>;
  *
  * @example
  * ```ts
- * const result = await useWpGetPosts({ _embed: "author,wp:featuredmedia" });
+ * const result = await onWpGetPosts({ _embed: "author,wp:featuredmedia" });
  * if (result.ok) {
  *   for (const post of result.data) {
  *     const author = post._embedded?.author?.[0]?.name;
@@ -190,75 +190,75 @@ export type WpBatchResult = z.infer<typeof WpBatchResultSchema>;
 
 /** Contract of the WordPress adapter facade. */
 export interface IWordPressService {
-	useWpGetPosts(options?: WpQueryParams): Promise<FetchResult<WpPost[]>>;
-	useWpGetPost(id: number, options?: WpQueryParams): Promise<FetchResult<WpPost>>;
-	useWpCreatePost(data: WpPostCreate): Promise<FetchResult<WpPost>>;
-	useWpUpdatePost(id: number, data: WpPostUpdate): Promise<FetchResult<WpPost>>;
-	useWpDeletePost(id: number, force?: boolean): Promise<FetchResult<WpPost>>;
-	useWpGetPages(options?: WpQueryParams): Promise<FetchResult<WpPage[]>>;
-	useWpGetPage(id: number, options?: WpQueryParams): Promise<FetchResult<WpPage>>;
-	useWpCreatePage(data: WpPageCreate): Promise<FetchResult<WpPage>>;
-	useWpUpdatePage(id: number, data: WpPageUpdate): Promise<FetchResult<WpPage>>;
-	useWpDeletePage(id: number, force?: boolean): Promise<FetchResult<WpPage>>;
-	useWpGetMedia(options?: WpQueryParams): Promise<FetchResult<WpMedia[]>>;
-	useWpGetMediaItem(id: number): Promise<FetchResult<WpMedia>>;
-	useWpUploadMedia(file: File | Blob | Buffer, meta?: WpMediaMeta): Promise<FetchResult<WpMedia>>;
-	useWpUpdateMedia(id: number, data: WpMediaUpdate): Promise<FetchResult<WpMedia>>;
-	useWpDeleteMedia(id: number, force?: boolean): Promise<FetchResult<WpMedia>>;
-	useWpGetCategories(options?: WpQueryParams): Promise<FetchResult<WpCategory[]>>;
-	useWpGetCategory(id: number): Promise<FetchResult<WpCategory>>;
-	useWpCreateCategory(data: WpCategoryCreate): Promise<FetchResult<WpCategory>>;
-	useWpUpdateCategory(id: number, data: WpCategoryUpdate): Promise<FetchResult<WpCategory>>;
-	useWpDeleteCategory(id: number, force?: boolean): Promise<FetchResult<WpCategory>>;
-	useWpGetTags(options?: WpQueryParams): Promise<FetchResult<WpTag[]>>;
-	useWpGetTag(id: number): Promise<FetchResult<WpTag>>;
-	useWpCreateTag(data: WpTagCreate): Promise<FetchResult<WpTag>>;
-	useWpUpdateTag(id: number, data: WpTagUpdate): Promise<FetchResult<WpTag>>;
-	useWpDeleteTag(id: number, force?: boolean): Promise<FetchResult<WpTag>>;
-	useWpGetComments(options?: WpQueryParams): Promise<FetchResult<WpComment[]>>;
-	useWpGetComment(id: number): Promise<FetchResult<WpComment>>;
-	useWpCreateComment(data: WpCommentCreate): Promise<FetchResult<WpComment>>;
-	useWpUpdateComment(id: number, data: WpCommentUpdate): Promise<FetchResult<WpComment>>;
-	useWpDeleteComment(id: number, force?: boolean): Promise<FetchResult<WpComment>>;
-	useWpGetUsers(options?: WpQueryParams): Promise<FetchResult<WpUser[]>>;
-	useWpGetUser(id: number): Promise<FetchResult<WpUser>>;
-	useWpGetCurrentUser(): Promise<FetchResult<WpUser>>;
-	useWpCreateUser(data: WpUserCreate): Promise<FetchResult<WpUser>>;
-	useWpUpdateUser(id: number, data: WpUserUpdate): Promise<FetchResult<WpUser>>;
-	useWpDeleteUser(id: number, reassign?: number): Promise<FetchResult<WpUser>>;
-	useWpDefineRoles(definitions: WpRoleDefinition[]): void;
-	useWpRegisterRole(definition: WpRoleDefinition): void;
-	useWpRoles(): WpRoleDefinition[];
-	useWpGetRole(slug: AccessRole): WpRoleDefinition | undefined;
-	useWpResetRoles(): void;
-	useWpSyncRoles(): void;
-	useWpAsSubject(user: WpUser): AccessSubject;
-	useWpAssignRole(userId: number, role: string): Promise<FetchResult<WpUser>>;
-	useWpUnassignRole(userId: number, role: string): Promise<FetchResult<WpUser>>;
-	useWpGetUsersByRole(role: string, options?: WpQueryParams): Promise<FetchResult<WpUser[]>>;
-	useWpAuditRole(slug: string, maxHolders?: number): Promise<FetchResult<WpRoleAudit>>;
-	useWpGetCustomPosts(postType: string, options?: WpQueryParams): Promise<FetchResult<unknown[]>>;
-	useWpGetCustomPost(
+	onWpGetPosts(options?: WpQueryParams): Promise<FetchResult<WpPost[]>>;
+	onWpGetPost(id: number, options?: WpQueryParams): Promise<FetchResult<WpPost>>;
+	onWpCreatePost(data: WpPostCreate): Promise<FetchResult<WpPost>>;
+	onWpUpdatePost(id: number, data: WpPostUpdate): Promise<FetchResult<WpPost>>;
+	onWpDeletePost(id: number, force?: boolean): Promise<FetchResult<WpPost>>;
+	onWpGetPages(options?: WpQueryParams): Promise<FetchResult<WpPage[]>>;
+	onWpGetPage(id: number, options?: WpQueryParams): Promise<FetchResult<WpPage>>;
+	onWpCreatePage(data: WpPageCreate): Promise<FetchResult<WpPage>>;
+	onWpUpdatePage(id: number, data: WpPageUpdate): Promise<FetchResult<WpPage>>;
+	onWpDeletePage(id: number, force?: boolean): Promise<FetchResult<WpPage>>;
+	onWpGetMedia(options?: WpQueryParams): Promise<FetchResult<WpMedia[]>>;
+	onWpGetMediaItem(id: number): Promise<FetchResult<WpMedia>>;
+	onWpUploadMedia(file: File | Blob | Buffer, meta?: WpMediaMeta): Promise<FetchResult<WpMedia>>;
+	onWpUpdateMedia(id: number, data: WpMediaUpdate): Promise<FetchResult<WpMedia>>;
+	onWpDeleteMedia(id: number, force?: boolean): Promise<FetchResult<WpMedia>>;
+	onWpGetCategories(options?: WpQueryParams): Promise<FetchResult<WpCategory[]>>;
+	onWpGetCategory(id: number): Promise<FetchResult<WpCategory>>;
+	onWpCreateCategory(data: WpCategoryCreate): Promise<FetchResult<WpCategory>>;
+	onWpUpdateCategory(id: number, data: WpCategoryUpdate): Promise<FetchResult<WpCategory>>;
+	onWpDeleteCategory(id: number, force?: boolean): Promise<FetchResult<WpCategory>>;
+	onWpGetTags(options?: WpQueryParams): Promise<FetchResult<WpTag[]>>;
+	onWpGetTag(id: number): Promise<FetchResult<WpTag>>;
+	onWpCreateTag(data: WpTagCreate): Promise<FetchResult<WpTag>>;
+	onWpUpdateTag(id: number, data: WpTagUpdate): Promise<FetchResult<WpTag>>;
+	onWpDeleteTag(id: number, force?: boolean): Promise<FetchResult<WpTag>>;
+	onWpGetComments(options?: WpQueryParams): Promise<FetchResult<WpComment[]>>;
+	onWpGetComment(id: number): Promise<FetchResult<WpComment>>;
+	onWpCreateComment(data: WpCommentCreate): Promise<FetchResult<WpComment>>;
+	onWpUpdateComment(id: number, data: WpCommentUpdate): Promise<FetchResult<WpComment>>;
+	onWpDeleteComment(id: number, force?: boolean): Promise<FetchResult<WpComment>>;
+	onWpGetUsers(options?: WpQueryParams): Promise<FetchResult<WpUser[]>>;
+	onWpGetUser(id: number): Promise<FetchResult<WpUser>>;
+	onWpGetCurrentUser(): Promise<FetchResult<WpUser>>;
+	onWpCreateUser(data: WpUserCreate): Promise<FetchResult<WpUser>>;
+	onWpUpdateUser(id: number, data: WpUserUpdate): Promise<FetchResult<WpUser>>;
+	onWpDeleteUser(id: number, reassign?: number): Promise<FetchResult<WpUser>>;
+	onWpDefineRoles(definitions: WpRoleDefinition[]): void;
+	onWpRegisterRole(definition: WpRoleDefinition): void;
+	onWpRoles(): WpRoleDefinition[];
+	onWpGetRole(slug: AccessRole): WpRoleDefinition | undefined;
+	onWpResetRoles(): void;
+	onWpSyncRoles(): void;
+	onWpAsSubject(user: WpUser): AccessSubject;
+	onWpAssignRole(userId: number, role: string): Promise<FetchResult<WpUser>>;
+	onWpUnassignRole(userId: number, role: string): Promise<FetchResult<WpUser>>;
+	onWpGetUsersByRole(role: string, options?: WpQueryParams): Promise<FetchResult<WpUser[]>>;
+	onWpAuditRole(slug: string, maxHolders?: number): Promise<FetchResult<WpRoleAudit>>;
+	onWpGetCustomPosts(postType: string, options?: WpQueryParams): Promise<FetchResult<unknown[]>>;
+	onWpGetCustomPost(
 		postType: string,
 		id: number,
 		options?: WpQueryParams,
 	): Promise<FetchResult<unknown>>;
-	useWpCreateCustomPost(
+	onWpCreateCustomPost(
 		postType: string,
 		data: Record<string, unknown>,
 	): Promise<FetchResult<unknown>>;
-	useWpUpdateCustomPost(
+	onWpUpdateCustomPost(
 		postType: string,
 		id: number,
 		data: Record<string, unknown>,
 	): Promise<FetchResult<unknown>>;
-	useWpDeleteCustomPost(
+	onWpDeleteCustomPost(
 		postType: string,
 		id: number,
 		force?: boolean,
 	): Promise<FetchResult<unknown>>;
-	useWpBatch(operations: WpBatchOperation[]): Promise<FetchResult<WpBatchResult>>;
-	useWpListAllPosts(options?: WpQueryParams): Promise<FetchResult<WpPost[]>>;
-	useWpSearchAllPosts(query: string, options?: WpQueryParams): Promise<FetchResult<WpPost[]>>;
-	useWpFindPostBySlug(slug: string): Promise<FetchResult<WpPost | null>>;
+	onWpBatch(operations: WpBatchOperation[]): Promise<FetchResult<WpBatchResult>>;
+	onWpListAllPosts(options?: WpQueryParams): Promise<FetchResult<WpPost[]>>;
+	onWpSearchAllPosts(query: string, options?: WpQueryParams): Promise<FetchResult<WpPost[]>>;
+	onWpFindPostBySlug(slug: string): Promise<FetchResult<WpPost | null>>;
 }

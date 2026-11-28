@@ -1,4 +1,4 @@
-import { useCan } from "@/core/services/access.service.js";
+import { onCan } from "@/core/services/access.service.js";
 import type { AccessCapability, AccessSubject } from "@/types/index.js";
 
 /**
@@ -50,12 +50,12 @@ export interface AstroGuardOptions {
  * ```ts
  * // src/middleware.ts
  * import { defineMiddleware } from "astro:middleware";
- * import { useRequireCapability } from "katanakit-js/adapters/astro";
- * import { useWpAsSubject } from "katanakit-js/adapters/wordpress";
+ * import { onRequireCapability } from "katanakit-js/adapters/astro";
+ * import { onWpAsSubject } from "katanakit-js/adapters/wordpress";
  *
- * const guard = useRequireCapability(
+ * const guard = onRequireCapability(
  *   "orders:read:any",
- *   (context) => useWpAsSubject(context.locals.user as never) ?? null,
+ *   (context) => onWpAsSubject(context.locals.user as never) ?? null,
  *   { redirectTo: "/login", forbiddenTo: "/403" },
  * );
  *
@@ -64,7 +64,7 @@ export interface AstroGuardOptions {
  * );
  * ```
  */
-export function useRequireCapability(
+export function onRequireCapability(
 	capability: AccessCapability,
 	resolveSubject: (context: AstroContextLike) => AccessSubject | null,
 	options: AstroGuardOptions = {},
@@ -80,7 +80,7 @@ export function useRequireCapability(
 
 		let allowed: boolean;
 		try {
-			allowed = useCan(subject, capability);
+			allowed = onCan(subject, capability);
 		} catch {
 			// Malformed subject or unknown role: fail closed at the HTTP boundary.
 			allowed = false;

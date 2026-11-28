@@ -8,9 +8,9 @@ export const YoutubeApiConfigSchema = z.object({
 	channelId: z.string(),
 });
 
-/** Params for `useGetChannelVideos`. */
+/** Params for `onGetChannelVideos`. */
 export const YoutubeListParamsSchema = z.object({
-	/** Channel id (defaults to the one from `useInitYoutube`). */
+	/** Channel id (defaults to the one from `onInitYoutube`). */
 	channelId: z.string().min(1).optional(),
 	/** Skip the channels lookup when the uploads playlist id is known. */
 	playlistId: z.string().min(1).optional(),

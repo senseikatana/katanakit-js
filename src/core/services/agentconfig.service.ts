@@ -8,8 +8,8 @@ import type {
 	SafeResult,
 } from "@/types/index.js";
 
-import { useMaskSecret, useProviderEnvName } from "./keyvault.service.js";
-import { useOpenCodeServersObject } from "./mcp.service.js";
+import { onMaskSecret, onProviderEnvName } from "./keyvault.service.js";
+import { onOpenCodeServersObject } from "./mcp.service.js";
 
 /**
  * The agent registry: every coding tool whose configuration this kit can
@@ -64,9 +64,9 @@ interface ResolvedAgentInput {
  *
  * @example
  * ```ts
- * import { useEmitAgentConfig } from "katanakit-js";
+ * import { emitAgentConfig } from "katanakit-js";
  *
- * const result = useEmitAgentConfig("opencode", {
+ * const result = emitAgentConfig("opencode", {
  *   provider: "openai",
  *   secret: "sk-…",
  *   mcpServers: [],
@@ -93,7 +93,7 @@ export class AgentConfigService {
 	 *
 	 * @returns The agent registry.
 	 */
-	useAgentDefinitions(): AgentDefinition[] {
+	agentDefinitions(): AgentDefinition[] {
 		return [...AGENT_DEFINITIONS];
 	}
 
@@ -103,7 +103,7 @@ export class AgentConfigService {
 	 * @param agentId - The agent id, e.g. `opencode`.
 	 * @returns The definition, or `undefined`.
 	 */
-	useFindAgent(agentId: string): AgentDefinition | undefined {
+	findAgent(agentId: string): AgentDefinition | undefined {
 		return AGENT_DEFINITIONS.find((agent) => agent.id === agentId);
 	}
 
@@ -115,10 +115,10 @@ export class AgentConfigService {
 	 * @param input - Provider, secret, optional env var name, base URL and MCP servers.
 	 * @returns `{ data, error, ok }` — `error.status = 404` for unknown agents.
 	 */
-	useEmitAgentConfig(agentId: string, input: AgentConfigInput): SafeResult<AgentConfigOutput> {
-		const agent = this.useFindAgent(agentId);
+	emitAgentConfig(agentId: string, input: AgentConfigInput): SafeResult<AgentConfigOutput> {
+		const agent = this.findAgent(agentId);
 		if (!agent) {
-			const known = this.useAgentDefinitions()
+			const known = this.agentDefinitions()
 				.map((entry) => entry.id)
 				.join(", ");
 			return {
@@ -144,7 +144,7 @@ export class AgentConfigService {
 		const resolved: ResolvedAgentInput = {
 			provider: input.provider,
 			secret: input.secret,
-			apiKeyEnv: input.apiKeyEnv?.trim() || useProviderEnvName(input.provider),
+			apiKeyEnv: input.apiKeyEnv?.trim() || onProviderEnvName(input.provider),
 			baseUrl: input.baseUrl?.trim() || undefined,
 			mcpServers: input.mcpServers ?? [],
 			reveal: input.reveal ?? false,
@@ -152,9 +152,9 @@ export class AgentConfigService {
 
 		switch (agent.id) {
 			case "opencode":
-				return this.useEmitOpenCode(agent, resolved);
+				return this.emitOpenCode(agent, resolved);
 			case "claude-code":
-				return this.useEmitClaudeCode(agent, resolved);
+				return this.emitClaudeCode(agent, resolved);
 			default:
 				return {
 					data: null,
@@ -172,11 +172,11 @@ export class AgentConfigService {
 	 * substitution, so the generated file never contains a secret — the vault
 	 * (or the user's environment) does. MCP servers land under `mcp.servers`.
 	 */
-	private useEmitOpenCode(
+	private emitOpenCode(
 		agent: AgentDefinition,
 		input: ResolvedAgentInput,
 	): SafeResult<AgentConfigOutput> {
-		const servers = useOpenCodeServersObject(input.mcpServers);
+		const servers = onOpenCodeServersObject(input.mcpServers);
 		if (!servers.ok) return { data: null, error: servers.error, ok: false };
 
 		const config: Record<string, unknown> = {
@@ -195,9 +195,9 @@ export class AgentConfigService {
 			{ path: "opencode.jsonc", content: `${JSON.stringify(config, null, 2)}\n` },
 		];
 		const manual: AgentConfigManualEntry[] = [
-			{ label: `export ${input.apiKeyEnv}`, value: this.useDisplayValue(input) },
+			{ label: `export ${input.apiKeyEnv}`, value: this.displayValue(input) },
 		];
-		const notes = this.useBaseNotes(input);
+		const notes = this.baseNotes(input);
 		notes.push(
 			"The generated file references the key via {env:NAME}; export it in your shell or pass it through your secret store.",
 		);
@@ -221,11 +221,11 @@ export class AgentConfigService {
 	 * so this file does contain the key when written for real. The preview is
 	 * masked and the notes say so out loud.
 	 */
-	private useEmitClaudeCode(
+	private emitClaudeCode(
 		agent: AgentDefinition,
 		input: ResolvedAgentInput,
 	): SafeResult<AgentConfigOutput> {
-		const env: Record<string, string> = { [input.apiKeyEnv]: this.useDisplayValue(input) };
+		const env: Record<string, string> = { [input.apiKeyEnv]: this.displayValue(input) };
 		if (input.baseUrl) env.ANTHROPIC_BASE_URL = input.baseUrl;
 
 		const config = {
@@ -236,9 +236,9 @@ export class AgentConfigService {
 			{ path: "~/.claude/settings.json", content: `${JSON.stringify(config, null, 2)}\n` },
 		];
 		const manual: AgentConfigManualEntry[] = [
-			{ label: `export ${input.apiKeyEnv}`, value: this.useDisplayValue(input) },
+			{ label: `export ${input.apiKeyEnv}`, value: this.displayValue(input) },
 		];
-		const notes = this.useBaseNotes(input);
+		const notes = this.baseNotes(input);
 		notes.push(
 			"Claude Code copies env values into the session as written — no {env:NAME} substitution here.",
 		);
@@ -257,12 +257,12 @@ export class AgentConfigService {
 	}
 
 	/** The value to print for a secret: real only when the caller asked to reveal. */
-	private useDisplayValue(input: ResolvedAgentInput): string {
-		return input.reveal ? input.secret : useMaskSecret(input.secret);
+	private displayValue(input: ResolvedAgentInput): string {
+		return input.reveal ? input.secret : onMaskSecret(input.secret);
 	}
 
 	/** Notes shared by every emitter. */
-	private useBaseNotes(input: ResolvedAgentInput): string[] {
+	private baseNotes(input: ResolvedAgentInput): string[] {
 		const notes = [
 			"Provider credentials are stored encrypted in the KatanaKit key vault — config files only ever receive what the tool needs.",
 		];
@@ -275,20 +275,17 @@ export class AgentConfigService {
 	}
 }
 
-/** Lists the supported agents. See {@link AgentConfigService.useAgentDefinitions}. */
-export function useAgentDefinitions(): AgentDefinition[] {
-	return AgentConfigService.getInstance().useAgentDefinitions();
+export function onAgentDefinitions(): AgentDefinition[] {
+	return AgentConfigService.getInstance().agentDefinitions();
 }
 
-/** Finds an agent definition by id. See {@link AgentConfigService.useFindAgent}. */
-export function useFindAgent(agentId: string): AgentDefinition | undefined {
-	return AgentConfigService.getInstance().useFindAgent(agentId);
+export function onFindAgent(agentId: string): AgentDefinition | undefined {
+	return AgentConfigService.getInstance().findAgent(agentId);
 }
 
-/** Emits agent configuration. See {@link AgentConfigService.useEmitAgentConfig}. */
-export function useEmitAgentConfig(
+export function onEmitAgentConfig(
 	agentId: string,
 	input: AgentConfigInput,
 ): SafeResult<AgentConfigOutput> {
-	return AgentConfigService.getInstance().useEmitAgentConfig(agentId, input);
+	return AgentConfigService.getInstance().emitAgentConfig(agentId, input);
 }

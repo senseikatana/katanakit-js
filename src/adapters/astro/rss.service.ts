@@ -111,7 +111,7 @@ ${itemsXml}
  *
  * @example
  * ```ts
- * const result = useAstroGenerateRss({
+ * const result = onAstroGenerateRss({
  *   title: "My Blog",
  *   description: "Posts about TypeScript",
  *   site: "https://example.com",
@@ -120,7 +120,7 @@ ${itemsXml}
  * if (result.ok) console.log(result.data); // XML string
  * ```
  */
-export const useAstroGenerateRss = (config: RssConfig): RssResult => {
+export const onAstroGenerateRss = (config: RssConfig): RssResult => {
 	try {
 		if (!config.title || !config.site) {
 			return {
@@ -152,11 +152,11 @@ export const useAstroGenerateRss = (config: RssConfig): RssResult => {
  *
  * @example
  * ```ts
- * const tag = useAstroRssLinkTag({ title: "My Blog" });
+ * const tag = onAstroRssLinkTag({ title: "My Blog" });
  * // <link rel="alternate" type="application/rss+xml" title="My Blog" href="/rss.xml" />
  * ```
  */
-export const useAstroRssLinkTag = (config: Pick<RssConfig, "title" | "xmlPath">): string => {
+export const onAstroRssLinkTag = (config: Pick<RssConfig, "title" | "xmlPath">): string => {
 	const xmlPath = config.xmlPath ?? "/rss.xml";
 	return `<link rel="alternate" type="application/rss+xml" title="${escapeXml(config.title)}" href="${escapeXml(xmlPath)}" />`;
 };
@@ -170,10 +170,10 @@ export const useAstroRssLinkTag = (config: Pick<RssConfig, "title" | "xmlPath">)
  * @example
  * ```ts
  * // src/pages/rss.xml.ts
- * import { useAstroCreateRssEndpoint } from "katanakit-js/adapters/astro";
+ * import { onAstroCreateRssEndpoint } from "katanakit-js/adapters/astro";
  * import { getCollection } from "astro:content";
  *
- * export const GET = useAstroCreateRssEndpoint({
+ * export const GET = onAstroCreateRssEndpoint({
  *   title: "My Blog",
  *   description: "Posts about TypeScript",
  *   site: "https://example.com",
@@ -188,7 +188,7 @@ export const useAstroRssLinkTag = (config: Pick<RssConfig, "title" | "xmlPath">)
  * });
  * ```
  */
-export const useAstroCreateRssEndpoint = (
+export const onAstroCreateRssEndpoint = (
 	config: Omit<RssConfig, "items"> & {
 		items: RssItem[] | (() => RssItem[] | Promise<RssItem[]>);
 	},
@@ -205,7 +205,7 @@ export const useAstroCreateRssEndpoint = (
 				});
 			}
 
-			const result = useAstroGenerateRss({ ...config, site, items: resolvedItems });
+			const result = onAstroGenerateRss({ ...config, site, items: resolvedItems });
 
 			if (!result.ok) {
 				return new Response(JSON.stringify({ error: result.error.message }), {
@@ -243,11 +243,11 @@ export const useAstroCreateRssEndpoint = (
  * @example
  * ```ts
  * // src/pages/rss.xml.ts
- * import { useAstroCreateRssEndpointFromConfig } from "katanakit-js/adapters/astro";
+ * import { onAstroCreateRssEndpointFromConfig } from "katanakit-js/adapters/astro";
  * import { siteConfig } from "@/config/site.config";
  * import { getCollection } from "astro:content";
  *
- * export const GET = useAstroCreateRssEndpointFromConfig(siteConfig, async () => {
+ * export const GET = onAstroCreateRssEndpointFromConfig(siteConfig, async () => {
  *   const posts = await getCollection("blog");
  *   return posts.map(post => ({
  *     title: post.data.title,
@@ -257,11 +257,11 @@ export const useAstroCreateRssEndpoint = (
  * });
  * ```
  */
-export const useAstroCreateRssEndpointFromConfig = (
+export const onAstroCreateRssEndpointFromConfig = (
 	siteConfig: SiteConfig,
 	items: RssItem[] | (() => RssItem[] | Promise<RssItem[]>),
 ): ((context: { site?: URL | string }) => Promise<Response>) => {
-	return useAstroCreateRssEndpoint({
+	return onAstroCreateRssEndpoint({
 		title: siteConfig.rss.title ?? siteConfig.title,
 		description: siteConfig.rss.description ?? siteConfig.description,
 		site: siteConfig.site,

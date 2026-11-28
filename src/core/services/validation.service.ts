@@ -13,9 +13,7 @@ import type { FetchResult } from "@/types/index.js";
 export class ValidationService {
 	private static instance: ValidationService;
 
-	/**
-	 * Constructor privado - enforce singleton.
-	 */
+	// Constructor privado - enforce singleton.
 	private constructor() {}
 
 	/**
@@ -26,7 +24,7 @@ export class ValidationService {
 	 * @example
 	 * ```ts
 	 * const validator = ValidationService.getInstance();
-	 * validator.useValidate(SmartVideoOptionsSchema, raw);
+	 * validator.validate(SmartVideoOptionsSchema, raw);
 	 * ```
 	 */
 	static getInstance(): ValidationService {
@@ -50,11 +48,11 @@ export class ValidationService {
 	 * ```ts
 	 * import { SmartVideoOptionsSchema } from "katanakit-js/schemas";
 	 *
-	 * const result = useValidate(SmartVideoOptionsSchema, JSON.parse(raw));
-	 * if (result.ok) useBuildVideoEmbed(result.data);
+	 * const result = onValidate(SmartVideoOptionsSchema, JSON.parse(raw));
+	 * if (result.ok) onBuildVideoEmbed(result.data);
 	 * ```
 	 */
-	useValidate<T>(schema: z.ZodType<T>, data: unknown): FetchResult<T> {
+	validate<T>(schema: z.ZodType<T>, data: unknown): FetchResult<T> {
 		const parsed = schema.safeParse(data);
 		if (parsed.success) {
 			return { data: parsed.data, error: null, url: "", status: 200, ok: true };
@@ -91,10 +89,10 @@ export class ValidationService {
  * ```ts
  * import { SmartVideoOptionsSchema } from "katanakit-js/schemas";
  *
- * const result = useValidate(SmartVideoOptionsSchema, JSON.parse(raw));
- * if (result.ok) useBuildVideoEmbed(result.data);
+ * const result = onValidate(SmartVideoOptionsSchema, JSON.parse(raw));
+ * if (result.ok) onBuildVideoEmbed(result.data);
  * ```
  */
-export function useValidate<T>(schema: z.ZodType<T>, data: unknown): FetchResult<T> {
-	return ValidationService.getInstance().useValidate(schema, data);
+export function onValidate<T>(schema: z.ZodType<T>, data: unknown): FetchResult<T> {
+	return ValidationService.getInstance().validate(schema, data);
 }

@@ -1,6 +1,6 @@
 import type { AiMessage, AiRole, ConversationStore } from "@/types/index.js";
 
-import { usePrismaClient } from "./use-prisma.js";
+import { onPrismaClient } from "./use-prisma.js";
 
 /**
  * Prisma-backed conversation store for the assistant.
@@ -11,22 +11,22 @@ import { usePrismaClient } from "./use-prisma.js";
  * The client is resolved lazily on first use so that importing
  * `katanakit-js/prisma` never throws when `DATABASE_URL` is absent.
  */
-export function useCreatePrismaStore(): ConversationStore {
-	let client: ReturnType<typeof usePrismaClient> | null = null;
+export function onCreatePrismaStore(): ConversationStore {
+	let client: ReturnType<typeof onPrismaClient> | null = null;
 
-	const getDb = (): ReturnType<typeof usePrismaClient> => (client ??= usePrismaClient());
+	const getDb = (): ReturnType<typeof onPrismaClient> => (client ??= onPrismaClient());
 
-	const useCreate = async (channel?: string): Promise<string> => {
+	const onCreate = async (channel?: string): Promise<string> => {
 		const row = await getDb().orm.public.Conversation.create(channel ? { channel } : {});
 		return row.id;
 	};
 
-	const useExists = async (sessionId: string): Promise<boolean> => {
+	const onExists = async (sessionId: string): Promise<boolean> => {
 		const row = await getDb().orm.public.Conversation.where({ id: sessionId }).first();
 		return row !== null;
 	};
 
-	const useAppend = async (sessionId: string, message: AiMessage): Promise<void> => {
+	const onAppend = async (sessionId: string, message: AiMessage): Promise<void> => {
 		await getDb().orm.public.Message.create({
 			conversationId: sessionId,
 			role: message.role,
@@ -34,7 +34,7 @@ export function useCreatePrismaStore(): ConversationStore {
 		});
 	};
 
-	const useGetHistory = async (sessionId: string): Promise<AiMessage[]> => {
+	const onGetHistory = async (sessionId: string): Promise<AiMessage[]> => {
 		const rows = await getDb()
 			.orm.public.Message.where({ conversationId: sessionId })
 			.orderBy((m) => m.createdAt.asc())
@@ -46,12 +46,18 @@ export function useCreatePrismaStore(): ConversationStore {
 		}));
 	};
 
-	const useReset = async (sessionId: string): Promise<void> => {
+	const onReset = async (sessionId: string): Promise<void> => {
 		await getDb().orm.public.Conversation.where({ id: sessionId }).delete();
 	};
 
-	return { useCreate, useExists, useAppend, useGetHistory, useReset };
+	return {
+		create: onCreate,
+		exists: onExists,
+		append: onAppend,
+		getHistory: onGetHistory,
+		reset: onReset,
+	};
 }
 
 /** Shared default store backed by the Prisma client. */
-export const PrismaConversationStore: ConversationStore = useCreatePrismaStore();
+export const PrismaConversationStore: ConversationStore = onCreatePrismaStore();

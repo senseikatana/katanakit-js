@@ -25,11 +25,11 @@ export type ApisConfig = Record<string, ApiEntry>;
 /**
  * Options passed when executing a fetch request.
  *
- * URL building lives **at the top level** — the same shape as `useGet`,
- * `useRequest` and Nuxt's `useFetch` — so nothing has to be nested:
+ * URL building lives **at the top level** — the same shape as `onGet`,
+ * `onRequest` and Nuxt's `onFetch` — so nothing has to be nested:
  *
  * ```ts
- * useFetch("api", "byId", { method: "GET", params: { id: 25 }, query: { limit: 2 } });
+ * onFetch("api", "byId", { method: "GET", params: { id: 25 }, query: { limit: 2 } });
  * ```
  *
  * @typeParam T - The type {@link FetchOptions.transform} resolves to. Defaults
@@ -60,10 +60,7 @@ export type ApiError = z.infer<typeof ApiErrorSchema>;
 export type SafeResult<T, E = ApiError> =
 	{ data: T; error: null; ok: true } | { data: null; error: E; ok: false };
 
-/**
- * Safe result, discriminated union (Astro Actions style) without throwing.
- * The `ok` flag narrows the union between the success and error branches.
- */
+/** Safe result, discriminated union (Astro Actions style) without throwing. The `ok` flag narrows the union between the success and error branches. */
 export type FetchResult<T = unknown> =
 	| {
 			data: T;
@@ -91,49 +88,49 @@ export type RequestInterceptor = (request: FetchRequest) => void | Promise<void>
 
 /** Contract of the fetch facade. */
 export interface IFetchApiManager {
-	useGetApis(): ApisConfig;
-	useGetApisConfig(): ApisConfig;
-	useBuildUrl(apiName: string, endpointName: string, options?: UrlOptions): string;
-	useAddRequestInterceptor(interceptor: RequestInterceptor): () => void;
-	useFetch<T = unknown>(
+	onGetApis(): ApisConfig;
+	onGetApisConfig(): ApisConfig;
+	onBuildUrl(apiName: string, endpointName: string, options?: UrlOptions): string;
+	onAddRequestInterceptor(interceptor: RequestInterceptor): () => void;
+	onFetch<T = unknown>(
 		apiName: string,
 		endpointName: string,
 		options?: FetchOptions<T>,
 	): Promise<FetchResult<T>>;
-	useFetchApi<T = unknown>(
+	onFetchApi<T = unknown>(
 		apiName: string,
 		endpointName: string,
 		options?: FetchOptions<T>,
 	): Promise<FetchResult<T>>;
-	useGet<T = unknown>(
+	onGet<T = unknown>(
 		apiName: string,
 		endpointName: string,
 		urlOptions?: UrlOptions,
 	): Promise<FetchResult<T>>;
-	useGetApi<T = unknown>(
+	onGetApi<T = unknown>(
 		apiName: string,
 		endpointName: string,
 		urlOptions?: UrlOptions,
 	): Promise<FetchResult<T>>;
-	usePost<T = unknown>(
-		apiName: string,
-		endpointName: string,
-		body?: unknown,
-		urlOptions?: UrlOptions,
-	): Promise<FetchResult<T>>;
-	usePut<T = unknown>(
+	onPost<T = unknown>(
 		apiName: string,
 		endpointName: string,
 		body?: unknown,
 		urlOptions?: UrlOptions,
 	): Promise<FetchResult<T>>;
-	usePatch<T = unknown>(
+	onPut<T = unknown>(
 		apiName: string,
 		endpointName: string,
 		body?: unknown,
 		urlOptions?: UrlOptions,
 	): Promise<FetchResult<T>>;
-	useDelete<T = unknown>(
+	onPatch<T = unknown>(
+		apiName: string,
+		endpointName: string,
+		body?: unknown,
+		urlOptions?: UrlOptions,
+	): Promise<FetchResult<T>>;
+	onDelete<T = unknown>(
 		apiName: string,
 		endpointName: string,
 		urlOptions?: UrlOptions,

@@ -32,23 +32,23 @@ export type DateFormatOptions = AppDateFormatOptions;
 /**
  * Contract of the dates facade.
  *
- * `useDateBetween`, `useDateAdd`, `useDateSubtract` and `useDateOrder` are the
- * arithmetic primitives; `useDurationBetween` is the structured breakdown.
+ * `onDateBetween`, `onDateAdd`, `onDateSubtract` and `onDateOrder` are the
+ * arithmetic primitives; `onDurationBetween` is the structured breakdown.
  */
 export interface DatesServiceTypes {
-	useDateBetween(start: TemporalInput, end: TemporalInput, unit?: DateUnit): number;
-	useDurationBetween(start: TemporalInput, end: TemporalInput): Temporal.Duration;
-	useDateAdd(date: TemporalInput, amount: number, unit: DateUnit): string;
-	useDateSubtract(date: TemporalInput, amount: number, unit: DateUnit): string;
-	useDateOrder(date1: TemporalInput, date2: TemporalInput): DateOrder;
-	useFormat(dateInput: TemporalInput, locale?: Locale, options?: Intl.DateTimeFormatOptions): string;
-	useNow(): string;
-	useNowDateTime(): string;
-	useAddDays(date: string | Temporal.PlainDate, days: number): string;
-	useSubtractDays(date: string | Temporal.PlainDate, days: number): string;
-	useIsEqual(date1: string | Temporal.PlainDate, date2: string | Temporal.PlainDate): boolean;
-	useIsBefore(date1: string | Temporal.PlainDate, date2: string | Temporal.PlainDate): boolean;
-	useIsAfter(date1: string | Temporal.PlainDate, date2: string | Temporal.PlainDate): boolean;
-	useFirstDayOfMonth(date?: string | Temporal.PlainDate): string;
-	useLastDayOfMonth(date?: string | Temporal.PlainDate): string;
+	onDateBetween(start: TemporalInput, end: TemporalInput, unit?: DateUnit): number;
+	onDurationBetween(start: TemporalInput, end: TemporalInput): Temporal.Duration;
+	onDateAdd(date: TemporalInput, amount: number, unit: DateUnit): string;
+	onDateSubtract(date: TemporalInput, amount: number, unit: DateUnit): string;
+	onDateOrder(date1: TemporalInput, date2: TemporalInput): DateOrder;
+	onFormat(dateInput: TemporalInput, locale?: Locale, options?: Intl.DateTimeFormatOptions): string;
+	onNow(): string;
+	onNowDateTime(): string;
+	onAddDays(date: string | Temporal.PlainDate, days: number): string;
+	onSubtractDays(date: string | Temporal.PlainDate, days: number): string;
+	onIsEqual(date1: string | Temporal.PlainDate, date2: string | Temporal.PlainDate): boolean;
+	onIsBefore(date1: string | Temporal.PlainDate, date2: string | Temporal.PlainDate): boolean;
+	onIsAfter(date1: string | Temporal.PlainDate, date2: string | Temporal.PlainDate): boolean;
+	onFirstDayOfMonth(date?: string | Temporal.PlainDate): string;
+	onLastDayOfMonth(date?: string | Temporal.PlainDate): string;
 }

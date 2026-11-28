@@ -1,11 +1,8 @@
 import { useEffect, useRef } from "react";
 
-/** Options for {@link useWatch}. */
-export interface UseWatchOptions {
-	/**
-	 * Compare values deeply (via JSON serialization) instead of by reference.
-	 * Defaults to `true`, matching the Vue adapter.
-	 */
+/** Options for {@link onWatch}. */
+export interface OnWatchOptions {
+	/** Compare values deeply (via JSON serialization) instead of by reference. Defaults to `true`, matching the Vue adapter. */
 	deep?: boolean;
 }
 
@@ -25,21 +22,21 @@ export interface UseWatchOptions {
  * @example
  * ```tsx
  * import { useState } from "react";
- * import { useWatch } from "katanakit-js/adapters/react";
+ * import { onWatch } from "katanakit-js/adapters/react";
  *
  * function Form() {
  *   const [product, setProduct] = useState({ name: "", price: 0 });
- *   useWatch(() => product, (next, prev) => {
+ *   onWatch(() => product, (next, prev) => {
  *     console.log("changed:", next, prev);
  *   });
  *   // ...
  * }
  * ```
  */
-export function useWatch<T>(
+export function onWatch<T>(
 	source: () => T,
 	callback: (value: T, previous: T | undefined) => void,
-	options: UseWatchOptions = {},
+	options: OnWatchOptions = {},
 ): void {
 	const { deep = true } = options;
 	const previous = useRef<T | undefined>(undefined);

@@ -37,11 +37,11 @@ function isWorkerSupported(): boolean {
  *
  * @example
  * ```ts
- * const doubled = await useRun((n: number) => n * 2, 21);
+ * const doubled = await onRun((n: number) => n * 2, 21);
  * console.log(doubled); // 42
  * ```
  */
-export async function useRun<TInput, TOutput>(
+export async function onRun<TInput, TOutput>(
 	workerFunc: WorkerFunc<TInput, TOutput>,
 	data: TInput,
 ): Promise<TOutput> {
@@ -115,12 +115,12 @@ export async function useRun<TInput, TOutput>(
  *
  * @example
  * ```ts
- * useCreatePool("heavy", (n: number) => n ** 2);
- * const result = await useRunPool("heavy", 9); // 81
- * useTerminate("heavy");
+ * onCreatePool("heavy", (n: number) => n ** 2);
+ * const result = await onRunPool("heavy", 9); // 81
+ * onTerminate("heavy");
  * ```
  */
-export function useCreatePool<TInput, TOutput>(
+export function onCreatePool<TInput, TOutput>(
 	key: string,
 	workerFunc: WorkerFunc<TInput, TOutput>,
 ): void {
@@ -135,7 +135,7 @@ export function useCreatePool<TInput, TOutput>(
 	}
 
 	if (pools.has(key)) {
-		useTerminate(key);
+		onTerminate(key);
 	}
 
 	const funcString = workerFunc.toString();
@@ -171,18 +171,18 @@ export function useCreatePool<TInput, TOutput>(
  *
  * @typeParam TInput - Input data type.
  * @typeParam TOutput - Output data type.
- * @param key - The pool key created via {@link useCreatePool}.
+ * @param key - The pool key created via {@link onCreatePool}.
  * @param data - The input data to pass to the pool's function.
  * @returns A Promise resolving to the function's output.
  * @throws {Error} If the pool does not exist.
  *
  * @example
  * ```ts
- * useCreatePool("math", (n: number) => n * 10);
- * const result = await useRunPool("math", 5); // 50
+ * onCreatePool("math", (n: number) => n * 10);
+ * const result = await onRunPool("math", 5); // 50
  * ```
  */
-export function useRunPool<TInput, TOutput>(key: string, data: TInput): Promise<TOutput> {
+export function onRunPool<TInput, TOutput>(key: string, data: TInput): Promise<TOutput> {
 	const entry = pools.get(key) as WorkerPoolEntry<TInput, TOutput> | undefined;
 
 	if (!entry) {
@@ -235,10 +235,10 @@ export function useRunPool<TInput, TOutput>(key: string, data: TInput): Promise<
  *
  * @example
  * ```ts
- * useTerminate("heavy");
+ * onTerminate("heavy");
  * ```
  */
-export function useTerminate(key: string): void {
+export function onTerminate(key: string): void {
 	const entry = pools.get(key);
 	if (!entry) return;
 
@@ -262,12 +262,12 @@ export function useTerminate(key: string): void {
  *
  * @example
  * ```ts
- * useTerminateAll();
+ * onTerminateAll();
  * ```
  */
-export function useTerminateAll(): void {
+export function onTerminateAll(): void {
 	for (const key of pools.keys()) {
-		useTerminate(key);
+		onTerminate(key);
 	}
 }
 
@@ -277,7 +277,7 @@ export function useTerminateAll(): void {
  * @param key - The pool key to check.
  * @returns `true` if the pool is registered.
  */
-export function useHasWorker(key: string): boolean {
+export function onHasWorker(key: string): boolean {
 	return pools.has(key);
 }
 
@@ -286,6 +286,6 @@ export function useHasWorker(key: string): boolean {
  *
  * @returns An array of pool key strings.
  */
-export function useWorkerKeys(): string[] {
+export function onWorkerKeys(): string[] {
 	return Array.from(pools.keys());
 }

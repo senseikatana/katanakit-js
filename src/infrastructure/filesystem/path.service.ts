@@ -17,19 +17,19 @@ type UrlModule = typeof import("node:url");
  *
  * @example
  * ```ts
- * import { useIsNode } from "katanakit-js";
+ * import { onIsNode } from "katanakit-js";
  *
- * if (useIsNode()) {
+ * if (onIsNode()) {
  *   // safe to use node:fs / node:path
  * }
  * ```
  */
-export const useIsNode = (): boolean =>
+export const onIsNode = (): boolean =>
 	typeof process !== "undefined" && typeof process.versions?.node === "string";
 
 /** Throws when a path helper is called outside a Node-compatible runtime. */
 function assertNodeRuntime(): void {
-	if (!useIsNode()) {
+	if (!onIsNode()) {
 		throw new Error(
 			"[Filesystem] A Node.js-compatible runtime is required to use filesystem helpers.",
 		);
@@ -54,13 +54,13 @@ async function loadModules(): Promise<{ path: PathModule; url: UrlModule }> {
  *
  * @example
  * ```ts
- * import { useGetDirname } from "katanakit-js";
+ * import { onGetDirname } from "katanakit-js";
  *
- * const dir = await useGetDirname(import.meta.url);
+ * const dir = await onGetDirname(import.meta.url);
  * // "<project>/src/features/books"
  * ```
  */
-export async function useGetDirname(importMetaUrl: string): Promise<string> {
+export async function onGetDirname(importMetaUrl: string): Promise<string> {
 	const { path, url } = await loadModules();
 	return path.dirname(url.fileURLToPath(importMetaUrl));
 }
@@ -68,18 +68,18 @@ export async function useGetDirname(importMetaUrl: string): Promise<string> {
 /**
  * Resolves a sequence of path segments into an absolute path.
  * Relative segments resolve against `process.cwd()`; if the first
- * segment is absolute (like a `useGetDirname` result), cwd is ignored.
+ * segment is absolute (like a `onGetDirname` result), cwd is ignored.
  *
  * @param segments - Path segments to resolve.
  * @returns The resolved absolute path.
  *
  * @example
  * ```ts
- * const base = await useGetDirname(import.meta.url);
- * const file = await useResolvePath(base, "../data/books.json");
+ * const base = await onGetDirname(import.meta.url);
+ * const file = await onResolvePath(base, "../data/books.json");
  * ```
  */
-export async function useResolvePath(...segments: string[]): Promise<string> {
+export async function onResolvePath(...segments: string[]): Promise<string> {
 	const { path } = await loadModules();
 	return path.resolve(...segments);
 }
@@ -92,10 +92,10 @@ export async function useResolvePath(...segments: string[]): Promise<string> {
  *
  * @example
  * ```ts
- * await useJoinPath("data", "books.json"); // "data/books.json"
+ * await onJoinPath("data", "books.json"); // "data/books.json"
  * ```
  */
-export async function useJoinPath(...segments: string[]): Promise<string> {
+export async function onJoinPath(...segments: string[]): Promise<string> {
 	const { path } = await loadModules();
 	return path.join(...segments);
 }
@@ -109,10 +109,10 @@ export async function useJoinPath(...segments: string[]): Promise<string> {
  *
  * @example
  * ```ts
- * await useGetRelativePath("/app/src", "/app/data/books.json"); // "../data/books.json"
+ * await onGetRelativePath("/app/src", "/app/data/books.json"); // "../data/books.json"
  * ```
  */
-export async function useGetRelativePath(from: string, to: string): Promise<string> {
+export async function onGetRelativePath(from: string, to: string): Promise<string> {
 	const { path } = await loadModules();
 	return path.relative(from, to);
 }
@@ -126,11 +126,11 @@ export async function useGetRelativePath(from: string, to: string): Promise<stri
  *
  * @example
  * ```ts
- * await useGetBasename("/data/books.json");        // "books.json"
- * await useGetBasename("/data/books.json", ".json"); // "books"
+ * await onGetBasename("/data/books.json");        // "books.json"
+ * await onGetBasename("/data/books.json", ".json"); // "books"
  * ```
  */
-export async function useGetBasename(filePath: string, suffix?: string): Promise<string> {
+export async function onGetBasename(filePath: string, suffix?: string): Promise<string> {
 	const { path } = await loadModules();
 	return path.basename(filePath, suffix);
 }
@@ -143,10 +143,10 @@ export async function useGetBasename(filePath: string, suffix?: string): Promise
  *
  * @example
  * ```ts
- * await useGetFileExtension("/data/books.json"); // ".json"
+ * await onGetFileExtension("/data/books.json"); // ".json"
  * ```
  */
-export async function useGetFileExtension(filePath: string): Promise<string> {
+export async function onGetFileExtension(filePath: string): Promise<string> {
 	const { path } = await loadModules();
 	return path.extname(filePath);
 }
@@ -154,16 +154,16 @@ export async function useGetFileExtension(filePath: string): Promise<string> {
 /**
  * Returns the current working directory of the process (where the
  * command was launched), or `null` outside a Node-compatible runtime.
- * Use it for project-relative paths; use {@link useGetDirname} for
+ * Use it for project-relative paths; use {@link onGetDirname} for
  * file-relative paths.
  *
  * @returns The cwd, or `null` in browsers/edge runtimes.
  *
  * @example
  * ```ts
- * const cwd = useGetCwd(); // "/app" when launched from the project root
+ * const cwd = onGetCwd(); // "/app" when launched from the project root
  * ```
  */
-export function useGetCwd(): string | null {
-	return useIsNode() ? process.cwd() : null;
+export function onGetCwd(): string | null {
+	return onIsNode() ? process.cwd() : null;
 }

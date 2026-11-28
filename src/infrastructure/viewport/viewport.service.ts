@@ -31,11 +31,11 @@ let tempTitleOriginal: string | undefined;
  *
  * @example
  * ```ts
- * const { width, height } = useGetViewportSize();
+ * const { width, height } = onGetViewportSize();
  * if (width < 768) { // mobile
  * ```
  */
-export const useGetViewportSize = (): ViewportSize => {
+export const onGetViewportSize = (): ViewportSize => {
 	if (!isBrowser()) return { width: 0, height: 0 };
 	return { width: window.innerWidth, height: window.innerHeight };
 };
@@ -48,12 +48,12 @@ export const useGetViewportSize = (): ViewportSize => {
  *
  * @example
  * ```ts
- * if (useMatchesMedia("(prefers-reduced-motion: reduce)")) {
+ * if (onMatchesMedia("(prefers-reduced-motion: reduce)")) {
  *   // disable animations
  * }
  * ```
  */
-export const useMatchesMedia = (query: string): boolean => {
+export const onMatchesMedia = (query: string): boolean => {
 	if (!isBrowser() || !window.matchMedia) return false;
 	return window.matchMedia(query).matches;
 };
@@ -65,32 +65,32 @@ export const useMatchesMedia = (query: string): boolean => {
  *
  * @example
  * ```ts
- * const smooth = !usePrefersReducedMotion();
+ * const smooth = !onPrefersReducedMotion();
  * ```
  */
-export const usePrefersReducedMotion = (): boolean =>
-	useMatchesMedia("(prefers-reduced-motion: reduce)");
+export const onPrefersReducedMotion = (): boolean =>
+	onMatchesMedia("(prefers-reduced-motion: reduce)");
 
 /**
  * Checks whether the user's OS prefers dark mode.
  *
  * @returns `true` if `prefers-color-scheme: dark` is active.
  */
-export const usePrefersDarkMode = (): boolean => useMatchesMedia("(prefers-color-scheme: dark)");
+export const onPrefersDarkMode = (): boolean => onMatchesMedia("(prefers-color-scheme: dark)");
 
 /**
  * Returns the current vertical scroll position.
  *
  * @returns `window.scrollY` or `0` in SSR.
  */
-export const useGetScrollY = (): number => (isBrowser() ? window.scrollY : 0);
+export const onGetScrollY = (): number => (isBrowser() ? window.scrollY : 0);
 
 /**
  * Returns the current horizontal scroll position.
  *
  * @returns `window.scrollX` or `0` in SSR.
  */
-export const useGetScrollX = (): number => (isBrowser() ? window.scrollX : 0);
+export const onGetScrollX = (): number => (isBrowser() ? window.scrollX : 0);
 
 /**
  * Returns the current scroll position as `{ x, y }`.
@@ -99,12 +99,12 @@ export const useGetScrollX = (): number => (isBrowser() ? window.scrollX : 0);
  *
  * @example
  * ```ts
- * const { x, y } = useGetScrollPosition();
+ * const { x, y } = onGetScrollPosition();
  * ```
  */
-export const useGetScrollPosition = (): ScrollPosition => ({
-	x: useGetScrollX(),
-	y: useGetScrollY(),
+export const onGetScrollPosition = (): ScrollPosition => ({
+	x: onGetScrollX(),
+	y: onGetScrollY(),
 });
 
 /**
@@ -114,11 +114,11 @@ export const useGetScrollPosition = (): ScrollPosition => ({
  *
  * @example
  * ```ts
- * const progress = useGetScrollProgress();
+ * const progress = onGetScrollProgress();
  * progressBar.style.width = `${progress * 100}%`;
  * ```
  */
-export const useGetScrollProgress = (): number => {
+export const onGetScrollProgress = (): number => {
 	if (!isBrowser()) return 0;
 	const scrollHeight = document.documentElement.scrollHeight - window.innerHeight;
 	if (scrollHeight <= 0) return 0;
@@ -131,7 +131,7 @@ export const useGetScrollProgress = (): number => {
  * @param threshold - Pixel tolerance (default: `0`).
  * @returns `true` if `scrollY <= threshold`.
  */
-export const useIsAtTop = (threshold = 0): boolean => useGetScrollY() <= threshold;
+export const onIsAtTop = (threshold = 0): boolean => onGetScrollY() <= threshold;
 
 /**
  * Checks whether the page is scrolled to (or near) the bottom.
@@ -139,7 +139,7 @@ export const useIsAtTop = (threshold = 0): boolean => useGetScrollY() <= thresho
  * @param threshold - Pixel tolerance from the bottom (default: `50`).
  * @returns `true` if within `threshold` pixels of the bottom.
  */
-export const useIsAtBottom = (threshold = 50): boolean => {
+export const onIsAtBottom = (threshold = 50): boolean => {
 	if (!isBrowser()) return false;
 	const scrollHeight = document.documentElement.scrollHeight;
 	return window.scrollY + window.innerHeight >= scrollHeight - threshold;
@@ -154,12 +154,12 @@ export const useIsAtBottom = (threshold = 50): boolean => {
  *
  * @example
  * ```ts
- * useScrollTo(0, 500); // scroll to 500px from top
+ * onScrollTo(0, 500); // scroll to 500px from top
  * ```
  */
-export const useScrollTo = (x = 0, y = 0, behavior: ScrollBehavior = "smooth"): void => {
+export const onScrollTo = (x = 0, y = 0, behavior: ScrollBehavior = "smooth"): void => {
 	if (!isBrowser()) return;
-	const finalBehavior = usePrefersReducedMotion() ? "auto" : behavior;
+	const finalBehavior = onPrefersReducedMotion() ? "auto" : behavior;
 	window.scrollTo({ top: y, left: x, behavior: finalBehavior });
 };
 
@@ -168,9 +168,9 @@ export const useScrollTo = (x = 0, y = 0, behavior: ScrollBehavior = "smooth"): 
  *
  * @param smooth - Whether to use smooth scrolling (default: `true`).
  */
-export const useScrollToTop = (smooth = true): void => {
+export const onScrollToTop = (smooth = true): void => {
 	if (!isBrowser()) return;
-	const behavior: ScrollBehavior = smooth && !usePrefersReducedMotion() ? "smooth" : "auto";
+	const behavior: ScrollBehavior = smooth && !onPrefersReducedMotion() ? "smooth" : "auto";
 	window.scrollTo({ top: 0, behavior });
 };
 
@@ -179,9 +179,9 @@ export const useScrollToTop = (smooth = true): void => {
  *
  * @param smooth - Whether to use smooth scrolling (default: `true`).
  */
-export const useScrollToBottom = (smooth = true): void => {
+export const onScrollToBottom = (smooth = true): void => {
 	if (!isBrowser()) return;
-	const behavior: ScrollBehavior = smooth && !usePrefersReducedMotion() ? "smooth" : "auto";
+	const behavior: ScrollBehavior = smooth && !onPrefersReducedMotion() ? "smooth" : "auto";
 	const scrollHeight = document.documentElement.scrollHeight;
 	window.scrollTo({ top: scrollHeight, behavior });
 };
@@ -195,10 +195,10 @@ export const useScrollToBottom = (smooth = true): void => {
  *
  * @example
  * ```ts
- * useScrollToElement("#section-2", { behavior: "smooth", block: "start" });
+ * onScrollToElement("#section-2", { behavior: "smooth", block: "start" });
  * ```
  */
-export const useScrollToElement = (
+export const onScrollToElement = (
 	target: HTMLElement | string,
 	options: ScrollOptions = {},
 ): boolean => {
@@ -208,7 +208,7 @@ export const useScrollToElement = (
 
 	if (!element) return false;
 
-	const behavior: ScrollBehavior = usePrefersReducedMotion()
+	const behavior: ScrollBehavior = onPrefersReducedMotion()
 		? "auto"
 		: (options.behavior ?? "smooth");
 
@@ -226,10 +226,10 @@ export const useScrollToElement = (
  *
  * @example
  * ```ts
- * usePrintPage();
+ * onPrintPage();
  * ```
  */
-export const usePrintPage = (): void => {
+export const onPrintPage = (): void => {
 	if (isBrowser()) window.print();
 };
 
@@ -241,10 +241,10 @@ export const usePrintPage = (): void => {
  *
  * @example
  * ```ts
- * useFocusElement("#search-input");
+ * onFocusElement("#search-input");
  * ```
  */
-export const useFocusElement = (target: HTMLElement | string): boolean => {
+export const onFocusElement = (target: HTMLElement | string): boolean => {
 	if (!isBrowser()) return false;
 
 	const element = typeof target === "string" ? document.querySelector<HTMLElement>(target) : target;
@@ -255,10 +255,8 @@ export const useFocusElement = (target: HTMLElement | string): boolean => {
 	return true;
 };
 
-/**
- * Removes focus from the currently active element.
- */
-export const useBlurActiveElement = (): void => {
+/** Removes focus from the currently active element. */
+export const onBlurActiveElement = (): void => {
 	if (!isBrowser()) return;
 	(document.activeElement as HTMLElement | null)?.blur();
 };
@@ -268,7 +266,7 @@ export const useBlurActiveElement = (): void => {
  *
  * @returns The active element, or `null` in SSR.
  */
-export const useGetActiveElement = (): Element | null =>
+export const onGetActiveElement = (): Element | null =>
 	isBrowser() ? document.activeElement : null;
 
 /**
@@ -279,10 +277,10 @@ export const useGetActiveElement = (): Element | null =>
  *
  * @example
  * ```ts
- * await useRequestFullscreen(videoElement);
+ * await onRequestFullscreen(videoElement);
  * ```
  */
-export const useRequestFullscreen = async (target?: HTMLElement): Promise<void> => {
+export const onRequestFullscreen = async (target?: HTMLElement): Promise<void> => {
 	if (!isBrowser() || !document.fullscreenEnabled) {
 		throw new Error("Fullscreen not supported");
 	}
@@ -291,10 +289,8 @@ export const useRequestFullscreen = async (target?: HTMLElement): Promise<void> 
 	await element.requestFullscreen();
 };
 
-/**
- * Exits fullscreen mode.
- */
-export const useExitFullscreen = async (): Promise<void> => {
+/** Exits fullscreen mode. */
+export const onExitFullscreen = async (): Promise<void> => {
 	if (!isBrowser() || !document.fullscreenElement) return;
 	await document.exitFullscreen();
 };
@@ -304,14 +300,14 @@ export const useExitFullscreen = async (): Promise<void> => {
  *
  * @returns `true` if fullscreen is active.
  */
-export const useIsFullscreen = (): boolean => isBrowser() && !!document.fullscreenElement;
+export const onIsFullscreen = (): boolean => isBrowser() && !!document.fullscreenElement;
 
 /**
  * Checks whether the document tab is currently visible.
  *
  * @returns `true` if `document.visibilityState === "visible"`.
  */
-export const useIsDocumentVisible = (): boolean => {
+export const onIsDocumentVisible = (): boolean => {
 	if (!isBrowser()) return true;
 	return document.visibilityState === "visible";
 };
@@ -324,16 +320,16 @@ export const useIsDocumentVisible = (): boolean => {
  *
  * @example
  * ```ts
- * const off = useOnVisibilityChange((visible) => {
+ * const off = onOnVisibilityChange((visible) => {
  *   if (visible) resumePolling();
  *   else pausePolling();
  * });
  * ```
  */
-export const useOnVisibilityChange = (callback: (isVisible: boolean) => void): (() => void) => {
+export const onOnVisibilityChange = (callback: (isVisible: boolean) => void): (() => void) => {
 	if (!isBrowser()) return () => {};
 
-	const handler = () => callback(useIsDocumentVisible());
+	const handler = () => callback(onIsDocumentVisible());
 	document.addEventListener("visibilitychange", handler);
 
 	return () => document.removeEventListener("visibilitychange", handler);
@@ -344,7 +340,7 @@ export const useOnVisibilityChange = (callback: (isVisible: boolean) => void): (
  *
  * @returns The title string, or `""` in SSR.
  */
-export const useGetTitle = (): string => (isBrowser() ? document.title : "");
+export const onGetTitle = (): string => (isBrowser() ? document.title : "");
 
 /**
  * Sets the document title.
@@ -353,10 +349,10 @@ export const useGetTitle = (): string => (isBrowser() ? document.title : "");
  *
  * @example
  * ```ts
- * useSetTitle("My Page");
+ * onSetTitle("My Page");
  * ```
  */
-export const useSetTitle = (title: string): void => {
+export const onSetTitle = (title: string): void => {
 	if (isBrowser()) document.title = title;
 };
 
@@ -368,11 +364,11 @@ export const useSetTitle = (title: string): void => {
  *
  * @example
  * ```ts
- * useSetTempTitle("(2) New messages!", 5000);
+ * onSetTempTitle("(2) New messages!", 5000);
  * // title reverts after 5 seconds
  * ```
  */
-export const useSetTempTitle = (tempTitle: string, durationMs = 3000): void => {
+export const onSetTempTitle = (tempTitle: string, durationMs = 3000): void => {
 	if (!isBrowser()) return;
 
 	if (tempTitleTimer !== undefined) {

@@ -24,8 +24,8 @@
  *
  * @remarks Keys live in a `Map` (no prototype-pollution risk). Expired
  * entries are reclaimed lazily — when their key is requested again — and
- * `useClearCache()` drops everything. For high-cardinality keys (unbounded
- * input space) call `useClearCache()` periodically or set a `ttlMs`.
+ * `onClearCache()` drops everything. For high-cardinality keys (unbounded
+ * input space) call `onClearCache()` periodically or set a `ttlMs`.
  */
 export interface CacheDecoratorOptions {
 	/** Time-to-live de cada entrada en milisegundos. `0` = sin expiración. */
@@ -45,10 +45,7 @@ function defaultKeyFn(...args: unknown[]): string {
 	return JSON.stringify(args);
 }
 
-/**
- * Creates a cache key from `fn` identity plus the call arguments, so two
- * decorated functions never share entries even with identical arguments.
- */
+/** Creates a cache key from `fn` identity plus the call arguments, so two decorated functions never share entries even with identical arguments. */
 function makeKey(fn: (...args: never[]) => unknown, key: string): string {
 	const fnId = fn.name || "anonymous";
 	return `${fnId}:${key}`;
@@ -70,7 +67,7 @@ function makeKey(fn: (...args: never[]) => unknown, key: string): string {
 export function CacheDecorator<T extends (...args: never[]) => Promise<unknown>>(
 	fn: T,
 	options: CacheDecoratorOptions = {},
-): T & { useClearCache: () => void; useCacheSize: () => number } {
+): T & { onClearCache: () => void; onCacheSize: () => number } {
 	const { ttlMs = 0, keyFn = defaultKeyFn } = options;
 	const store = new Map<string, CacheEntry>();
 
@@ -89,15 +86,15 @@ export function CacheDecorator<T extends (...args: never[]) => Promise<unknown>>
 	};
 
 	const result = decorated as T & {
-		useClearCache: () => void;
-		useCacheSize: () => number;
+		onClearCache: () => void;
+		onCacheSize: () => number;
 	};
 
 	/** Empties the cache (all entries). */
-	result.useClearCache = () => store.clear();
+	result.onClearCache = () => store.clear();
 
 	/** Number of entries currently held (expired entries included until evicted). */
-	result.useCacheSize = () => store.size;
+	result.onCacheSize = () => store.size;
 
 	return result;
 }

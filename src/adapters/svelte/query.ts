@@ -9,7 +9,7 @@ import {
 } from "@tanstack/query-core";
 import { type Readable, readable } from "svelte/store";
 
-import { useQueryClient } from "@/core/services/query.service.js";
+import { onQueryClient } from "@/core/services/query.service.js";
 
 /**
  * Svelte store factory for a cached query, backed by TanStack Query Core.
@@ -25,12 +25,12 @@ import { useQueryClient } from "@/core/services/query.service.js";
  * @example
  * ```svelte
  * <script lang="ts">
- *   import { useQuery, useSafeQueryFn } from "katanakit-js/adapters/svelte";
- *   import { useGetApi } from "katanakit-js";
+ *   import { onQuery, onSafeQueryFn } from "katanakit-js/adapters/svelte";
+ *   import { onGetApi } from "katanakit-js";
  *
- *   const query = useQuery({
+ *   const query = onQuery({
  *     queryKey: ["pokemon", 25],
- *     queryFn: useSafeQueryFn(() => useGetApi("pokeapi", "pokemonById", { params: { id: 25 } })),
+ *     queryFn: onSafeQueryFn(() => onGetApi("pokeapi", "pokemonById", { params: { id: 25 } })),
  *   });
  * </script>
  *
@@ -43,11 +43,11 @@ import { useQueryClient } from "@/core/services/query.service.js";
  * {/if}
  * ```
  */
-export function useQuery<TQueryFnData = unknown, TError = Error, TData = TQueryFnData>(
+export function onQuery<TQueryFnData = unknown, TError = Error, TData = TQueryFnData>(
 	options: QueryObserverOptions<TQueryFnData, TError, TData>,
 	client?: QueryClient,
 ): Readable<QueryObserverResult<TData, TError>> {
-	const queryClient = client ?? useQueryClient();
+	const queryClient = client ?? onQueryClient();
 	const observer = new QueryObserver(queryClient, queryClient.defaultQueryOptions(options));
 
 	return readable<QueryObserverResult<TData, TError>>(observer.getCurrentResult(), (set) => {
@@ -67,12 +67,12 @@ export function useQuery<TQueryFnData = unknown, TError = Error, TData = TQueryF
  * @example
  * ```svelte
  * <script lang="ts">
- *   import { useMutation, useQueryClient } from "katanakit-js/adapters/svelte";
- *   import { usePost } from "katanakit-js";
+ *   import { onMutation, onQueryClient } from "katanakit-js/adapters/svelte";
+ *   import { onPost } from "katanakit-js";
  *
- *   const qc = useQueryClient();
- *   const mutation = useMutation({
- *     mutationFn: (name: string) => usePost("api", "createUser", { name }),
+ *   const qc = onQueryClient();
+ *   const mutation = onMutation({
+ *     mutationFn: (name: string) => onPost("api", "createUser", { name }),
  *     onSuccess: () => qc.invalidateQueries({ queryKey: ["users"] }),
  *   });
  * </script>
@@ -80,11 +80,11 @@ export function useQuery<TQueryFnData = unknown, TError = Error, TData = TQueryF
  * <button disabled={$mutation.isPending} on:click={() => $mutation.mutate("Ada")}>Create</button>
  * ```
  */
-export function useMutation<TData = unknown, TError = Error, TVariables = void, TContext = unknown>(
+export function onMutation<TData = unknown, TError = Error, TVariables = void, TContext = unknown>(
 	options: MutationObserverOptions<TData, TError, TVariables, TContext>,
 	client?: QueryClient,
 ): Readable<MutationObserverResult<TData, TError, TVariables, TContext>> {
-	const queryClient = client ?? useQueryClient();
+	const queryClient = client ?? onQueryClient();
 	const observer = new MutationObserver(queryClient, options);
 
 	return readable<MutationObserverResult<TData, TError, TVariables, TContext>>(

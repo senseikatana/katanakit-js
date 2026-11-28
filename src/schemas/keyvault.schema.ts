@@ -112,10 +112,7 @@ export const VaultCipherSchema = z.object({
 	data: z.string().min(1),
 });
 
-/**
- * Encrypted vault file as it exists on disk. Versioned so a future format can
- * migrate instead of guessing.
- */
+/** Encrypted vault file as it exists on disk. Versioned so a future format can migrate instead of guessing. */
 export const EncryptedVaultSchema = z.object({
 	version: z.literal(1),
 	kdf: VaultKdfSchema,

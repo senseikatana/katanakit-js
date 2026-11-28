@@ -29,9 +29,9 @@
  * ```
  *
  * @remarks Only **thrown** errors trigger a retry. KatanaKit's Safe Result
- * helpers (`useFetch`, `useGet`, ...) never throw — they return `{ ok: false }`
+ * helpers (`onFetch`, `onGet`, ...) never throw — they return `{ ok: false }`
  * — so they are not retried as-is. To retry those, make `fn` throw on failure
- * (e.g. unwrap with `useSafeQueryFn`) or check `result.ok` inside `fn`.
+ * (e.g. unwrap with `onSafeQueryFn`) or check `result.ok` inside `fn`.
  */
 export function RetryDecorator<T extends (...args: never[]) => Promise<unknown>>(
 	fn: T,

@@ -1,7 +1,7 @@
 import { createEffect } from "solid-js";
 
-/** Options for {@link useWatch}. Accepted for API parity; Solid tracks deep reads natively. */
-export interface UseWatchOptions {
+/** Options for {@link onWatch}. Accepted for API parity; Solid tracks deep reads natively. */
+export interface OnWatchOptions {
 	deep?: boolean;
 }
 
@@ -22,19 +22,19 @@ export interface UseWatchOptions {
  * @example
  * ```tsx
  * import { createSignal } from "solid-js";
- * import { useWatch } from "katanakit-js/adapters/solid";
+ * import { onWatch } from "katanakit-js/adapters/solid";
  *
  * function Form() {
  *   const [product, setProduct] = createSignal({ name: "", price: 0 });
- *   useWatch(() => product(), (next, prev) => console.log(next, prev));
+ *   onWatch(() => product(), (next, prev) => console.log(next, prev));
  *   // ...
  * }
  * ```
  */
-export function useWatch<T>(
+export function onWatch<T>(
 	source: () => T,
 	callback: (value: T, previous: T | undefined) => void,
-	_options: UseWatchOptions = {},
+	_options: OnWatchOptions = {},
 ): void {
 	let previous: T | undefined;
 

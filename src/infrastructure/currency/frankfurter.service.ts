@@ -1,4 +1,4 @@
-import { FetchApiManager, useGet } from "@/core/services/http.service.js";
+import { FetchApiManager, onGet } from "@/core/services/http.service.js";
 import { CurrencyRateSnapshotSchema } from "@/schemas/core.schema.js";
 import type {
 	Currency,
@@ -12,7 +12,7 @@ import type {
  *
  * `https://api.frankfurter.app` answers **301 Moved Permanently** to this host,
  * and the kit's fetch manager deliberately fails closed on redirects
- * (`redirect: "error"`, an SSRF guard in `FetchApiManager.useFetch`). Pointing
+ * (`redirect: "error"`, an SSRF guard in `FetchApiManager.onFetch`). Pointing
  * at the canonical host means no redirect is ever issued, so the guard never
  * trips.
  */
@@ -28,10 +28,7 @@ interface FrankfurterLatestResponse {
 
 /** Wiring options for {@link FrankfurterCurrencyProvider}. */
 export interface FrankfurterCurrencyProviderOptions {
-	/**
-	 * Base URI override, for a self-hosted Frankfurter instance.
-	 * Must be `http(s)://` — the fetch manager rejects any other scheme.
-	 */
+	/** Base URI override, for a self-hosted Frankfurter instance. Must be `http(s)://` — the fetch manager rejects any other scheme. */
 	baseUri?: string;
 }
 
@@ -79,7 +76,7 @@ export class FrankfurterCurrencyProvider implements ICurrencyRateProvider {
 
 		// Registers the API in the kit's client registry. Explicit (not an import
 		// side effect): it runs the first time someone asks for the provider.
-		FetchApiManager.getInstance().useInit({
+		FetchApiManager.getInstance().init({
 			[this.apiName]: {
 				baseUri,
 				endpoints: { latest: "/latest" },
@@ -113,11 +110,11 @@ export class FrankfurterCurrencyProvider implements ICurrencyRateProvider {
 	 * @returns `{ data, error, ok }` with the dated snapshot, or the source
 	 * failure. Never throws.
 	 */
-	async useFetchRates(
+	async fetchRates(
 		base: Currency,
 		quotes?: Currency[],
 	): Promise<SafeResult<CurrencyRateSnapshot>> {
-		const result = await useGet<FrankfurterLatestResponse>(this.apiName, "latest", {
+		const result = await onGet<FrankfurterLatestResponse>(this.apiName, "latest", {
 			query: {
 				from: base,
 				to: quotes?.length ? quotes.join(",") : undefined,

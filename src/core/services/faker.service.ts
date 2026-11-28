@@ -21,16 +21,16 @@ type Faker = FakerModule["faker"];
  * install it.
  *
  * Every public method uses the `use*` prefix per `CONTRIBUTING.md`; the
- * module level `useFake*` functions below are thin wrappers kept for
+ * module level `onFake*` functions below are thin wrappers kept for
  * call-site ergonomics.
  *
  * @example
  * ```ts
- * import { useFakeSeed, useFakeUuid } from "katanakit-js";
+ * import { fakeSeed, fakeUuid } from "katanakit-js";
  *
- * const seed = await useFakeSeed(); // random, but loggable/replayable
- * await useFakeSeed(seed);          // replays the same sequence
- * await useFakeUuid();
+ * const seed = await fakeSeed(); // random, but loggable/replayable
+ * await fakeSeed(seed);          // replays the same sequence
+ * await fakeUuid();
  * ```
  */
 export class FakerService {
@@ -78,21 +78,21 @@ export class FakerService {
 	 *
 	 * @example
 	 * ```ts
-	 * import { useFakeSeed, useFakeUuid } from "katanakit-js";
+	 * import { fakeSeed, fakeUuid } from "katanakit-js";
 	 *
-	 * const seed = await useFakeSeed(); // random, but loggable/replayable
-	 * await useFakeSeed(seed);          // replays the same sequence
-	 * await useFakeUuid();
+	 * const seed = await fakeSeed(); // random, but loggable/replayable
+	 * await fakeSeed(seed);          // replays the same sequence
+	 * await fakeUuid();
 	 * ```
 	 */
-	async useFakeSeed(seed?: number): Promise<number> {
+	async fakeSeed(seed?: number): Promise<number> {
 		const faker = await this.load();
 		return seed === undefined ? faker.seed() : faker.seed(seed);
 	}
 
 	/**
 	 * Pins the reference date faker uses for relative date helpers, so
-	 * date-dependent output stays reproducible next to {@link useFakeSeed}.
+	 * date-dependent output stays reproducible next to {@link fakeSeed}.
 	 *
 	 * @param refDate - Static date (`Date`, ISO string or epoch ms) or a factory
 	 * returning a fresh `Date` on every call. Omit it to reset to the current time.
@@ -100,14 +100,14 @@ export class FakerService {
 	 *
 	 * @example
 	 * ```ts
-	 * import { useFakeSeed, useFakeSetDefaultRefDate, useFakeDate } from "katanakit-js";
+	 * import { fakeSeed, fakeSetDefaultRefDate, fakeDate } from "katanakit-js";
 	 *
-	 * await useFakeSeed(42);
-	 * await useFakeSetDefaultRefDate("2026-01-01");
-	 * await useFakeDate(); // reproducible between 1970-01-01 and 2026-01-01
+	 * await fakeSeed(42);
+	 * await fakeSetDefaultRefDate("2026-01-01");
+	 * await fakeDate(); // reproducible between 1970-01-01 and 2026-01-01
 	 * ```
 	 */
-	async useFakeSetDefaultRefDate(refDate?: Date | number | string | (() => Date)): Promise<Date> {
+	async fakeSetDefaultRefDate(refDate?: Date | number | string | (() => Date)): Promise<Date> {
 		const faker = await this.load();
 		faker.setDefaultRefDate(refDate);
 		return faker.defaultRefDate();
@@ -120,10 +120,10 @@ export class FakerService {
 	 *
 	 * @example
 	 * ```ts
-	 * const id = await useFakeUuid();
+	 * const id = await fakeUuid();
 	 * ```
 	 */
-	async useFakeUuid(): Promise<string> {
+	async fakeUuid(): Promise<string> {
 		const faker = await this.load();
 		return faker.string.uuid();
 	}
@@ -133,7 +133,7 @@ export class FakerService {
 	 *
 	 * @returns An email address.
 	 */
-	async useFakeEmail(): Promise<string> {
+	async fakeEmail(): Promise<string> {
 		const faker = await this.load();
 		return faker.internet.email();
 	}
@@ -143,7 +143,7 @@ export class FakerService {
 	 *
 	 * @returns A full name, e.g. `"Ada Lovelace"`.
 	 */
-	async useFakeFullName(): Promise<string> {
+	async fakeFullName(): Promise<string> {
 		const faker = await this.load();
 		return faker.person.fullName();
 	}
@@ -153,7 +153,7 @@ export class FakerService {
 	 *
 	 * @returns A first name.
 	 */
-	async useFakeFirstName(): Promise<string> {
+	async fakeFirstName(): Promise<string> {
 		const faker = await this.load();
 		return faker.person.firstName();
 	}
@@ -163,7 +163,7 @@ export class FakerService {
 	 *
 	 * @returns A last name.
 	 */
-	async useFakeLastName(): Promise<string> {
+	async fakeLastName(): Promise<string> {
 		const faker = await this.load();
 		return faker.person.lastName();
 	}
@@ -173,7 +173,7 @@ export class FakerService {
 	 *
 	 * @returns A phone number string.
 	 */
-	async useFakePhone(): Promise<string> {
+	async fakePhone(): Promise<string> {
 		const faker = await this.load();
 		return faker.phone.number();
 	}
@@ -183,7 +183,7 @@ export class FakerService {
 	 *
 	 * @returns A company name.
 	 */
-	async useFakeCompanyName(): Promise<string> {
+	async fakeCompanyName(): Promise<string> {
 		const faker = await this.load();
 		return faker.company.name();
 	}
@@ -193,7 +193,7 @@ export class FakerService {
 	 *
 	 * @returns An absolute URL.
 	 */
-	async useFakeUrl(): Promise<string> {
+	async fakeUrl(): Promise<string> {
 		const faker = await this.load();
 		return faker.internet.url();
 	}
@@ -204,7 +204,7 @@ export class FakerService {
 	 * @param words - Number of words (default: `12`).
 	 * @returns A space-separated string of words.
 	 */
-	async useFakeText(words = 12): Promise<string> {
+	async fakeText(words = 12): Promise<string> {
 		const faker = await this.load();
 		return faker.lorem.words(words);
 	}
@@ -218,10 +218,10 @@ export class FakerService {
 	 *
 	 * @example
 	 * ```ts
-	 * const age = await useFakeNumber(18, 65);
+	 * const age = await fakeNumber(18, 65);
 	 * ```
 	 */
-	async useFakeNumber(min = 0, max = 100): Promise<number> {
+	async fakeNumber(min = 0, max = 100): Promise<number> {
 		const faker = await this.load();
 		return faker.number.int({ max, min });
 	}
@@ -231,7 +231,7 @@ export class FakerService {
 	 *
 	 * @returns `true` or `false`.
 	 */
-	async useFakeBoolean(): Promise<boolean> {
+	async fakeBoolean(): Promise<boolean> {
 		const faker = await this.load();
 		return faker.datatype.boolean();
 	}
@@ -241,15 +241,15 @@ export class FakerService {
 	 *
 	 * @param from - Lower bound (default: `1970-01-01`).
 	 * @param to - Upper bound (default: faker's reference date, see
-	 * {@link useFakeSetDefaultRefDate} — the current time when unset).
+	 * {@link fakeSetDefaultRefDate} — the current time when unset).
 	 * @returns A `Date` instance.
 	 *
 	 * @example
 	 * ```ts
-	 * const hiredAt = await useFakeDate(new Date("2020-01-01"), new Date("2025-12-31"));
+	 * const hiredAt = await fakeDate(new Date("2020-01-01"), new Date("2025-12-31"));
 	 * ```
 	 */
-	async useFakeDate(from?: Date | number | string, to?: Date | number | string): Promise<Date> {
+	async fakeDate(from?: Date | number | string, to?: Date | number | string): Promise<Date> {
 		const faker = await this.load();
 		return faker.date.between({
 			from: from ?? "1970-01-01",
@@ -264,11 +264,11 @@ export class FakerService {
 	 *
 	 * @example
 	 * ```ts
-	 * const vehicle = await useFakeVehicle();
+	 * const vehicle = await fakeVehicle();
 	 * // { brand: "Jeep", model: "Wrangler", plate: "HJ47FNP", ... }
 	 * ```
 	 */
-	async useFakeVehicle(): Promise<FakeVehicle> {
+	async fakeVehicle(): Promise<FakeVehicle> {
 		const faker = await this.load();
 		return {
 			brand: faker.vehicle.manufacturer(),
@@ -291,11 +291,11 @@ export class FakerService {
 	 *
 	 * @example
 	 * ```ts
-	 * const vehicles = await useFakeList(() => useFakeVehicle(), 5);
-	 * const relations = await useFakeList((index) => ({ user: users[index % users.length] }), 10);
+	 * const vehicles = await fakeList(() => fakeVehicle(), 5);
+	 * const relations = await fakeList((index) => ({ user: users[index % users.length] }), 10);
 	 * ```
 	 */
-	async useFakeList<T>(factory: (index: number) => T | Promise<T>, count: number): Promise<T[]> {
+	async fakeList<T>(factory: (index: number) => T | Promise<T>, count: number): Promise<T[]> {
 		if (!Number.isInteger(count) || count < 0) {
 			throw new Error("[Faker] count must be a non-negative integer.");
 		}
@@ -303,90 +303,74 @@ export class FakerService {
 	}
 }
 
-/** Seeds faker for reproducible output. See {@link FakerService.useFakeSeed}. */
-export async function useFakeSeed(seed?: number): Promise<number> {
-	return FakerService.getInstance().useFakeSeed(seed);
+export async function onFakeSeed(seed?: number): Promise<number> {
+	return FakerService.getInstance().fakeSeed(seed);
 }
 
-/** Pins faker's reference date. See {@link FakerService.useFakeSetDefaultRefDate}. */
-export async function useFakeSetDefaultRefDate(
+export async function onFakeSetDefaultRefDate(
 	refDate?: Date | number | string | (() => Date),
 ): Promise<Date> {
-	return FakerService.getInstance().useFakeSetDefaultRefDate(refDate);
+	return FakerService.getInstance().fakeSetDefaultRefDate(refDate);
 }
 
-/** Generates a v4 UUID. See {@link FakerService.useFakeUuid}. */
-export async function useFakeUuid(): Promise<string> {
-	return FakerService.getInstance().useFakeUuid();
+export async function onFakeUuid(): Promise<string> {
+	return FakerService.getInstance().fakeUuid();
 }
 
-/** Generates a fake email address. See {@link FakerService.useFakeEmail}. */
-export async function useFakeEmail(): Promise<string> {
-	return FakerService.getInstance().useFakeEmail();
+export async function onFakeEmail(): Promise<string> {
+	return FakerService.getInstance().fakeEmail();
 }
 
-/** Generates a fake full name. See {@link FakerService.useFakeFullName}. */
-export async function useFakeFullName(): Promise<string> {
-	return FakerService.getInstance().useFakeFullName();
+export async function onFakeFullName(): Promise<string> {
+	return FakerService.getInstance().fakeFullName();
 }
 
-/** Generates a fake first name. See {@link FakerService.useFakeFirstName}. */
-export async function useFakeFirstName(): Promise<string> {
-	return FakerService.getInstance().useFakeFirstName();
+export async function onFakeFirstName(): Promise<string> {
+	return FakerService.getInstance().fakeFirstName();
 }
 
-/** Generates a fake last name. See {@link FakerService.useFakeLastName}. */
-export async function useFakeLastName(): Promise<string> {
-	return FakerService.getInstance().useFakeLastName();
+export async function onFakeLastName(): Promise<string> {
+	return FakerService.getInstance().fakeLastName();
 }
 
-/** Generates a fake phone number. See {@link FakerService.useFakePhone}. */
-export async function useFakePhone(): Promise<string> {
-	return FakerService.getInstance().useFakePhone();
+export async function onFakePhone(): Promise<string> {
+	return FakerService.getInstance().fakePhone();
 }
 
-/** Generates a fake company name. See {@link FakerService.useFakeCompanyName}. */
-export async function useFakeCompanyName(): Promise<string> {
-	return FakerService.getInstance().useFakeCompanyName();
+export async function onFakeCompanyName(): Promise<string> {
+	return FakerService.getInstance().fakeCompanyName();
 }
 
-/** Generates a fake URL. See {@link FakerService.useFakeUrl}. */
-export async function useFakeUrl(): Promise<string> {
-	return FakerService.getInstance().useFakeUrl();
+export async function onFakeUrl(): Promise<string> {
+	return FakerService.getInstance().fakeUrl();
 }
 
-/** Generates lorem-ipsum text. See {@link FakerService.useFakeText}. */
-export async function useFakeText(words = 12): Promise<string> {
-	return FakerService.getInstance().useFakeText(words);
+export async function onFakeText(words = 12): Promise<string> {
+	return FakerService.getInstance().fakeText(words);
 }
 
-/** Generates an integer within an inclusive range. See {@link FakerService.useFakeNumber}. */
-export async function useFakeNumber(min = 0, max = 100): Promise<number> {
-	return FakerService.getInstance().useFakeNumber(min, max);
+export async function onFakeNumber(min = 0, max = 100): Promise<number> {
+	return FakerService.getInstance().fakeNumber(min, max);
 }
 
-/** Generates a random boolean. See {@link FakerService.useFakeBoolean}. */
-export async function useFakeBoolean(): Promise<boolean> {
-	return FakerService.getInstance().useFakeBoolean();
+export async function onFakeBoolean(): Promise<boolean> {
+	return FakerService.getInstance().fakeBoolean();
 }
 
-/** Generates a random date within an optional range. See {@link FakerService.useFakeDate}. */
-export async function useFakeDate(
+export async function onFakeDate(
 	from?: Date | number | string,
 	to?: Date | number | string,
 ): Promise<Date> {
-	return FakerService.getInstance().useFakeDate(from, to);
+	return FakerService.getInstance().fakeDate(from, to);
 }
 
-/** Generates a generic fake vehicle. See {@link FakerService.useFakeVehicle}. */
-export async function useFakeVehicle(): Promise<FakeVehicle> {
-	return FakerService.getInstance().useFakeVehicle();
+export async function onFakeVehicle(): Promise<FakeVehicle> {
+	return FakerService.getInstance().fakeVehicle();
 }
 
-/** Builds an array of fake items from a factory. See {@link FakerService.useFakeList}. */
-export async function useFakeList<T>(
+export async function onFakeList<T>(
 	factory: (index: number) => T | Promise<T>,
 	count: number,
 ): Promise<T[]> {
-	return FakerService.getInstance().useFakeList(factory, count);
+	return FakerService.getInstance().fakeList(factory, count);
 }

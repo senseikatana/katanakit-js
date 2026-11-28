@@ -1,5 +1,5 @@
 export {
 	type NextGuardOptions,
 	type NextProxyHandler,
-	useRequireCapability,
+	onRequireCapability,
 } from "./access.guard.js";

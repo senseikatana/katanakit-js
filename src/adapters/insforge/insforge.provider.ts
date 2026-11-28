@@ -1,5 +1,5 @@
 import type { AuthRequestLike, AuthResult, IAuthProvider } from "@/core/services/auth.service.js";
-import { useBearerToken } from "@/core/services/auth.service.js";
+import { onBearerToken } from "@/core/services/auth.service.js";
 import type { Principal } from "@/schemas/identity.schema.js";
 
 /* -------------------------------------------------------------------------- */
@@ -53,7 +53,7 @@ export interface InsforgeProviderOptions {
 	 * request, which is correct and costs one object per call. Supply your own
 	 * factory if your transport is cheaper.
 	 */
-	useClientFor?: (token: string | null) => Promise<InsforgeAuthClientLike> | InsforgeAuthClientLike;
+	onClientFor?: (token: string | null) => Promise<InsforgeAuthClientLike> | InsforgeAuthClientLike;
 }
 
 /* -------------------------------------------------------------------------- */
@@ -66,7 +66,7 @@ export interface InsforgeProviderOptions {
  * `@insforge/sdk` is loaded lazily: a deployment that resolves sessions through
  * another provider never pays for the import, and never has to install it.
  */
-async function useDefaultClient(options: InsforgeProviderOptions): Promise<InsforgeAuthClientLike> {
+async function onDefaultClient(options: InsforgeProviderOptions): Promise<InsforgeAuthClientLike> {
 	try {
 		const { createClient } = await import("@insforge/sdk");
 		return createClient({
@@ -75,7 +75,7 @@ async function useDefaultClient(options: InsforgeProviderOptions): Promise<Insfo
 		}) as unknown as InsforgeAuthClientLike;
 	} catch (cause) {
 		throw new Error(
-			"[InsForge] cannot load @insforge/sdk — install it with `bun add @insforge/sdk`, or pass `useClientFor`.",
+			"[InsForge] cannot load @insforge/sdk — install it with `bun add @insforge/sdk`, or pass `onClientFor`.",
 			{ cause },
 		);
 	}
@@ -98,31 +98,31 @@ async function useDefaultClient(options: InsforgeProviderOptions): Promise<Insfo
  * @example
  * ```ts
  * import { AuthService } from "katanakit-js";
- * import { useInsforgeAuthProvider } from "katanakit-js/adapters/insforge";
+ * import { onInsforgeAuthProvider } from "katanakit-js/adapters/insforge";
  *
- * AuthService.getInstance().useRegister(
- *   useInsforgeAuthProvider({
+ * AuthService.getInstance().onRegister(
+ *   onInsforgeAuthProvider({
  *     baseUrl: process.env.INSFORGE_URL!,
  *     anonKey: process.env.INSFORGE_ANON_KEY!,
  *   }),
  * );
  * ```
  */
-export function useInsforgeAuthProvider(options: InsforgeProviderOptions): IAuthProvider {
+export function onInsforgeAuthProvider(options: InsforgeProviderOptions): IAuthProvider {
 	const { methods } = options;
-	const useClientFor =
-		options.useClientFor ?? ((_token: string | null) => useDefaultClient(options));
+	const onClientFor =
+		options.onClientFor ?? ((_token: string | null) => onDefaultClient(options));
 
 	return {
 		provider: "insforge",
 		...(methods ? { methods } : {}),
 
-		async useResolve(input: AuthRequestLike): Promise<AuthResult<Principal | null>> {
+		async resolve(input: AuthRequestLike): Promise<AuthResult<Principal | null>> {
 			let client: InsforgeAuthClientLike;
 			let token: string | null;
 			try {
-				token = useBearerToken(input);
-				client = await useClientFor(token);
+				token = onBearerToken(input);
+				client = await onClientFor(token);
 			} catch (cause) {
 				return {
 					data: null,

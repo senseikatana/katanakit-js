@@ -1,6 +1,6 @@
 import type { NextFunction, Request, RequestHandler, Response } from "express";
 
-import { useCan } from "@/core/services/access.service.js";
+import { onCan } from "@/core/services/access.service.js";
 import type { AccessCapability, AccessSubject } from "@/types/index.js";
 
 /**
@@ -14,12 +14,12 @@ import type { AccessCapability, AccessSubject } from "@/types/index.js";
  *
  * @example
  * ```ts
- * useStartAssistant(3000, "localhost", "/assistant", {
- *   guard: useRequireCapability("conversations:use", (request) => request.account ?? null),
+ * onStartAssistant(3000, "localhost", "/assistant", {
+ *   guard: onRequireCapability("conversations:use", (request) => request.account ?? null),
  * });
  * ```
  */
-export function useRequireCapability(
+export function onRequireCapability(
 	capability: AccessCapability,
 	resolveSubject: (request: Request) => AccessSubject | null,
 ): RequestHandler {
@@ -37,7 +37,7 @@ export function useRequireCapability(
 
 		let allowed;
 		try {
-			allowed = useCan(subject, capability);
+			allowed = onCan(subject, capability);
 		} catch {
 			// Malformed subject or unknown role: fail closed at the HTTP boundary.
 			allowed = false;

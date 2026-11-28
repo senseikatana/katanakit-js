@@ -47,9 +47,9 @@ interface ProviderIssue {
  * @example `auth.ts` (module scope — top-level `await` is fine in ESM)
  * ```ts
  * import { betterAuth } from "better-auth";
- * import { useSocialProviders } from "katanakit-js/adapters/better-auth";
+ * import { onSocialProviders } from "katanakit-js/adapters/better-auth";
  *
- * const social = await useSocialProviders({
+ * const social = await onSocialProviders({
  *   google: { clientId: process.env.GOOGLE_CLIENT_ID ?? "", clientSecret: process.env.GOOGLE_CLIENT_SECRET ?? "" },
  *   github: { clientId: process.env.GITHUB_CLIENT_ID ?? "", clientSecret: process.env.GITHUB_CLIENT_SECRET ?? "" },
  * });
@@ -58,7 +58,7 @@ interface ProviderIssue {
  * export const auth = betterAuth({ socialProviders: social.data });
  * ```
  */
-export async function useSocialProviders(
+export async function onSocialProviders(
 	providers: SocialProviders,
 ): Promise<AuthResult<SocialProviders>> {
 	if (!isRecord(providers)) {

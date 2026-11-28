@@ -33,7 +33,7 @@ export const YoutubeThumbnailQualitySchema = z.enum([
 	"maxresdefault",
 ]);
 
-/** Input for `useBuildVideoEmbed` (core) — one `src`, unified output. */
+/** Input for `onBuildVideoEmbed` (core) — one `src`, unified output. */
 export const SmartVideoOptionsSchema = z.object({
 	/** YouTube URL/id, Vimeo URL/id, or direct `.mp4`/`.webm` URL. */
 	src: z.string().min(1),

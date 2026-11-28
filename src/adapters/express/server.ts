@@ -3,7 +3,7 @@ import type { IncomingMessage } from "node:http";
 import cors from "cors";
 import express, { type Application, type NextFunction, type Request, type Response } from "express";
 
-import { useLogger } from "@/core/services/logger.service.js";
+import { onLogger } from "@/core/services/logger.service.js";
 
 import router from "./router.js";
 
@@ -20,9 +20,9 @@ type RequestWithRawBody = IncomingMessage & { rawBody?: Buffer };
  *
  * @example
  * ```ts
- * const app = ExpressService.getInstance().useCreate();
- * app.use("/assistant", useCreateAssistantRouter());
- * ExpressService.getInstance().useStart(3000, "localhost");
+ * const app = ExpressService.getInstance().onCreate();
+ * app.use("/assistant", onCreateAssistantRouter());
+ * ExpressService.getInstance().onStart(3000, "localhost");
  * ```
  */
 export class ExpressService {
@@ -35,9 +35,7 @@ export class ExpressService {
 	/** Whether the error handler / 404 catch-all has been registered. */
 	private finalized = false;
 
-	/**
-	 * Constructor privado - enforce singleton.
-	 */
+	/** Constructor privado - enforce singleton. */
 	private constructor() {}
 
 	/**
@@ -59,7 +57,7 @@ export class ExpressService {
 	 * @param request - The Express request.
 	 * @returns The raw body buffer, or `undefined` when not available.
 	 */
-	useGetRawBody(request: Request): Buffer | undefined {
+	onGetRawBody(request: Request): Buffer | undefined {
 		return (request as unknown as RequestWithRawBody).rawBody;
 	}
 
@@ -72,10 +70,10 @@ export class ExpressService {
 	 * @example
 	 * ```ts
 	 * const expressApp = express();
-	 * useExpressSetupMiddlewares(expressApp);
+	 * onExpressSetupMiddlewares(expressApp);
 	 * ```
 	 */
-	private useSetupMiddlewares(expressApp: Application): void {
+	private onSetupMiddlewares(expressApp: Application): void {
 		const origins = (process.env.CORS_ORIGINS?.split(",") ?? ["http://localhost:3000"])
 			.map((origin) => origin.trim())
 			.filter(Boolean);
@@ -105,11 +103,11 @@ export class ExpressService {
 	 *
 	 * @example
 	 * ```ts
-	 * useExpressSetupRoutes(expressApp);
+	 * onExpressSetupRoutes(expressApp);
 	 * // GET /health returns { status: "ok", timestamp: "..." }
 	 * ```
 	 */
-	private useSetupRoutes(expressApp: Application): void {
+	private onSetupRoutes(expressApp: Application): void {
 		expressApp.get("/health", (_request: Request, response: Response) => {
 			return response.json({
 				status: "ok",
@@ -128,13 +126,13 @@ export class ExpressService {
 	 *
 	 * @example
 	 * ```ts
-	 * useExpressSetupErrorHandling(expressApp);
+	 * onExpressSetupErrorHandling(expressApp);
 	 * // Unhandled errors return 500, unknown routes return 404
 	 * ```
 	 */
-	private useSetupErrorHandling(expressApp: Application): void {
+	private onSetupErrorHandling(expressApp: Application): void {
 		expressApp.use((err: Error, _req: Request, res: Response, _next: NextFunction) => {
-			useLogger("Unhandled error:", err, "error");
+			onLogger("Unhandled error:", err, "error");
 			res.status(500).json({ error: "Internal Server Error" });
 		});
 
@@ -145,42 +143,42 @@ export class ExpressService {
 
 	/**
 	 * Create and configure the Express application. Mount channel routers on the
-	 * returned app BEFORE calling {@link useFinalize} / {@link useStart},
+	 * returned app BEFORE calling {@link onFinalize} / {@link onStart},
 	 * otherwise the 404 catch-all will shadow them.
 	 *
 	 * @returns Configured Express Application instance
 	 *
 	 * @example
 	 * ```ts
-	 * const expressApp = ExpressService.getInstance().useCreate();
-	 * expressApp.use("/assistant", useCreateAssistantRouter());
+	 * const expressApp = ExpressService.getInstance().onCreate();
+	 * expressApp.use("/assistant", onCreateAssistantRouter());
 	 * ```
 	 */
-	useCreate(): Application {
+	onCreate(): Application {
 		if (this.app) return this.app;
 
 		this.app = express();
-		this.useSetupMiddlewares(this.app);
-		this.useSetupRoutes(this.app);
+		this.onSetupMiddlewares(this.app);
+		this.onSetupRoutes(this.app);
 
 		return this.app;
 	}
 
 	/**
 	 * Registers the error handler and 404 catch-all. Idempotent. Call this after
-	 * mounting every channel router so it runs last. {@link useStart}
+	 * mounting every channel router so it runs last. {@link onStart}
 	 * invokes it automatically.
 	 *
 	 * @example
 	 * ```ts
-	 * ExpressService.getInstance().useGetApp().use("/assistant", useCreateAssistantRouter());
-	 * ExpressService.getInstance().useFinalize();
+	 * ExpressService.getInstance().onGetApp().use("/assistant", onCreateAssistantRouter());
+	 * ExpressService.getInstance().onFinalize();
 	 * ```
 	 */
-	useFinalize(): void {
+	onFinalize(): void {
 		if (this.finalized) return;
 		this.finalized = true;
-		this.useSetupErrorHandling(this.useCreate());
+		this.onSetupErrorHandling(this.onCreate());
 	}
 
 	/**
@@ -192,19 +190,19 @@ export class ExpressService {
 	 *
 	 * @example
 	 * ```ts
-	 * ExpressService.getInstance().useStart(3000, "localhost");
+	 * ExpressService.getInstance().onStart(3000, "localhost");
 	 * // Server running on http://localhost:3000
 	 * ```
 	 */
-	useStart(port = 3000, host = "localhost"): void {
+	onStart(port = 3000, host = "localhost"): void {
 		if (this.started) return;
 		this.started = true;
 
-		this.useFinalize();
-		const expressApp = this.useCreate();
+		this.onFinalize();
+		const expressApp = this.onCreate();
 
 		expressApp.listen(port, host, () => {
-			useLogger(`Server running on http://${host}:${port}`);
+			onLogger(`Server running on http://${host}:${port}`);
 		});
 	}
 
@@ -215,12 +213,12 @@ export class ExpressService {
 	 *
 	 * @example
 	 * ```ts
-	 * const expressApp = ExpressService.getInstance().useGetApp();
+	 * const expressApp = ExpressService.getInstance().onGetApp();
 	 * expressApp.get("/custom", (req, res) => res.json({ ok: true }));
 	 * ```
 	 */
-	useGetApp(): Application {
-		return this.useCreate();
+	onGetApp(): Application {
+		return this.onCreate();
 	}
 }
 
@@ -235,38 +233,38 @@ export class ExpressService {
  * @param request - The Express request.
  * @returns The raw body buffer, or `undefined` when not available.
  */
-export function useGetRawBody(request: Request): Buffer | undefined {
-	return ExpressService.getInstance().useGetRawBody(request);
+export function onGetRawBody(request: Request): Buffer | undefined {
+	return ExpressService.getInstance().onGetRawBody(request);
 }
 
 /**
  * Create and configure the Express application. Mount channel routers on the
- * returned app BEFORE calling {@link useExpressFinalize} / {@link useExpressStart},
+ * returned app BEFORE calling {@link onExpressFinalize} / {@link onExpressStart},
  * otherwise the 404 catch-all will shadow them.
  *
  * @returns Configured Express Application instance
  *
  * @example
  * ```ts
- * const expressApp = useExpressCreate();
- * expressApp.use("/assistant", useCreateAssistantRouter());
- * useExpressStart();
+ * const expressApp = onExpressCreate();
+ * expressApp.use("/assistant", onCreateAssistantRouter());
+ * onExpressStart();
  * ```
  */
-export const useExpressCreate = (): Application => ExpressService.getInstance().useCreate();
+export const onExpressCreate = (): Application => ExpressService.getInstance().onCreate();
 
 /**
  * Registers the error handler and 404 catch-all. Idempotent. Call this after
- * mounting every channel router so it runs last. {@link useExpressStart}
+ * mounting every channel router so it runs last. {@link onExpressStart}
  * invokes it automatically.
  *
  * @example
  * ```ts
- * useExpressGetApp().use("/assistant", useCreateAssistantRouter());
- * useExpressFinalize();
+ * onExpressGetApp().use("/assistant", onCreateAssistantRouter());
+ * onExpressFinalize();
  * ```
  */
-export const useExpressFinalize = (): void => ExpressService.getInstance().useFinalize();
+export const onExpressFinalize = (): void => ExpressService.getInstance().onFinalize();
 
 /**
  * Start the Express HTTP server. Idempotent - subsequent calls are no-ops.
@@ -277,12 +275,12 @@ export const useExpressFinalize = (): void => ExpressService.getInstance().useFi
  *
  * @example
  * ```ts
- * useExpressStart(3000, "localhost");
+ * onExpressStart(3000, "localhost");
  * // Server running on http://localhost:3000
  * ```
  */
-export const useExpressStart = (port = 3000, host = "localhost"): void =>
-	ExpressService.getInstance().useStart(port, host);
+export const onExpressStart = (port = 3000, host = "localhost"): void =>
+	ExpressService.getInstance().onStart(port, host);
 
 /**
  * Get the Express application instance. Creates it if it doesn't exist.
@@ -291,8 +289,8 @@ export const useExpressStart = (port = 3000, host = "localhost"): void =>
  *
  * @example
  * ```ts
- * const expressApp = useExpressGetApp();
+ * const expressApp = onExpressGetApp();
  * expressApp.get("/custom", (req, res) => res.json({ ok: true }));
  * ```
  */
-export const useExpressGetApp = (): Application => ExpressService.getInstance().useGetApp();
+export const onExpressGetApp = (): Application => ExpressService.getInstance().onGetApp();

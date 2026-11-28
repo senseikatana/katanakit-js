@@ -19,18 +19,18 @@ import type { FetchResult } from "@/types/index.js";
  *
  * @example
  * ```ts
- * import { useSafeJson } from "katanakit-js/adapters/hono";
- * import { useGetApi } from "katanakit-js";
+ * import { onSafeJson } from "katanakit-js/adapters/hono";
+ * import { onGetApi } from "katanakit-js";
  *
  * app.get("/products/:id", async (c) => {
- *   const result = await useGetApi("shop", "productById", {
+ *   const result = await onGetApi("shop", "productById", {
  *     params: { id: c.req.param("id") },
  *   });
- *   return useSafeJson(c, result); // 200, upstream 4xx/5xx, or 500
+ *   return onSafeJson(c, result); // 200, upstream 4xx/5xx, or 500
  * });
  * ```
  */
-export function useSafeJson<T>(
+export function onSafeJson<T>(
 	context: Context,
 	result: FetchResult<T>,
 	fallbackStatus: ContentfulStatusCode = 500,

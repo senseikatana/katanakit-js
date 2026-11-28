@@ -1,7 +1,7 @@
-import { useCreateSignal } from "@/core/services/reactive.service.js";
+import { onCreateSignal } from "@/core/services/reactive.service.js";
 import type { SignalGetter, SignalSetter, StorageTarget } from "@/types/index.js";
 
-import { useGetStorage, useSetStorage } from "./storage.service.js";
+import { onGetStorage, onSetStorage } from "./storage.service.js";
 
 /**
  * Creates a signal that persists its value to a storage backend
@@ -10,8 +10,8 @@ import { useGetStorage, useSetStorage } from "./storage.service.js";
  *
  * This lives in the infrastructure layer, not in `core`, because it is the one
  * reactive helper that performs real I/O. Core stays free of runtime I/O; the
- * pure signal primitives (`useCreateSignal`, `useCreateEffect`,
- * `useCreateMemo`, …) remain in `core/services/reactive.service.ts`.
+ * pure signal primitives (`onCreateSignal`, `onCreateEffect`,
+ * `onCreateMemo`, …) remain in `core/services/reactive.service.ts`.
  *
  * @typeParam T - The signal value type.
  * @param key - Storage key.
@@ -22,14 +22,14 @@ import { useGetStorage, useSetStorage } from "./storage.service.js";
  *
  * @example
  * ```ts
- * import { useCreateStorageSignal } from "katanakit-js";
+ * import { onCreateStorageSignal } from "katanakit-js";
  *
- * const [theme, setTheme] = useCreateStorageSignal("theme", "dark");
+ * const [theme, setTheme] = onCreateStorageSignal("theme", "dark");
  * theme(); // "dark" (or whatever was stored)
  * setTheme("light"); // persists to localStorage
  * ```
  */
-export function useCreateStorageSignal<T>(
+export function onCreateStorageSignal<T>(
 	key: string,
 	fallbackValue: T,
 	target: StorageTarget = "localStorage",
@@ -37,18 +37,18 @@ export function useCreateStorageSignal<T>(
 	let initial: T = fallbackValue;
 
 	// StorageStrategy implementations never throw: unavailable backends return null.
-	const stored = useGetStorage<T>(key, target);
+	const stored = onGetStorage<T>(key, target);
 	if (stored !== null && stored !== undefined) {
 		initial = stored;
 	}
 
-	const [get, set] = useCreateSignal<T>(initial);
+	const [get, set] = onCreateSignal<T>(initial);
 
 	const setWithStorage: SignalSetter<T> = (nextValue) => {
 		set((prev) => {
 			const newValue = typeof nextValue === "function" ? (nextValue as (p: T) => T)(prev) : nextValue;
 
-			useSetStorage(key, newValue, target);
+			onSetStorage(key, newValue, target);
 
 			return newValue;
 		});

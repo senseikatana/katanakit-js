@@ -22,29 +22,29 @@ import { FrankfurterCurrencyProvider } from "./frankfurter.service.js";
  * on every use is fine and a provider you injected yourself is never replaced.
  *
  * @param options - Provider and cache TTL. `ttlMs` is applied through
- * `useSetTtlMs`, so it also works on the shared instance.
+ * `onSetTtlMs`, so it also works on the shared instance.
  * @returns The shared {@link CurrencyConverterService} (Singleton).
  *
  * @example
  * ```ts
- * import { useCurrencyConverter } from "katanakit-js";
+ * import { onCurrencyConverter } from "katanakit-js";
  *
- * const currency = useCurrencyConverter();
- * const unsubscribe = currency.useSubscribe({ onRatesUpdate: (s) => render(s) });
+ * const currency = onCurrencyConverter();
+ * const unsubscribe = currency.subscribe({ onRatesUpdate: (s) => render(s) });
  * ```
  */
-export function useCurrencyConverter(
+export function onCurrencyConverter(
 	options: CurrencyConverterServiceOptions = {},
 ): CurrencyConverterService {
 	const service = CurrencyConverterService.getInstance();
 
 	if (options.provider) {
-		service.useSetProvider(options.provider);
-	} else if (!service.useHasProvider()) {
-		service.useSetProvider(FrankfurterCurrencyProvider.getInstance());
+		service.setProvider(options.provider);
+	} else if (!service.hasProvider()) {
+		service.setProvider(FrankfurterCurrencyProvider.getInstance());
 	}
 
-	if (options.ttlMs !== undefined) service.useSetTtlMs(options.ttlMs);
+	if (options.ttlMs !== undefined) service.setTtlMs(options.ttlMs);
 
 	return service;
 }
@@ -53,7 +53,7 @@ export function useCurrencyConverter(
  * Converts an amount between two currencies against ECB reference rates.
  *
  * Conversion and formatting are separate concerns: this returns numbers, and
- * {@link useFormatCurrency} turns them into display strings.
+ * {@link onFormatCurrency} turns them into display strings.
  *
  * @param options - Amount, source and target currency.
  * @returns `{ data, error, ok }` — never throws. `converted` has exactly 2
@@ -61,20 +61,20 @@ export function useCurrencyConverter(
  *
  * @example
  * ```ts
- * import { useConvertCurrency, useFormatCurrency } from "katanakit-js";
+ * import { onConvertCurrency, onFormatCurrency } from "katanakit-js";
  *
- * const result = await useConvertCurrency({ amount: 100, from: "USD", to: "EUR" });
+ * const result = await onConvertCurrency({ amount: 100, from: "USD", to: "EUR" });
  * if (result.ok) {
  *   console.log(result.data.converted, result.data.date);
- *   console.log(useFormatCurrency({ amount: result.data.converted, currency: "EUR", locale: "es", digits: 2 }));
+ *   console.log(onFormatCurrency({ amount: result.data.converted, currency: "EUR", locale: "es", digits: 2 }));
  *   // "88,87 €"
  * }
  * ```
  */
-export async function useConvertCurrency(
+export async function onConvertCurrency(
 	options: CurrencyConvertOptions,
 ): Promise<SafeResult<CurrencyConversion>> {
-	return useCurrencyConverter().useConvert(options);
+	return onCurrencyConverter().convert(options);
 }
 
 /**
@@ -86,17 +86,17 @@ export async function useConvertCurrency(
  *
  * @example
  * ```ts
- * import { useGetExchangeRate } from "katanakit-js";
+ * import { onGetExchangeRate } from "katanakit-js";
  *
- * const rate = await useGetExchangeRate("USD", "EUR");
+ * const rate = await onGetExchangeRate("USD", "EUR");
  * if (rate.ok) console.log(rate.data); // 0.88865
  * ```
  */
-export async function useGetExchangeRate(
+export async function onGetExchangeRate(
 	from: Currency,
 	to: Currency,
 ): Promise<SafeResult<number>> {
-	return useCurrencyConverter().useGetRate(from, to);
+	return onCurrencyConverter().getRate(from, to);
 }
 
 /**
@@ -107,11 +107,11 @@ export async function useGetExchangeRate(
  *
  * @example
  * ```ts
- * await useRefreshExchangeRates();
+ * await onRefreshExchangeRates();
  * ```
  */
-export async function useRefreshExchangeRates(): Promise<SafeResult<CurrencyRateSnapshot>> {
-	return useCurrencyConverter().useRefreshRates();
+export async function onRefreshExchangeRates(): Promise<SafeResult<CurrencyRateSnapshot>> {
+	return onCurrencyConverter().refreshRates();
 }
 
 /**
@@ -122,12 +122,12 @@ export async function useRefreshExchangeRates(): Promise<SafeResult<CurrencyRate
  *
  * @example
  * ```ts
- * import { useSubscribeRates } from "katanakit-js";
+ * import { onSubscribeRates } from "katanakit-js";
  *
- * const off = useSubscribeRates({ onRatesUpdate: (s) => render(s) });
+ * const off = onSubscribeRates({ onRatesUpdate: (s) => render(s) });
  * off();
  * ```
  */
-export function useSubscribeRates(events: CurrencyRateEvents): () => void {
-	return useCurrencyConverter().useSubscribe(events);
+export function onSubscribeRates(events: CurrencyRateEvents): () => void {
+	return onCurrencyConverter().subscribe(events);
 }

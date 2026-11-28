@@ -3,21 +3,21 @@ export type {
 	InsforgeProviderOptions,
 	InsforgeUserLike,
 } from "./insforge.provider.js";
-export { useInsforgeAuthProvider } from "./insforge.provider.js";
+export { onInsforgeAuthProvider } from "./insforge.provider.js";
 export {
 	defineInsforgeConfig,
-	useGetInsforgeClient,
-	useIfDelete,
-	useIfDownload,
-	useIfGetPublicUrl,
-	useIfInsert,
-	useIfInvokeFunction,
-	useIfListObjects,
-	useIfRemove,
-	useIfRpc,
-	useIfSelect,
-	useIfUpdate,
-	useIfUpload,
+	onGetInsforgeClient,
+	onIfDelete,
+	onIfDownload,
+	onIfGetPublicUrl,
+	onIfInsert,
+	onIfInvokeFunction,
+	onIfListObjects,
+	onIfRemove,
+	onIfRpc,
+	onIfSelect,
+	onIfUpdate,
+	onIfUpload,
 } from "./insforge.service.js";
 export type {
 	IfConfig,

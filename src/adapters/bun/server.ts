@@ -1,17 +1,17 @@
 /// <reference types="bun-types" />
 
-import { type DummyJsonRoutes, useBuildDummyJsonRoutes } from "./routes.js";
+import { type DummyJsonRoutes, onBuildDummyJsonRoutes } from "./routes.js";
 
 /** Module-level Bun server singleton. */
 let server: Bun.Server<undefined> | null = null;
 
-/** Options accepted by {@link useBunCreate}. */
+/** Options accepted by {@link onBunCreate}. */
 export interface BunServerOptions {
 	/** Port to listen on (default `3000`). */
 	port?: string | number;
 	/** Hostname to bind to (default `"localhost"`). */
 	hostname?: string;
-	/** Route table (defaults to {@link useBuildDummyJsonRoutes}). */
+	/** Route table (defaults to {@link onBuildDummyJsonRoutes}). */
 	routes?: DummyJsonRoutes;
 	/** Optional fallback handler for unmatched routes. */
 	fetch?: (req: Request, server: Bun.Server<undefined>) => Response | Promise<Response>;
@@ -28,21 +28,21 @@ export interface BunServerOptions {
  *
  * @example
  * ```ts
- * import { dummyJsonApiConfig, useBunCreate } from "katanakit-js/adapters/bun";
+ * import { dummyJsonApiConfig, onBunCreate } from "katanakit-js/adapters/bun";
  * import { defineApiConfig } from "katanakit-js";
  *
  * defineApiConfig(dummyJsonApiConfig);
- * const server = useBunCreate({ port: 3000 });
+ * const server = onBunCreate({ port: 3000 });
  * console.log(`Server running at ${server.url}`);
  * ```
  */
-export function useBunCreate(options: BunServerOptions = {}): Bun.Server<undefined> {
+export function onBunCreate(options: BunServerOptions = {}): Bun.Server<undefined> {
 	if (server) return server;
 
 	server = Bun.serve<undefined>({
 		port: options.port ?? 3000,
 		hostname: options.hostname ?? "localhost",
-		routes: options.routes ?? useBuildDummyJsonRoutes(),
+		routes: options.routes ?? onBuildDummyJsonRoutes(),
 		...(options.fetch ? { fetch: options.fetch } : {}),
 	});
 
@@ -56,16 +56,16 @@ export function useBunCreate(options: BunServerOptions = {}): Bun.Server<undefin
  * @param hostname - Hostname to bind to (default `"localhost"`).
  * @returns The running {@link Bun.Server}.
  */
-export function useBunStart(port?: string | number, hostname?: string): Bun.Server<undefined> {
-	return useBunCreate({ port, hostname });
+export function onBunStart(port?: string | number, hostname?: string): Bun.Server<undefined> {
+	return onBunCreate({ port, hostname });
 }
 
 /**
- * Returns the current Bun server singleton, or `null` before {@link useBunCreate}.
+ * Returns the current Bun server singleton, or `null` before {@link onBunCreate}.
  *
  * @returns The {@link Bun.Server} or `null`.
  */
-export function useBunGetServer(): Bun.Server<undefined> | null {
+export function onBunGetServer(): Bun.Server<undefined> | null {
 	return server;
 }
 
@@ -75,7 +75,7 @@ export function useBunGetServer(): Bun.Server<undefined> | null {
  * @param closeActiveConnections - Immediately terminate in-flight requests.
  * @returns A promise that resolves once all connections are closed.
  */
-export async function useBunStop(closeActiveConnections = false): Promise<void> {
+export async function onBunStop(closeActiveConnections = false): Promise<void> {
 	if (server) {
 		await server.stop(closeActiveConnections);
 		server = null;

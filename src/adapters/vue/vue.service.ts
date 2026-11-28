@@ -10,11 +10,11 @@ import {
 	watch,
 } from "vue";
 
-import { useFetch } from "@/core/services/http.service.js";
+import { onFetch } from "@/core/services/http.service.js";
 import type { ApiError, FetchResult, UrlOptions } from "@/types/index.js";
 
 /**
- * Reactive state exposed by the {@link useRequest} composable.
+ * Reactive state exposed by the {@link onRequest} composable.
  */
 export interface RequestState<T> {
 	/** The resolved data on success, `null` otherwise. */
@@ -38,23 +38,23 @@ export interface RequestState<T> {
  * When `options` is a Vue `Ref`, the request re-runs automatically whenever the
  * ref changes (deep watch), so URL params or query params can drive refetching.
  *
- * @param apiName - Name of the registered API (see `useInitApis`).
+ * @param apiName - Name of the registered API (see `onInitApis`).
  * @param endpointName - Name of the endpoint inside that API.
  * @param options - Optional `UrlOptions` (path/query params), plain or reactive.
  * @returns Reactive `{ data, error, loading, refetch }`.
  *
  * @example
  * ```ts
- * import { useRequest } from "katanakit-js/adapters/vue";
+ * import { onRequest } from "katanakit-js/adapters/vue";
  *
- * const { data, error, loading } = useRequest<{ name: string }>(
+ * const { data, error, loading } = onRequest<{ name: string }>(
  *   "pokeapi",
  *   "pokemonById",
  *   { params: { id: 25 } },
  * );
  * ```
  */
-export function useRequest<T>(
+export function onRequest<T>(
 	apiName: string,
 	endpointName: string,
 	options?: MaybeRef<UrlOptions>,
@@ -76,7 +76,7 @@ export function useRequest<T>(
 		loading.value = true;
 		error.value = null;
 
-		const result: FetchResult<T> = await useFetch<T>(apiName, endpointName, {
+		const result: FetchResult<T> = await onFetch<T>(apiName, endpointName, {
 			method: "GET",
 			...unref(options),
 			signal: controller.signal,

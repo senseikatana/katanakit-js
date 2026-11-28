@@ -1,10 +1,10 @@
 import { Injectable, type LoggerService as NestLoggerService } from "@nestjs/common";
 
 import {
-	useLogger,
-	useLoggerError,
-	useLoggerTable,
-	useLoggerWarn,
+	onLogger,
+	onLoggerError,
+	onLoggerTable,
+	onLoggerWarn,
 } from "@/core/services/logger.service.js";
 
 /** Renders any Nest log payload as the string KatanaKit's logger expects. */
@@ -40,27 +40,27 @@ function format(message: unknown): string {
 @Injectable()
 export class KatanaLogger implements NestLoggerService {
 	log(message: unknown, ...optionalParams: unknown[]): void {
-		useLogger(format(message), optionalParams.length ? optionalParams : undefined);
+		onLogger(format(message), optionalParams.length ? optionalParams : undefined);
 	}
 
 	error(message: unknown, ...optionalParams: unknown[]): void {
-		useLoggerError(format(message), optionalParams.length ? optionalParams : undefined);
+		onLoggerError(format(message), optionalParams.length ? optionalParams : undefined);
 	}
 
 	warn(message: unknown, ...optionalParams: unknown[]): void {
-		useLoggerWarn(format(message), optionalParams.length ? optionalParams : undefined);
+		onLoggerWarn(format(message), optionalParams.length ? optionalParams : undefined);
 	}
 
 	debug(message: unknown, ...optionalParams: unknown[]): void {
-		useLogger(format(message), optionalParams.length ? optionalParams : undefined);
+		onLogger(format(message), optionalParams.length ? optionalParams : undefined);
 	}
 
 	verbose(message: unknown, ...optionalParams: unknown[]): void {
-		useLogger(format(message), optionalParams.length ? optionalParams : undefined);
+		onLogger(format(message), optionalParams.length ? optionalParams : undefined);
 	}
 
 	/** KatanaKit extra: pretty-prints tabular data through `console.table`. */
 	table(data: unknown): void {
-		useLoggerTable(data);
+		onLoggerTable(data);
 	}
 }

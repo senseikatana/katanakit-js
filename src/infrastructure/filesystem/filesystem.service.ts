@@ -11,7 +11,7 @@ import type {
 	WriteFileOptions,
 } from "@/types/index.js";
 
-import { useGetDirname, useIsNode, useJoinPath, useResolvePath } from "./path.service.js";
+import { onGetDirname, onIsNode, onJoinPath, onResolvePath } from "./path.service.js";
 
 // ============================================================
 // Filesystem facade — Node/Bun I/O with Safe Results (never throws).
@@ -70,15 +70,12 @@ function createUnavailableError(): FilesystemError {
 	};
 }
 
-/**
- * Internal runner: guards the runtime, loads `node:fs/promises` lazily and
- * wraps the operation into a Safe Result (`{ data, error, ok }`).
- */
+/** Internal runner: guards the runtime, loads `node:fs/promises` lazily and wraps the operation into a Safe Result (`{ data, error, ok }`). */
 async function runFs<T>(
 	targetPath: string | undefined,
 	operation: (fs: FsPromises) => Promise<T>,
 ): Promise<FilesystemResult<T>> {
-	if (!useIsNode()) {
+	if (!onIsNode()) {
 		return { data: null, error: createUnavailableError(), ok: false };
 	}
 
@@ -128,13 +125,13 @@ function parseJson<T>(raw: string, path: string, schema?: ZodType<T>): T {
  *
  * @example
  * ```ts
- * import { useReadFile } from "katanakit-js";
+ * import { onReadFile } from "katanakit-js";
  *
- * const result = await useReadFile("data/books.json");
+ * const result = await onReadFile("data/books.json");
  * if (result.ok) console.log(result.data);
  * ```
  */
-export async function useReadFile(
+export async function onReadFile(
 	path: string,
 	encoding: FileEncoding = "utf8",
 ): Promise<FilesystemResult<string>> {
@@ -149,11 +146,11 @@ export async function useReadFile(
  *
  * @example
  * ```ts
- * const result = await useReadFileBuffer("assets/logo.png");
+ * const result = await onReadFileBuffer("assets/logo.png");
  * if (result.ok) upload(result.data);
  * ```
  */
-export async function useReadFileBuffer(path: string): Promise<FilesystemResult<Uint8Array>> {
+export async function onReadFileBuffer(path: string): Promise<FilesystemResult<Uint8Array>> {
 	return runFs(path, (fs) => fs.readFile(path));
 }
 
@@ -166,11 +163,11 @@ export async function useReadFileBuffer(path: string): Promise<FilesystemResult<
  *
  * @example
  * ```ts
- * const result = await useHashFile("image.iso"); // sha256
- * const md5 = await useHashFile("image.iso", "md5");
+ * const result = await onHashFile("image.iso"); // sha256
+ * const md5 = await onHashFile("image.iso", "md5");
  * ```
  */
-export async function useHashFile(
+export async function onHashFile(
 	path: string,
 	algorithm: FileHashAlgorithm = "sha256",
 ): Promise<FilesystemResult<string>> {
@@ -197,16 +194,16 @@ export async function useHashFile(
  *
  * @example
  * ```ts
- * const check = await useVerifyFileHash("image.iso", "e3b0c442…");
+ * const check = await onVerifyFileHash("image.iso", "e3b0c442…");
  * if (check.ok && !check.data) throw new Error("checksum mismatch");
  * ```
  */
-export async function useVerifyFileHash(
+export async function onVerifyFileHash(
 	path: string,
 	expected: string,
 	algorithm: FileHashAlgorithm = "sha256",
 ): Promise<FilesystemResult<boolean>> {
-	const hashed = await useHashFile(path, algorithm);
+	const hashed = await onHashFile(path, algorithm);
 	if (!hashed.ok) return hashed;
 	return {
 		data: hashed.data.toLowerCase() === expected.trim().toLowerCase(),
@@ -225,10 +222,10 @@ export async function useVerifyFileHash(
  *
  * @example
  * ```ts
- * const result = await useWriteFile("logs/app.log", "started\n");
+ * const result = await onWriteFile("logs/app.log", "started\n");
  * ```
  */
-export async function useWriteFile(
+export async function onWriteFile(
 	path: string,
 	data: string | Uint8Array,
 	options?: WriteFileOptions,
@@ -249,10 +246,10 @@ export async function useWriteFile(
  *
  * @example
  * ```ts
- * await useAppendFile("logs/app.log", "request handled\n");
+ * await onAppendFile("logs/app.log", "request handled\n");
  * ```
  */
-export async function useAppendFile(
+export async function onAppendFile(
 	path: string,
 	data: string | Uint8Array,
 	options?: WriteFileOptions,
@@ -276,10 +273,10 @@ export async function useAppendFile(
  * import { z } from "zod";
  *
  * const BookSchema = z.object({ title: z.string() });
- * const result = await useReadJsonFile("data/books.json", BookSchema);
+ * const result = await onReadJsonFile("data/books.json", BookSchema);
  * ```
  */
-export async function useReadJsonFile<T = unknown>(
+export async function onReadJsonFile<T = unknown>(
 	path: string,
 	schema?: ZodType<T>,
 ): Promise<FilesystemResult<T>> {
@@ -296,10 +293,10 @@ export async function useReadJsonFile<T = unknown>(
  *
  * @example
  * ```ts
- * await useWriteJsonFile("data/books.json", books);
+ * await onWriteJsonFile("data/books.json", books);
  * ```
  */
-export async function useWriteJsonFile(
+export async function onWriteJsonFile(
 	path: string,
 	data: unknown,
 	options?: { pretty?: boolean },
@@ -320,11 +317,11 @@ export async function useWriteJsonFile(
  *
  * @example
  * ```ts
- * const result = await useReadDir("content", { recursive: true });
+ * const result = await onReadDir("content", { recursive: true });
  * if (result.ok) result.data.filter((entry) => entry.isFile);
  * ```
  */
-export async function useReadDir(
+export async function onReadDir(
 	path: string,
 	options?: ReadDirOptions,
 ): Promise<FilesystemResult<ReadDirEntry[]>> {
@@ -336,7 +333,7 @@ export async function useReadDir(
 		return Promise.all(
 			entries.map(async (entry) => ({
 				name: entry.name,
-				path: await useJoinPath(entry.parentPath ?? path, entry.name),
+				path: await onJoinPath(entry.parentPath ?? path, entry.name),
 				isFile: entry.isFile(),
 				isDirectory: entry.isDirectory(),
 			})),
@@ -352,10 +349,10 @@ export async function useReadDir(
  *
  * @example
  * ```ts
- * await useEnsureDir("data/cache/books");
+ * await onEnsureDir("data/cache/books");
  * ```
  */
-export async function useEnsureDir(path: string): Promise<FilesystemResult<string>> {
+export async function onEnsureDir(path: string): Promise<FilesystemResult<string>> {
 	return runFs(path, async (fs) => {
 		await fs.mkdir(path, { recursive: true });
 		return path;
@@ -371,13 +368,13 @@ export async function useEnsureDir(path: string): Promise<FilesystemResult<strin
  *
  * @example
  * ```ts
- * if (await useFileExists("data/books.json")) {
+ * if (await onFileExists("data/books.json")) {
  *   // read it
  * }
  * ```
  */
-export async function useFileExists(path: string): Promise<boolean> {
-	if (!useIsNode()) return false;
+export async function onFileExists(path: string): Promise<boolean> {
+	if (!onIsNode()) return false;
 
 	try {
 		const fs = await import("node:fs/promises");
@@ -396,11 +393,11 @@ export async function useFileExists(path: string): Promise<boolean> {
  *
  * @example
  * ```ts
- * const result = await useGetFileStats("assets/logo.png");
+ * const result = await onGetFileStats("assets/logo.png");
  * if (result.ok) console.log(result.data.size);
  * ```
  */
-export async function useGetFileStats(path: string): Promise<FilesystemResult<FileStats>> {
+export async function onGetFileStats(path: string): Promise<FilesystemResult<FileStats>> {
 	return runFs(path, async (fs) => {
 		const stats = await fs.stat(path);
 		return {
@@ -426,10 +423,10 @@ export async function useGetFileStats(path: string): Promise<FilesystemResult<Fi
  *
  * @example
  * ```ts
- * await useCopyFile("data/books.json", "backup/books.json");
+ * await onCopyFile("data/books.json", "backup/books.json");
  * ```
  */
-export async function useCopyFile(
+export async function onCopyFile(
 	source: string,
 	destination: string,
 	options?: { overwrite?: boolean },
@@ -450,10 +447,10 @@ export async function useCopyFile(
  *
  * @example
  * ```ts
- * await useMoveFile("data/draft.json", "data/books.json");
+ * await onMoveFile("data/draft.json", "data/books.json");
  * ```
  */
-export async function useMoveFile(
+export async function onMoveFile(
 	source: string,
 	destination: string,
 ): Promise<FilesystemResult<string>> {
@@ -471,10 +468,10 @@ export async function useMoveFile(
  *
  * @example
  * ```ts
- * await useRemoveFile("data/cache/books.json");
+ * await onRemoveFile("data/cache/books.json");
  * ```
  */
-export async function useRemoveFile(path: string): Promise<FilesystemResult<string>> {
+export async function onRemoveFile(path: string): Promise<FilesystemResult<string>> {
 	return runFs(path, async (fs) => {
 		await fs.unlink(path);
 		return path;
@@ -491,10 +488,10 @@ export async function useRemoveFile(path: string): Promise<FilesystemResult<stri
  *
  * @example
  * ```ts
- * await useRemoveDir("data/cache");
+ * await onRemoveDir("data/cache");
  * ```
  */
-export async function useRemoveDir(
+export async function onRemoveDir(
 	path: string,
 	options?: { force?: boolean; recursive?: boolean },
 ): Promise<FilesystemResult<string>> {
@@ -509,8 +506,8 @@ export async function useRemoveDir(
 
 /** Resolves `relativePath` against the directory of `importMetaUrl`. */
 async function resolveModulePath(importMetaUrl: string, relativePath: string): Promise<string> {
-	const base = await useGetDirname(importMetaUrl);
-	return useResolvePath(base, relativePath);
+	const base = await onGetDirname(importMetaUrl);
+	return onResolvePath(base, relativePath);
 }
 
 /**
@@ -524,10 +521,10 @@ async function resolveModulePath(importMetaUrl: string, relativePath: string): P
  *
  * @example
  * ```ts
- * const css = await useReadModuleFile(import.meta.url, "./theme.css");
+ * const css = await onReadModuleFile(import.meta.url, "./theme.css");
  * ```
  */
-export async function useReadModuleFile(
+export async function onReadModuleFile(
 	importMetaUrl: string,
 	relativePath: string,
 	encoding: FileEncoding = "utf8",
@@ -550,11 +547,11 @@ export async function useReadModuleFile(
  *
  * @example
  * ```ts
- * const result = await useReadModuleJson<Book[]>(import.meta.url, "../data/books.json");
+ * const result = await onReadModuleJson<Book[]>(import.meta.url, "../data/books.json");
  * if (result.ok) initBooks(result.data);
  * ```
  */
-export async function useReadModuleJson<T = unknown>(
+export async function onReadModuleJson<T = unknown>(
 	importMetaUrl: string,
 	relativePath: string,
 	schema?: ZodType<T>,

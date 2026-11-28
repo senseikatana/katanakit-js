@@ -1,28 +1,38 @@
-import type {
-	SeoMetaInput,
-	SeoOgImageObject,
-	SeoRobotsObject,
-	SeoTagNode,
-	UseSeoMetaBase,
-	UseSeoMetaOptions,
-} from "./seo-meta.types.js";
+import type { SeoMetaOptions } from "./seo-meta.types.js";
 import { type SiteConfig, siteConfig as defaultSiteConfig } from "./site.config.js";
 
-export type {
-	SeoArrayable,
-	SeoBooleanable,
-	SeoMetaArticle,
-	SeoMetaFlat,
-	SeoMetaInput,
-	SeoOgImageObject,
-	SeoRobotsObject,
-	SeoTagNode,
-	UseSeoMetaBase,
-	UseSeoMetaOptions,
-} from "./seo-meta.types.js";
+export type { SeoMeta, SeoMetaOptions, SeoSocial } from "./seo-meta.types.js";
+
+/** Internal Open Graph image shape. */
+interface SeoOgImageObject {
+	url?: string;
+	secureUrl?: string;
+	type?: string;
+	width?: string | number;
+	height?: string | number;
+	alt?: string;
+}
+
+/** Internal robots directive shape. */
+interface SeoRobotsObject {
+	index?: boolean | "true" | "false" | "" | 0 | 1;
+	follow?: boolean | "true" | "false" | "" | 0 | 1;
+	noindex?: boolean | "true" | "false" | "" | 0 | 1;
+	nofollow?: boolean | "true" | "false" | "" | 0 | 1;
+	none?: boolean | "true" | "false" | "" | 0 | 1;
+	noarchive?: boolean | "true" | "false" | "" | 0 | 1;
+	nosnippet?: boolean | "true" | "false" | "" | 0 | 1;
+}
+
+/** One head tag node. */
+export interface SeoTagNode {
+	tag: "title" | "meta" | "link" | "script";
+	attrs?: Record<string, string>;
+	text?: string;
+}
 
 /**
- * Result of {@link useSeoMeta}: `html` / `tags` for the head, plus **one**
+ * Result of {@link onSeoMeta}: `html` / `tags` for the head, plus **one**
  * flat object of resolved fields (site + HTML + OG + Twitter). No duplicate
  * `title` / `meta.title` / `config.title`.
  *
@@ -30,7 +40,7 @@ export type {
  * - `siteTitle` = brand / site name
  * - `html` / `tags` = what you inject into `<head>`
  */
-export type SeoTagResult = UseSeoMetaOptions & {
+export type SeoTagResult = SeoMetaOptions & {
 	html: string;
 	tags: SeoTagNode[];
 	jsonLd?: Record<string, unknown>;
@@ -41,7 +51,7 @@ export type SeoTagResult = UseSeoMetaOptions & {
  *
  * @example
  * ```ts
- * const seo = useSeoMeta({
+ * const seo = onSeoMeta({
  *   site: "https://example.com",
  *   siteTitle: "My Site",
  *   title: "Home",
@@ -52,14 +62,14 @@ export type SeoTagResult = UseSeoMetaOptions & {
  * // seo.html / seo.tags — head injection
  * ```
  */
-export function useSeoMeta<OmitKeys extends keyof UseSeoMetaBase = never>(
-	opts: UseSeoMetaOptions<OmitKeys>,
-	defaults: SiteConfig = useSeoMetaConfig(),
+export function onSeoMeta<OmitKeys extends keyof SeoMetaOptions = never>(
+	opts: Omit<SeoMetaOptions, OmitKeys>,
+	defaults: SiteConfig = onSeoMetaConfig(),
 ): SeoTagResult {
 	if (opts == null || typeof opts !== "object") {
-		throw new Error("[Seo] useSeoMeta(opts) is required (received empty options).");
+		throw new Error("[Seo] onSeoMeta(opts) is required (received empty options).");
 	}
-	const { config, meta } = splitUseSeoMetaOptions(opts as UseSeoMetaOptions, defaults);
+	const { config, meta } = splitSeoMetaOptions(opts as SeoMetaOptions, defaults);
 	const merged = mergeSeoDefaults(meta, config);
 	const tags = flattenSeoMetaToTags(merged, config);
 
@@ -116,7 +126,7 @@ let registeredSiteConfig: SiteConfig | null = null;
  * Registers the site-wide SEO config once — the same `define*Config` pattern
  * used by the HTTP client and the other services.
  *
- * After the call, every `useSeoMeta(opts)` resolves against this config, so
+ * After the call, every `onSeoMeta(opts)` resolves against this config, so
  * pages only pass their own fields. An explicit second argument still wins, so
  * per-call overrides and tests stay possible.
  *
@@ -126,7 +136,7 @@ let registeredSiteConfig: SiteConfig | null = null;
  *
  * @example
  * ```ts
- * import { defineSeoMetaConfig, useSeoMeta } from "katanakit-js";
+ * import { defineSeoMetaConfig, onSeoMeta } from "katanakit-js";
  *
  * defineSeoMetaConfig({
  *   site: "https://myblog.com",
@@ -139,7 +149,7 @@ let registeredSiteConfig: SiteConfig | null = null;
  *   seo: { noindex: false, canonical: true, openGraph: true, twitterCard: true, jsonLd: true },
  * });
  *
- * const seo = useSeoMeta({ title: "My Post", description: "A great post" });
+ * const seo = onSeoMeta({ title: "My Post", description: "A great post" });
  * // seo.site === "https://myblog.com", seo.html / seo.tags ready for <head>
  * ```
  */
@@ -154,12 +164,12 @@ export function defineSeoMetaConfig(config: SiteConfig): SiteConfig {
  * Returns the registered site config, falling back to the bundled demo
  * defaults when {@link defineSeoMetaConfig} was never called.
  */
-export function useSeoMetaConfig(): SiteConfig {
+export function onSeoMetaConfig(): SiteConfig {
 	return registeredSiteConfig ?? defaultSiteConfig;
 }
 
 /** Clears the registered config (restores the demo defaults). Useful in tests. */
-export function useResetSeoMetaConfig(): void {
+export function onResetSeoMetaConfig(): void {
 	registeredSiteConfig = null;
 }
 
@@ -197,8 +207,8 @@ function assertSiteConfigRss(config: SiteConfig, caller: string): void {
 	}
 }
 
-/** Maps a {@link SiteConfig} into unified {@link UseSeoMetaOptions} site fields. */
-function siteConfigToOpts(config: SiteConfig, caller = "siteConfigToOpts"): UseSeoMetaOptions {
+/** Maps a {@link SiteConfig} into unified {@link SeoMetaOptions} site fields. */
+function siteConfigToOpts(config: SiteConfig, caller = "siteConfigToOpts"): SeoMetaOptions {
 	assertSiteConfigSeo(config, caller);
 	return {
 		site: config.site,
@@ -220,12 +230,12 @@ function siteConfigToOpts(config: SiteConfig, caller = "siteConfigToOpts"): UseS
 	};
 }
 
-function splitUseSeoMetaOptions(
-	opts: UseSeoMetaOptions,
+function splitSeoMetaOptions(
+	opts: SeoMetaOptions,
 	defaults: SiteConfig,
-): { config: SiteConfig; meta: SeoMetaInput } {
-	assertSiteConfigSeo(defaults, "useSeoMeta(defaults)");
-	assertSiteConfigRss(defaults, "useSeoMeta(defaults)");
+): { config: SiteConfig; meta: SeoMetaOptions } {
+	assertSiteConfigSeo(defaults, "onSeoMeta(defaults)");
+	assertSiteConfigRss(defaults, "onSeoMeta(defaults)");
 	const { site, siteTitle, lang, rss, seo, nav, ...metaRest } = opts;
 
 	const brand =
@@ -268,7 +278,7 @@ function splitUseSeoMetaOptions(
  * Applies tags from a {@link SeoTagResult} into `document.head` (Vanilla / SPA).
  * No-op when `document` is unavailable (SSR).
  */
-export function useApplySeoTag(
+export function onApplySeoTag(
 	seo: SeoTagResult,
 	head: ParentNode | null = typeof document !== "undefined" ? document.head : null,
 ): void {
@@ -293,20 +303,20 @@ export function useApplySeoTag(
 	}
 }
 
-/** HTML string of meta tags (no RSS). Prefer {@link useSeoMeta}. */
-export function useGenerateMetaTags(config: SiteConfig, meta: SeoMetaInput): string {
-	assertSiteConfigSeo(config, "useGenerateMetaTags");
-	assertSiteConfigRss(config, "useGenerateMetaTags");
-	const { tags } = useSeoMeta({
-		...siteConfigToOpts({ ...config, rss: { ...config.rss, enabled: false } }, "useGenerateMetaTags"),
+/** HTML string of meta tags (no RSS). Prefer {@link onSeoMeta}. */
+export function onGenerateMetaTags(config: SiteConfig, meta: SeoMetaOptions): string {
+	assertSiteConfigSeo(config, "onGenerateMetaTags");
+	assertSiteConfigRss(config, "onGenerateMetaTags");
+	const { tags } = onSeoMeta({
+		...siteConfigToOpts({ ...config, rss: { ...config.rss, enabled: false } }, "onGenerateMetaTags"),
 		...meta,
 	});
 	return serializeSeoTags(tags.filter((t) => !(t.tag === "link" && t.attrs?.rel === "alternate")));
 }
 
-export function useTitle(config: SiteConfig, pageTitle?: string): string {
+export function onTitle(config: SiteConfig, pageTitle?: string): string {
 	if (config == null || typeof config !== "object") {
-		throw new Error("[Seo] SiteConfig is required (useTitle received empty config).");
+		throw new Error("[Seo] SiteConfig is required (onTitle received empty config).");
 	}
 	if (!pageTitle || pageTitle === config.title) {
 		return `<title>${escapeHtml(config.title)}</title>`;
@@ -314,18 +324,18 @@ export function useTitle(config: SiteConfig, pageTitle?: string): string {
 	return `<title>${escapeHtml(`${pageTitle} | ${config.title}`)}</title>`;
 }
 
-export function useRssHeadLink(config: SiteConfig): string {
-	assertSiteConfigRss(config, "useRssHeadLink");
+export function onRssHeadLink(config: SiteConfig): string {
+	assertSiteConfigRss(config, "onRssHeadLink");
 	const node = buildRssTagNode(config);
 	return node ? serializeSeoTag(node) : "";
 }
 
-/** Full `<head>` HTML (meta + RSS) from a flat {@link SeoMetaInput}. */
-export function useHeadTags(config: SiteConfig, meta: SeoMetaInput): string {
-	return useSeoMeta({ ...siteConfigToOpts(config, "useHeadTags"), ...meta }).html;
+/** Full `<head>` HTML (meta + RSS) from a flat {@link SeoMetaOptions}. */
+export function onHeadTags(config: SiteConfig, meta: SeoMetaOptions): string {
+	return onSeoMeta({ ...siteConfigToOpts(config, "onHeadTags"), ...meta }).html;
 }
 
-function mergeSeoDefaults(input: SeoMetaInput, config?: SiteConfig): SeoMetaInput {
+function mergeSeoDefaults(input: SeoMetaOptions, config?: SiteConfig): SeoMetaOptions {
 	if (!config) return { ...input };
 
 	const pageTitle = input.title ?? config.title;
@@ -341,7 +351,7 @@ function mergeSeoDefaults(input: SeoMetaInput, config?: SiteConfig): SeoMetaInpu
 	const url = input.ogUrl ?? input.canonical ?? input.url ?? config.site;
 	const ogImage = input.ogImage ?? config.ogImage;
 
-	const merged: SeoMetaInput = {
+	const merged: SeoMetaOptions = {
 		...input,
 		title,
 		description,
@@ -365,7 +375,7 @@ function mergeSeoDefaults(input: SeoMetaInput, config?: SiteConfig): SeoMetaInpu
 	}
 
 	if (!config.seo.openGraph) {
-		for (const key of Object.keys(merged) as (keyof SeoMetaInput)[]) {
+		for (const key of Object.keys(merged) as (keyof SeoMetaOptions)[]) {
 			if (String(key).startsWith("og") || String(key).startsWith("article")) {
 				delete merged[key];
 			}
@@ -379,7 +389,7 @@ function mergeSeoDefaults(input: SeoMetaInput, config?: SiteConfig): SeoMetaInpu
 	return merged;
 }
 
-function resolveOgImageUrl(input: SeoMetaInput, config?: SiteConfig): string | undefined {
+function resolveOgImageUrl(input: SeoMetaOptions, config?: SiteConfig): string | undefined {
 	const raw = input.ogImage ?? input.ogImageUrl ?? config?.ogImage;
 	if (raw == null) return undefined;
 	if (typeof raw === "string") {
@@ -422,7 +432,7 @@ const SKIP_KEYS = new Set([
 	"twitterCreator",
 ]);
 
-function flattenSeoMetaToTags(input: SeoMetaInput, config?: SiteConfig): SeoTagNode[] {
+function flattenSeoMetaToTags(input: SeoMetaOptions, config?: SiteConfig): SeoTagNode[] {
 	const tags: SeoTagNode[] = [];
 
 	if (input.charset) {
@@ -533,7 +543,7 @@ function flattenOgImage(raw: unknown, config?: SiteConfig): SeoTagNode[] {
 	return tags;
 }
 
-function flattenTwitterCard(input: SeoMetaInput, config: SiteConfig): SeoTagNode[] {
+function flattenTwitterCard(input: SeoMetaOptions, config: SiteConfig): SeoTagNode[] {
 	const image =
 		input.twitterImage != null
 			? absoluteUrl(input.twitterImage, config.site)
@@ -557,7 +567,7 @@ function flattenTwitterCard(input: SeoMetaInput, config: SiteConfig): SeoTagNode
 	return tags;
 }
 
-function resolveOgImageAlt(input: SeoMetaInput): string | undefined {
+function resolveOgImageAlt(input: SeoMetaOptions): string | undefined {
 	const raw = input.ogImage;
 	if (raw == null || typeof raw === "string") return undefined;
 	const images = Array.isArray(raw) ? raw : [raw];
@@ -634,7 +644,7 @@ function buildRssTagNode(config: SiteConfig): SeoTagNode | null {
 }
 
 function buildJsonLdFromInput(
-	input: SeoMetaInput,
+	input: SeoMetaOptions,
 	config: SiteConfig,
 ): Record<string, unknown> | undefined {
 	const url = String(input.ogUrl ?? input.canonical ?? input.url ?? config.site);

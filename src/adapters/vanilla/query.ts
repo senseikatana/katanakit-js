@@ -6,7 +6,7 @@ import {
 	type QueryObserverOptions,
 } from "@tanstack/query-core";
 
-import { useQueryClient } from "@/core/services/query.service.js";
+import { onQueryClient } from "@/core/services/query.service.js";
 
 /**
  * Vanilla (framework-free) query binding — plain TypeScript / JavaScript, no framework.
@@ -27,12 +27,12 @@ import { useQueryClient } from "@/core/services/query.service.js";
  *
  * @example
  * ```ts
- * import { useQuery, useSafeQueryFn } from "katanakit-js/adapters/vanilla";
- * import { useGetApi } from "katanakit-js";
+ * import { onQuery, onSafeQueryFn } from "katanakit-js/adapters/vanilla";
+ * import { onGetApi } from "katanakit-js";
  *
- * const observer = useQuery({
+ * const observer = onQuery({
  *   queryKey: ["pokemon", 25],
- *   queryFn: useSafeQueryFn(() => useGetApi("pokeapi", "pokemonById", { params: { id: 25 } })),
+ *   queryFn: onSafeQueryFn(() => onGetApi("pokeapi", "pokemonById", { params: { id: 25 } })),
  * });
  *
  * const render = () => {
@@ -46,11 +46,11 @@ import { useQueryClient } from "@/core/services/query.service.js";
  * // later: unsubscribe(); observer.destroy();
  * ```
  */
-export function useQuery<TQueryFnData = unknown, TError = Error, TData = TQueryFnData>(
+export function onQuery<TQueryFnData = unknown, TError = Error, TData = TQueryFnData>(
 	options: QueryObserverOptions<TQueryFnData, TError, TData>,
 	client?: QueryClient,
 ): QueryObserver<TQueryFnData, TError, TData> {
-	const queryClient = client ?? useQueryClient();
+	const queryClient = client ?? onQueryClient();
 	return new QueryObserver(queryClient, queryClient.defaultQueryOptions(options));
 }
 
@@ -67,11 +67,11 @@ export function useQuery<TQueryFnData = unknown, TError = Error, TData = TQueryF
  *
  * @example
  * ```ts
- * import { useMutation } from "katanakit-js/adapters/vanilla";
- * import { usePost } from "katanakit-js";
+ * import { onMutation } from "katanakit-js/adapters/vanilla";
+ * import { onPost } from "katanakit-js";
  *
- * const mutation = useMutation({
- *   mutationFn: (name: string) => usePost("api", "createUser", { name }),
+ * const mutation = onMutation({
+ *   mutationFn: (name: string) => onPost("api", "createUser", { name }),
  * });
  *
  * const unsubscribe = mutation.subscribe(({ isPending, isSuccess, error }) => {
@@ -81,10 +81,10 @@ export function useQuery<TQueryFnData = unknown, TError = Error, TData = TQueryF
  * await mutation.mutate("Ada");
  * ```
  */
-export function useMutation<TData = unknown, TError = Error, TVariables = void>(
+export function onMutation<TData = unknown, TError = Error, TVariables = void>(
 	options: MutationObserverOptions<TData, TError, TVariables>,
 	client?: QueryClient,
 ): MutationObserver<TData, TError, TVariables> {
-	const queryClient = client ?? useQueryClient();
+	const queryClient = client ?? onQueryClient();
 	return new MutationObserver(queryClient, options);
 }

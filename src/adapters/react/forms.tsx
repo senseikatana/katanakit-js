@@ -17,7 +17,7 @@ import {
 	useState,
 } from "react";
 
-import { useParseForm } from "@/core/services/form.service.js";
+import { onParseForm } from "@/core/services/form.service.js";
 import type { FieldErrors, FormSubmitHandler, ValidationSchema } from "@/types/index.js";
 
 /* -------------------------------------------------------------------------- */
@@ -60,22 +60,22 @@ const PendingContext = createContext(false);
  *
  * ```tsx
  * function PriceInput() {
- *   const field = useField();
+ *   const field = onField();
  *   return <input id={field?.id} name={field?.name} aria-describedby={field?.describedBy} />;
  * }
  * ```
  */
-export function useField(): FieldContextValue | null {
+export function onField(): FieldContextValue | null {
 	return useContext(FieldContext);
 }
 
 /** Whether the surrounding {@link Form} has a submit in flight. */
-export function useFormPending(): boolean {
+export function onFormPending(): boolean {
 	return useContext(PendingContext);
 }
 
 /** The current per-field messages of the surrounding {@link Form}. */
-export function useFormErrors(): FieldErrors {
+export function onFormErrors(): FieldErrors {
 	return useContext(ErrorsContext);
 }
 
@@ -155,7 +155,7 @@ export function Form<T>({
 		(name: string) => {
 			const form = formRef.current;
 			if (!form) return;
-			const result = useParseForm(schema, new FormData(form));
+			const result = onParseForm(schema, new FormData(form));
 			const message = result.ok ? undefined : result.errors[name];
 			const current = errorsRef.current;
 			if (message === current[name]) return;
@@ -172,7 +172,7 @@ export function Form<T>({
 		const form = event.currentTarget;
 		submittedRef.current = true;
 
-		const result = useParseForm(schema, new FormData(form));
+		const result = onParseForm(schema, new FormData(form));
 		if (!result.ok) {
 			commit(result.errors);
 			onInvalid?.(result.errors);
@@ -310,8 +310,8 @@ interface ControlBase {
 	id?: string;
 }
 
-function useControlWiring(props: ControlBase) {
-	const field = useField();
+function onControlWiring(props: ControlBase) {
+	const field = onField();
 	return {
 		id: props.id ?? field?.id,
 		name: props.name ?? field?.name,
@@ -330,7 +330,7 @@ export type InputProps = InputHTMLAttributes<HTMLInputElement> & ControlBase;
  */
 export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(props, ref) {
 	const { name, id, ...rest } = props;
-	return createElement("input", { ...rest, ...useControlWiring({ name, id }), ref });
+	return createElement("input", { ...rest, ...onControlWiring({ name, id }), ref });
 });
 
 /** Props for {@link Textarea}. */
@@ -340,7 +340,7 @@ export type TextareaProps = TextareaHTMLAttributes<HTMLTextAreaElement> & Contro
 export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
 	function Textarea(props, ref) {
 		const { name, id, ...rest } = props;
-		return createElement("textarea", { ...rest, ...useControlWiring({ name, id }), ref });
+		return createElement("textarea", { ...rest, ...onControlWiring({ name, id }), ref });
 	},
 );
 
@@ -350,7 +350,7 @@ export type SelectProps = SelectHTMLAttributes<HTMLSelectElement> & ControlBase;
 /** Native `<select>` with the same field wiring as {@link Input}. */
 export const Select = forwardRef<HTMLSelectElement, SelectProps>(function Select(props, ref) {
 	const { name, id, ...rest } = props;
-	return createElement("select", { ...rest, ...useControlWiring({ name, id }), ref });
+	return createElement("select", { ...rest, ...onControlWiring({ name, id }), ref });
 });
 
 /** Props for {@link Checkbox}. */
@@ -367,7 +367,7 @@ export const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(function Che
 	const { name, id, ...rest } = props;
 	return createElement("input", {
 		...rest,
-		...useControlWiring({ name, id }),
+		...onControlWiring({ name, id }),
 		type: "checkbox",
 		ref,
 	});
@@ -391,7 +391,7 @@ export interface SubmitProps extends ButtonHTMLAttributes<HTMLButtonElement> {
  */
 export const Submit = forwardRef<HTMLButtonElement, SubmitProps>(function Submit(props, ref) {
 	const { children, pendingLabel, disabled, ...rest } = props;
-	const pending = useFormPending();
+	const pending = onFormPending();
 	return createElement(
 		"button",
 		{ ...rest, type: "submit", disabled: disabled || pending, "aria-busy": pending, ref },

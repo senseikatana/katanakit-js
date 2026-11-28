@@ -1,8 +1,8 @@
 import { onDestroy } from "svelte";
 import type { Readable } from "svelte/store";
 
-/** Options for {@link useWatch}. Accepted for API parity; stores deliver changes directly. */
-export interface UseWatchOptions {
+/** Options for {@link onWatch}. Accepted for API parity; stores deliver changes directly. */
+export interface OnWatchOptions {
 	deep?: boolean;
 }
 
@@ -24,17 +24,17 @@ export interface UseWatchOptions {
  * ```svelte
  * <script lang="ts">
  *   import { writable } from "svelte/store";
- *   import { useWatch } from "katanakit-js/adapters/svelte";
+ *   import { onWatch } from "katanakit-js/adapters/svelte";
  *
  *   const product = writable({ name: "", price: 0 });
- *   useWatch(product, (next, prev) => console.log(next, prev));
+ *   onWatch(product, (next, prev) => console.log(next, prev));
  * </script>
  * ```
  */
-export function useWatch<T>(
+export function onWatch<T>(
 	source: Readable<T>,
 	callback: (value: T, previous: T | undefined) => void,
-	_options: UseWatchOptions = {},
+	_options: OnWatchOptions = {},
 ): () => void {
 	let previous: T | undefined;
 

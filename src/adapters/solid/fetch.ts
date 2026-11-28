@@ -1,9 +1,9 @@
 import { createSignal, onCleanup, type Signal } from "solid-js";
 
-import { useFetch } from "@/core/services/http.service.js";
+import { onFetch } from "@/core/services/http.service.js";
 import type { ApiError, UrlOptions } from "@/types/index.js";
 
-/** Reactive state exposed by the {@link useRequest} primitive (Solid accessors). */
+/** Reactive state exposed by the {@link onRequest} primitive (Solid accessors). */
 export interface RequestState<T = unknown> {
 	data: Signal<T | null>[0];
 	error: Signal<ApiError | null>[0];
@@ -19,7 +19,7 @@ export interface RequestState<T = unknown> {
  * Stale responses are ignored via a request version counter and AbortController;
  * in-flight requests are aborted on cleanup.
  *
- * @param apiName - Name of the registered API (see `useInitApis`).
+ * @param apiName - Name of the registered API (see `onInitApis`).
  * @param endpointName - Name of the endpoint inside that API.
  * @param options - Optional `UrlOptions` (path/query params).
  * @returns Signal accessors `{ data, error, loading }` plus `refetch`.
@@ -27,10 +27,10 @@ export interface RequestState<T = unknown> {
  * @example
  * ```tsx
  * import { Show } from "solid-js";
- * import { useRequest } from "katanakit-js/adapters/solid";
+ * import { onRequest } from "katanakit-js/adapters/solid";
  *
  * function Pokemon() {
- *   const { data, error, loading } = useRequest<{ name: string }>(
+ *   const { data, error, loading } = onRequest<{ name: string }>(
  *     "pokeapi",
  *     "pokemonById",
  *     { params: { id: 25 } },
@@ -43,7 +43,7 @@ export interface RequestState<T = unknown> {
  * }
  * ```
  */
-export function useRequest<T>(
+export function onRequest<T>(
 	apiName: string,
 	endpointName: string,
 	options?: UrlOptions,
@@ -65,7 +65,7 @@ export function useRequest<T>(
 		setLoading(true);
 		setError(null);
 
-		const result = await useFetch<T>(apiName, endpointName, {
+		const result = await onFetch<T>(apiName, endpointName, {
 			method: "GET",
 			...options,
 			signal: next.signal,

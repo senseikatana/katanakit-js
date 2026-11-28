@@ -30,7 +30,7 @@ export type CurrencyRateSnapshot = z.infer<typeof CurrencyRateSnapshotSchema>;
 /** Result of a currency conversion: the math plus the rate and date it came from. */
 export type CurrencyConversion = z.infer<typeof CurrencyConversionSchema>;
 
-/** Result of {@link useSalePrice}: the regular price, the discounted price and the rounded percentage taken off. */
+/** Result of {@link onSalePrice}: the regular price, the discounted price and the rounded percentage taken off. */
 export interface SalePrice {
 	/** Regular price, echoed back for display. */
 	price: number;

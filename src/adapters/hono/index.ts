@@ -1,3 +1,3 @@
-export { useRequireCapability } from "./access.guard.js";
-export { type HonoAppOptions, useCreateApp } from "./app.js";
-export { useSafeJson } from "./result.js";
+export { onRequireCapability } from "./access.guard.js";
+export { type HonoAppOptions, onCreateApp } from "./app.js";
+export { onSafeJson } from "./result.js";

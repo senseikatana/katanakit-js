@@ -16,10 +16,7 @@ export const AiToolCallSchema = z.object({
 	function: AiFunctionCallSchema,
 });
 
-/**
- * A chat message. `tool_calls` and `tool_call_id` use snake_case on purpose:
- * they mirror the OpenAI-compatible protocol so messages pass through unchanged.
- */
+/** A chat message. `tool_calls` and `tool_call_id` use snake_case on purpose: they mirror the OpenAI-compatible protocol so messages pass through unchanged. */
 export const AiMessageSchema = z.object({
 	role: AiRoleSchema,
 	content: z.string().nullable(),

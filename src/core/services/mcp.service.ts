@@ -32,10 +32,10 @@ export interface OpenCodeMcpServer {
  *
  * @example
  * ```ts
- * import { useCreateMcpServer, useEmitOpenCodeServers } from "katanakit-js";
+ * import { onCreateMcpServer, onEmitOpenCodeServers } from "katanakit-js";
  *
- * const entry = useCreateMcpServer({ name: "context7", type: "remote", url: "https://mcp.context7.com/mcp" });
- * if (entry.ok) console.log(useEmitOpenCodeServers([entry.data]));
+ * const entry = onCreateMcpServer({ name: "context7", type: "remote", url: "https://mcp.context7.com/mcp" });
+ * if (entry.ok) console.log(onEmitOpenCodeServers([entry.data]));
  * ```
  */
 export class McpService {
@@ -58,7 +58,7 @@ export class McpService {
 	 * @param input - Name, type and the transport fields for that type.
 	 * @returns `{ data, error, ok }` — `error.status = 400` on validation failure.
 	 */
-	useCreateMcpServer(input: McpServerInput): SafeResult<McpServerEntry> {
+	onCreateMcpServer(input: McpServerInput): SafeResult<McpServerEntry> {
 		const parsed = McpServerSchema.safeParse(input);
 		if (!parsed.success) {
 			return {
@@ -85,7 +85,7 @@ export class McpService {
 	 * @param entry - The server entry to store.
 	 * @returns The updated payload.
 	 */
-	useAddMcpServer(data: VaultData, entry: McpServerEntry): VaultData {
+	onAddMcpServer(data: VaultData, entry: McpServerEntry): VaultData {
 		const mcpServers = data.mcpServers.some((existing) => existing.name === entry.name)
 			? data.mcpServers.map((existing) => (existing.name === entry.name ? entry : existing))
 			: [...data.mcpServers, entry];
@@ -99,7 +99,7 @@ export class McpService {
 	 * @param name - The server name.
 	 * @returns The updated payload.
 	 */
-	useRemoveMcpServer(data: VaultData, name: string): VaultData {
+	onRemoveMcpServer(data: VaultData, name: string): VaultData {
 		return {
 			...data,
 			mcpServers: data.mcpServers.filter((entry) => entry.name !== name),
@@ -113,7 +113,7 @@ export class McpService {
 	 * @param data - The vault payload.
 	 * @returns The server entries.
 	 */
-	useListMcpServers(data: VaultData): McpServerEntry[] {
+	onListMcpServers(data: VaultData): McpServerEntry[] {
 		return [...data.mcpServers];
 	}
 
@@ -124,7 +124,7 @@ export class McpService {
 	 * @param name - The server name.
 	 * @returns The entry, or `undefined`.
 	 */
-	useFindMcpServer(data: VaultData, name: string): McpServerEntry | undefined {
+	onFindMcpServer(data: VaultData, name: string): McpServerEntry | undefined {
 		return data.mcpServers.find((entry) => entry.name === name);
 	}
 
@@ -139,7 +139,7 @@ export class McpService {
 	 * @param servers - The server entries to project.
 	 * @returns `{ data, error, ok }` with the name-keyed object.
 	 */
-	useOpenCodeServersObject(
+	onOpenCodeServersObject(
 		servers: McpServerEntry[],
 	): SafeResult<Record<string, OpenCodeMcpServer>> {
 		const result: Record<string, OpenCodeMcpServer> = {};
@@ -182,46 +182,46 @@ export class McpService {
 	 * @param servers - The server entries to render.
 	 * @returns `{ data, error, ok }` with the JSON text.
 	 */
-	useEmitOpenCodeServers(servers: McpServerEntry[]): SafeResult<string> {
-		const object = this.useOpenCodeServersObject(servers);
+	onEmitOpenCodeServers(servers: McpServerEntry[]): SafeResult<string> {
+		const object = this.onOpenCodeServersObject(servers);
 		if (!object.ok) return { data: null, error: object.error, ok: false };
 		return { data: `${JSON.stringify(object.data, null, 2)}\n`, error: null, ok: true };
 	}
 }
 
-/** Creates a validated MCP server entry. See {@link McpService.useCreateMcpServer}. */
-export function useCreateMcpServer(input: McpServerInput): SafeResult<McpServerEntry> {
-	return McpService.getInstance().useCreateMcpServer(input);
+/** Creates a validated MCP server entry. See {@link McpService.onCreateMcpServer}. */
+export function onCreateMcpServer(input: McpServerInput): SafeResult<McpServerEntry> {
+	return McpService.getInstance().onCreateMcpServer(input);
 }
 
-/** Adds or replaces a server in the registry. See {@link McpService.useAddMcpServer}. */
-export function useAddMcpServer(data: VaultData, entry: McpServerEntry): VaultData {
-	return McpService.getInstance().useAddMcpServer(data, entry);
+/** Adds or replaces a server in the registry. See {@link McpService.onAddMcpServer}. */
+export function onAddMcpServer(data: VaultData, entry: McpServerEntry): VaultData {
+	return McpService.getInstance().onAddMcpServer(data, entry);
 }
 
-/** Removes a server from the registry. See {@link McpService.useRemoveMcpServer}. */
-export function useRemoveMcpServer(data: VaultData, name: string): VaultData {
-	return McpService.getInstance().useRemoveMcpServer(data, name);
+/** Removes a server from the registry. See {@link McpService.onRemoveMcpServer}. */
+export function onRemoveMcpServer(data: VaultData, name: string): VaultData {
+	return McpService.getInstance().onRemoveMcpServer(data, name);
 }
 
-/** Lists registered servers. See {@link McpService.useListMcpServers}. */
-export function useListMcpServers(data: VaultData): McpServerEntry[] {
-	return McpService.getInstance().useListMcpServers(data);
+/** Lists registered servers. See {@link McpService.onListMcpServers}. */
+export function onListMcpServers(data: VaultData): McpServerEntry[] {
+	return McpService.getInstance().onListMcpServers(data);
 }
 
-/** Finds a server by name. See {@link McpService.useFindMcpServer}. */
-export function useFindMcpServer(data: VaultData, name: string): McpServerEntry | undefined {
-	return McpService.getInstance().useFindMcpServer(data, name);
+/** Finds a server by name. See {@link McpService.onFindMcpServer}. */
+export function onFindMcpServer(data: VaultData, name: string): McpServerEntry | undefined {
+	return McpService.getInstance().onFindMcpServer(data, name);
 }
 
-/** Projects entries into an OpenCode `mcp.servers` object. See {@link McpService.useOpenCodeServersObject}. */
-export function useOpenCodeServersObject(
+/** Projects entries into an OpenCode `mcp.servers` object. See {@link McpService.onOpenCodeServersObject}. */
+export function onOpenCodeServersObject(
 	servers: McpServerEntry[],
 ): SafeResult<Record<string, OpenCodeMcpServer>> {
-	return McpService.getInstance().useOpenCodeServersObject(servers);
+	return McpService.getInstance().onOpenCodeServersObject(servers);
 }
 
-/** Renders entries as a `mcp.servers` JSON fragment. See {@link McpService.useEmitOpenCodeServers}. */
-export function useEmitOpenCodeServers(servers: McpServerEntry[]): SafeResult<string> {
-	return McpService.getInstance().useEmitOpenCodeServers(servers);
+/** Renders entries as a `mcp.servers` JSON fragment. See {@link McpService.onEmitOpenCodeServers}. */
+export function onEmitOpenCodeServers(servers: McpServerEntry[]): SafeResult<string> {
+	return McpService.getInstance().onEmitOpenCodeServers(servers);
 }

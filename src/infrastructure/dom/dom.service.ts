@@ -9,7 +9,7 @@
  * @returns The resolved Element, or `null` if not found.
  */
 function resolve<T extends Element = HTMLElement>(target: T | string): T | null {
-	return typeof target === "string" ? useQuerySelector<T>(target) : target;
+	return typeof target === "string" ? onQuerySelector<T>(target) : target;
 }
 
 /**
@@ -19,12 +19,12 @@ function resolve<T extends Element = HTMLElement>(target: T | string): T | null 
  *
  * @example
  * ```ts
- * if (useIsBrowser()) {
+ * if (onIsBrowser()) {
  *   // safe to access DOM APIs
  * }
  * ```
  */
-export const useIsBrowser = (): boolean =>
+export const onIsBrowser = (): boolean =>
 	typeof window !== "undefined" && typeof document !== "undefined";
 
 /**
@@ -34,12 +34,12 @@ export const useIsBrowser = (): boolean =>
  *
  * @example
  * ```ts
- * const root = useGetRoot();
+ * const root = onGetRoot();
  * root?.setAttribute("lang", "en");
  * ```
  */
-export const useGetRoot = (): HTMLElement | null => {
-	if (!useIsBrowser()) return null;
+export const onGetRoot = (): HTMLElement | null => {
+	if (!onIsBrowser()) return null;
 	return document.documentElement;
 };
 
@@ -50,12 +50,12 @@ export const useGetRoot = (): HTMLElement | null => {
  *
  * @example
  * ```ts
- * const body = useGetBody();
+ * const body = onGetBody();
  * body?.classList.add("loaded");
  * ```
  */
-export const useGetBody = (): HTMLBodyElement | null => {
-	if (!useIsBrowser()) return null;
+export const onGetBody = (): HTMLBodyElement | null => {
+	if (!onIsBrowser()) return null;
 	return document.body as HTMLBodyElement | null;
 };
 
@@ -68,11 +68,11 @@ export const useGetBody = (): HTMLBodyElement | null => {
  *
  * @example
  * ```ts
- * const btn = useGetElementById<HTMLButtonElement>("submit-btn");
+ * const btn = onGetElementById<HTMLButtonElement>("submit-btn");
  * ```
  */
-export const useGetElementById = <T extends HTMLElement = HTMLElement>(id: string): T | null => {
-	if (!useIsBrowser()) return null;
+export const onGetElementById = <T extends HTMLElement = HTMLElement>(id: string): T | null => {
+	if (!onIsBrowser()) return null;
 	return document.getElementById(id) as T | null;
 };
 
@@ -85,14 +85,14 @@ export const useGetElementById = <T extends HTMLElement = HTMLElement>(id: strin
  *
  * @example
  * ```ts
- * const card = useGetElementByClass(".card");
- * const card2 = useGetElementByClass("card"); // equivalent
+ * const card = onGetElementByClass(".card");
+ * const card2 = onGetElementByClass("card"); // equivalent
  * ```
  */
-export const useGetElementByClass = <T extends HTMLElement = HTMLElement>(
+export const onGetElementByClass = <T extends HTMLElement = HTMLElement>(
 	className: string,
 ): T | null => {
-	if (!useIsBrowser()) return null;
+	if (!onIsBrowser()) return null;
 	const formattedSelector = className.startsWith(".") ? className : `.${className}`;
 	return document.querySelector<T>(formattedSelector);
 };
@@ -106,14 +106,14 @@ export const useGetElementByClass = <T extends HTMLElement = HTMLElement>(
  *
  * @example
  * ```ts
- * const el = useQuerySelector<HTMLElement>(".my-class");
+ * const el = onQuerySelector<HTMLElement>(".my-class");
  * ```
  */
-export const useQuerySelector: {
+export const onQuerySelector: {
 	<K extends keyof HTMLElementTagNameMap>(selector: K): HTMLElementTagNameMap[K] | null;
 	<E extends Element = HTMLElement>(selector: string): E | null;
 } = <E extends Element = HTMLElement>(selector: string): E | null => {
-	if (!useIsBrowser()) return null;
+	if (!onIsBrowser()) return null;
 	return document.querySelector<E>(selector);
 };
 
@@ -126,15 +126,15 @@ export const useQuerySelector: {
  *
  * @example
  * ```ts
- * const items = useQuerySelectorAll<HTMLLIElement>("li.item");
+ * const items = onQuerySelectorAll<HTMLLIElement>("li.item");
  * items.forEach(el => console.log(el.textContent));
  * ```
  */
-export const useQuerySelectorAll: {
+export const onQuerySelectorAll: {
 	<K extends keyof HTMLElementTagNameMap>(selector: K): HTMLElementTagNameMap[K][];
 	<E extends Element = HTMLElement>(selector: string): E[];
 } = <E extends Element = HTMLElement>(selector: string): E[] => {
-	if (!useIsBrowser()) return [];
+	if (!onIsBrowser()) return [];
 	return Array.from(document.querySelectorAll<E>(selector));
 };
 
@@ -146,11 +146,11 @@ export const useQuerySelectorAll: {
  *
  * @example
  * ```ts
- * useAddClass("#header", "sticky");
- * useAddClass(myElement, "visible");
+ * onAddClass("#header", "sticky");
+ * onAddClass(myElement, "visible");
  * ```
  */
-export const useAddClass = (target: Element | string, className: string): void => {
+export const onAddClass = (target: Element | string, className: string): void => {
 	resolve(target)?.classList.add(className);
 };
 
@@ -162,11 +162,11 @@ export const useAddClass = (target: Element | string, className: string): void =
  *
  * @example
  * ```ts
- * useRemoveClass("#header", "sticky");
- * useRemoveClass(myElement, ["visible", "active"]);
+ * onRemoveClass("#header", "sticky");
+ * onRemoveClass(myElement, ["visible", "active"]);
  * ```
  */
-export const useRemoveClass = (target: Element | string, className: string | string[]): void => {
+export const onRemoveClass = (target: Element | string, className: string | string[]): void => {
 	const el = resolve(target);
 	if (!el) return;
 	if (Array.isArray(className)) {
@@ -186,11 +186,11 @@ export const useRemoveClass = (target: Element | string, className: string | str
  *
  * @example
  * ```ts
- * useToggleClass(".sidebar", "open");
- * useToggleClass(".sidebar", "hidden", false);
+ * onToggleClass(".sidebar", "open");
+ * onToggleClass(".sidebar", "hidden", false);
  * ```
  */
-export const useToggleClass = (
+export const onToggleClass = (
 	target: Element | string,
 	className: string,
 	force?: boolean,
@@ -207,12 +207,12 @@ export const useToggleClass = (
  *
  * @example
  * ```ts
- * if (useHasClass(".btn", "disabled")) {
+ * if (onHasClass(".btn", "disabled")) {
  *   // button is disabled
  * }
  * ```
  */
-export const useHasClass = (target: Element | string, className: string): boolean => {
+export const onHasClass = (target: Element | string, className: string): boolean => {
 	return resolve(target)?.classList.contains(className) ?? false;
 };
 
@@ -225,10 +225,10 @@ export const useHasClass = (target: Element | string, className: string): boolea
  *
  * @example
  * ```ts
- * const href = useGetAttribute("a.link", "href");
+ * const href = onGetAttribute("a.link", "href");
  * ```
  */
-export const useGetAttribute = (target: Element | string, attr: string): string | null => {
+export const onGetAttribute = (target: Element | string, attr: string): string | null => {
 	return resolve(target)?.getAttribute(attr) ?? null;
 };
 
@@ -243,14 +243,14 @@ export const useGetAttribute = (target: Element | string, attr: string): string 
  *
  * @example
  * ```ts
- * useSetAttribute("img.hero", "src", "/photo.jpg");
- * useSetAttribute("a.link", "href", "https://example.com");
+ * onSetAttribute("img.hero", "src", "/photo.jpg");
+ * onSetAttribute("a.link", "href", "https://example.com");
  * ```
  */
-export const useSetAttribute = (target: Element | string, attr: string, value: string): void => {
+export const onSetAttribute = (target: Element | string, attr: string, value: string): void => {
 	// Block event-handler attributes to prevent XSS.
 	if (/^on/i.test(attr)) {
-		throw new Error(`[DomService] Attribute "${attr}" is not allowed. Use useOn() for events.`);
+		throw new Error(`[DomService] Attribute "${attr}" is not allowed. Use onOn() for events.`);
 	}
 
 	const normalizedAttr = attr.toLowerCase();
@@ -295,10 +295,10 @@ export const useSetAttribute = (target: Element | string, attr: string, value: s
  *
  * @example
  * ```ts
- * useRemoveAttribute("input", "disabled");
+ * onRemoveAttribute("input", "disabled");
  * ```
  */
-export const useRemoveAttribute = (target: Element | string, attr: string): void => {
+export const onRemoveAttribute = (target: Element | string, attr: string): void => {
 	resolve(target)?.removeAttribute(attr);
 };
 
@@ -311,10 +311,10 @@ export const useRemoveAttribute = (target: Element | string, attr: string): void
  *
  * @example
  * ```ts
- * const id = useGetDataAttribute("tr.row", "userId");
+ * const id = onGetDataAttribute("tr.row", "userId");
  * ```
  */
-export const useGetDataAttribute = (
+export const onGetDataAttribute = (
 	target: HTMLElement | string,
 	key: string,
 ): string | undefined => {
@@ -330,10 +330,10 @@ export const useGetDataAttribute = (
  *
  * @example
  * ```ts
- * useSetDataAttribute("tr.row", "status", "active");
+ * onSetDataAttribute("tr.row", "status", "active");
  * ```
  */
-export const useSetDataAttribute = (
+export const onSetDataAttribute = (
 	target: HTMLElement | string,
 	key: string,
 	value: string,
@@ -354,19 +354,19 @@ export const useSetDataAttribute = (
  *
  * @example
  * ```ts
- * const off = useOn("#btn", "click", (e) => console.log("clicked", e));
+ * const off = onOn("#btn", "click", (e) => console.log("clicked", e));
  * // later:
  * off?.();
  * ```
  */
-export const useOn = <K extends keyof HTMLElementEventMap>(
+export const onOn = <K extends keyof HTMLElementEventMap>(
 	target: EventTarget | string,
 	event: K,
 	callback: (event: HTMLElementEventMap[K]) => void,
 	options?: boolean | AddEventListenerOptions,
 ): (() => void) | null => {
-	if (!useIsBrowser()) return null;
-	const el = typeof target === "string" ? useQuerySelector(target) : target;
+	if (!onIsBrowser()) return null;
+	const el = typeof target === "string" ? onQuerySelector(target) : target;
 	if (!el) return null;
 
 	const handler = callback as EventListener;
@@ -385,15 +385,15 @@ export const useOn = <K extends keyof HTMLElementEventMap>(
  *
  * @example
  * ```ts
- * const div = useCreateElement("div");
- * const input = useCreateElement("input", { is: "custom-input" });
+ * const div = onCreateElement("div");
+ * const input = onCreateElement("input", { is: "custom-input" });
  * ```
  */
-export const useCreateElement = <T extends keyof HTMLElementTagNameMap>(
+export const onCreateElement = <T extends keyof HTMLElementTagNameMap>(
 	tagName: T,
 	options?: ElementCreationOptions,
 ): HTMLElementTagNameMap[T] => {
-	if (!useIsBrowser()) {
+	if (!onIsBrowser()) {
 		throw new Error("Cannot create elements in non-browser environment");
 	}
 	return document.createElement<T>(tagName, options);
@@ -403,7 +403,7 @@ export const useCreateElement = <T extends keyof HTMLElementTagNameMap>(
  * Sets `innerHTML` on the target element.
  *
  * **XSS risk:** this is an HTML injection sink. Never pass unsanitized
- * user input. Prefer {@link useSetText} for plain text, or sanitize with
+ * user input. Prefer {@link onSetText} for plain text, or sanitize with
  * a trusted library (e.g. DOMPurify) before calling this function.
  *
  * @param target - A CSS selector string or an Element instance.
@@ -412,13 +412,13 @@ export const useCreateElement = <T extends keyof HTMLElementTagNameMap>(
  * @example
  * ```ts
  * // Safe — trusted static markup
- * useSetHtml("#banner", "<strong>Hello</strong>");
+ * onSetHtml("#banner", "<strong>Hello</strong>");
  *
  * // Unsafe — do NOT do this with user content
- * // useSetHtml("#out", userInput);
+ * // onSetHtml("#out", userInput);
  * ```
  */
-export const useSetHtml = (target: Element | string, html: string): void => {
+export const onSetHtml = (target: Element | string, html: string): void => {
 	const el = resolve(target);
 	if (el) el.innerHTML = html ?? "";
 };
@@ -431,10 +431,10 @@ export const useSetHtml = (target: Element | string, html: string): void => {
  *
  * @example
  * ```ts
- * useSetText("#greeting", "Hello, world!");
+ * onSetText("#greeting", "Hello, world!");
  * ```
  */
-export const useSetText = (target: Element | string, text: string): void => {
+export const onSetText = (target: Element | string, text: string): void => {
 	const el = resolve(target);
 	if (el) el.textContent = text;
 };
@@ -447,12 +447,12 @@ export const useSetText = (target: Element | string, text: string): void => {
  *
  * @example
  * ```ts
- * const item = useCreateElement("li");
- * useSetText(item, "New item");
- * useAppend("ul.list", item);
+ * const item = onCreateElement("li");
+ * onSetText(item, "New item");
+ * onAppend("ul.list", item);
  * ```
  */
-export const useAppend = (target: Element | string, child: Element | string): void => {
+export const onAppend = (target: Element | string, child: Element | string): void => {
 	const parent = resolve(target);
 	const childEl = resolve(child);
 	if (parent && childEl) parent.appendChild(childEl);
@@ -464,10 +464,10 @@ export const useAppend = (target: Element | string, child: Element | string): vo
  * @param target - A CSS selector string or an Element instance.
  * @example
  * ```ts
- * useRemove(".modal-overlay");
+ * onRemove(".modal-overlay");
  * ```
  */
-export const useRemove = (target: Element | string): void => {
+export const onRemove = (target: Element | string): void => {
 	resolve(target)?.remove();
 };
 
@@ -476,24 +476,24 @@ export const useRemove = (target: Element | string): void => {
  * Clicking outside the modal or calling this function will hide it.
  *
  * @param modalSelector - A CSS selector string for the modal element.
- * @param useRemoveDOM - If `true`, removes the modal from the DOM entirely.
+ * @param onRemoveDOM - If `true`, removes the modal from the DOM entirely.
  *                       If `false`, only adds the "hidden" class (CSS `display: none`).
  * @example
  * ```ts
  * // Hide modal with CSS hidden class (keeps element in DOM)
- * useModalClose(".modal-overlay", false);
+ * onModalClose(".modal-overlay", false);
  *
  * // Remove modal from DOM completely
- * useModalClose(".modal-overlay", true);
+ * onModalClose(".modal-overlay", true);
  * ```
  */
-export const useModalClose = (modalSelector: string, useRemoveDOM = false): void => {
+export const onModalClose = (modalSelector: string, onRemoveDOM = false): void => {
 	const modal = resolve(modalSelector);
 	if (!modal) return;
 
-	if (useRemoveDOM) {
+	if (onRemoveDOM) {
 		modal.remove();
 	} else {
-		useToggleClass(modal, "hidden");
+		onToggleClass(modal, "hidden");
 	}
 };

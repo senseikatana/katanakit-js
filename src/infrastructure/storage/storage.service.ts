@@ -1,4 +1,4 @@
-import { useTryJsonParse } from "@/core/services/result.service.js";
+import { onTryJsonParse } from "@/core/services/result.service.js";
 import type { StorageStrategy, StorageTarget } from "@/types/index.js";
 
 // ============================================================
@@ -14,7 +14,7 @@ import type { StorageStrategy, StorageTarget } from "@/types/index.js";
  */
 function createWebStorageStrategy(storage: Storage): StorageStrategy {
 	return {
-		useGetItem<T = unknown>(key: string): T | null {
+		onGetItem<T = unknown>(key: string): T | null {
 			let raw: string | null;
 			try {
 				raw = storage.getItem(key);
@@ -25,11 +25,11 @@ function createWebStorageStrategy(storage: Storage): StorageStrategy {
 			if (!raw) return null;
 
 			// Non-JSON values fall back to the raw string (legacy contract).
-			const parsed = useTryJsonParse<T>(raw);
+			const parsed = onTryJsonParse<T>(raw);
 			return parsed.ok ? parsed.data : (raw as unknown as T);
 		},
 
-		useSetItem(key: string, value: unknown): void {
+		onSetItem(key: string, value: unknown): void {
 			try {
 				const serialized = typeof value === "string" ? value : JSON.stringify(value);
 				storage.setItem(key, serialized);
@@ -38,7 +38,7 @@ function createWebStorageStrategy(storage: Storage): StorageStrategy {
 			}
 		},
 
-		useRemoveItem(key: string): void {
+		onRemoveItem(key: string): void {
 			try {
 				storage.removeItem(key);
 			} catch {
@@ -46,7 +46,7 @@ function createWebStorageStrategy(storage: Storage): StorageStrategy {
 			}
 		},
 
-		useClear(): void {
+		onClear(): void {
 			try {
 				storage.clear();
 			} catch {
@@ -110,7 +110,7 @@ export function createMemoryStorage(): Storage {
  * @example
  * ```ts
  * const strategy = LocalStorageStrategy();
- * strategy.useSetItem("token", "abc123");
+ * strategy.onSetItem("token", "abc123");
  * ```
  */
 export function LocalStorageStrategy(storage?: Storage): StorageStrategy {
@@ -127,7 +127,7 @@ export function LocalStorageStrategy(storage?: Storage): StorageStrategy {
  * @example
  * ```ts
  * const strategy = SessionStorageStrategy();
- * strategy.useSetItem("session", data);
+ * strategy.onSetItem("session", data);
  * ```
  */
 export function SessionStorageStrategy(storage?: Storage): StorageStrategy {
@@ -143,7 +143,7 @@ export function SessionStorageStrategy(storage?: Storage): StorageStrategy {
  * @example
  * ```ts
  * const strategy = MemoryStorageStrategy();
- * strategy.useSetItem("temp", "value");
+ * strategy.onSetItem("temp", "value");
  * ```
  */
 export function MemoryStorageStrategy(): StorageStrategy {
@@ -154,9 +154,7 @@ export function MemoryStorageStrategy(): StorageStrategy {
 // SSR-safe Web Storage accessors
 // ============================================================
 
-/**
- * Returns `window.localStorage` in browser, or `null` in SSR/Node.
- */
+/** Returns `window.localStorage` in browser, or `null` in SSR/Node. */
 function getDefaultLocalStorage(): Storage | null {
 	try {
 		return typeof window !== "undefined" ? window.localStorage : null;
@@ -165,9 +163,7 @@ function getDefaultLocalStorage(): Storage | null {
 	}
 }
 
-/**
- * Returns `window.sessionStorage` in browser, or `null` in SSR/Node.
- */
+/** Returns `window.sessionStorage` in browser, or `null` in SSR/Node. */
 function getDefaultSessionStorage(): Storage | null {
 	try {
 		return typeof window !== "undefined" ? window.sessionStorage : null;
@@ -275,10 +271,7 @@ function tryCreateWebStorage(kind: "localStorage" | "sessionStorage"): StorageSt
 	}
 }
 
-/**
- * Resolves the active strategy map: browser strategies (cached), ALS-scoped
- * strategies (SSR request), or ephemeral memory strategies (SSR fallback).
- */
+/** Resolves the active strategy map: browser strategies (cached), ALS-scoped strategies (SSR request), or ephemeral memory strategies (SSR fallback). */
 function getStrategies(): StrategyMap {
 	const hasWindow = typeof window !== "undefined";
 
@@ -303,7 +296,7 @@ function getStrategies(): StrategyMap {
 
 /**
  * Runs `fn` with request-isolated in-memory storage (SSR).
- * Use this around a request handler so `useSetStorage` / `useGetStorage`
+ * Use this around a request handler so `onSetStorage` / `onGetStorage`
  * share state within the request but not across requests.
  *
  * In browser environments, this simply calls `fn()` directly (no ALS needed).
@@ -314,17 +307,17 @@ function getStrategies(): StrategyMap {
  *
  * @example
  * ```ts
- * import { useRunStorageScope, useSetStorage, useGetStorage } from "katanakit-js";
+ * import { onRunStorageScope, onSetStorage, onGetStorage } from "katanakit-js";
  *
  * export default defineEventHandler((event) => {
- *   return useRunStorageScope(() => {
- *     useSetStorage("req-id", event.context.id);
- *     return useGetStorage("req-id");
+ *   return onRunStorageScope(() => {
+ *     onSetStorage("req-id", event.context.id);
+ *     return onGetStorage("req-id");
  *   });
  * });
  * ```
  */
-export async function useRunStorageScope<T>(fn: () => T | Promise<T>): Promise<T> {
+export async function onRunStorageScope<T>(fn: () => T | Promise<T>): Promise<T> {
 	if (typeof window !== "undefined") {
 		// Browser: no ALS needed, just run directly.
 		return fn();
@@ -344,14 +337,14 @@ export async function useRunStorageScope<T>(fn: () => T | Promise<T>): Promise<T
  *
  * @example
  * ```ts
- * const token = useGetStorage<string>("auth_token");
- * const session = useGetStorage<SessionData>("session", "sessionStorage");
+ * const token = onGetStorage<string>("auth_token");
+ * const session = onGetStorage<SessionData>("session", "sessionStorage");
  * ```
  */
-export const useGetStorage = <T = unknown>(
+export const onGetStorage = <T = unknown>(
 	key: string,
 	target: StorageTarget = "localStorage",
-): T | null => getStrategies()[target].useGetItem<T>(key);
+): T | null => getStrategies()[target].onGetItem<T>(key);
 
 /**
  * Stores a value under the given key (serialized as JSON).
@@ -362,15 +355,15 @@ export const useGetStorage = <T = unknown>(
  *
  * @example
  * ```ts
- * useSetStorage("auth_token", "abc123");
- * useSetStorage("user", { name: "Alice" }, "sessionStorage");
+ * onSetStorage("auth_token", "abc123");
+ * onSetStorage("user", { name: "Alice" }, "sessionStorage");
  * ```
  */
-export const useSetStorage = (
+export const onSetStorage = (
 	key: string,
 	value: unknown,
 	target: StorageTarget = "localStorage",
-): void => getStrategies()[target].useSetItem(key, value);
+): void => getStrategies()[target].onSetItem(key, value);
 
 /**
  * Removes a value from storage by key.
@@ -380,11 +373,11 @@ export const useSetStorage = (
  *
  * @example
  * ```ts
- * useRemoveStorage("auth_token");
+ * onRemoveStorage("auth_token");
  * ```
  */
-export const useRemoveStorage = (key: string, target: StorageTarget = "localStorage"): void =>
-	getStrategies()[target].useRemoveItem(key);
+export const onRemoveStorage = (key: string, target: StorageTarget = "localStorage"): void =>
+	getStrategies()[target].onRemoveItem(key);
 
 /**
  * Clears all values from the specified storage backend.
@@ -393,8 +386,8 @@ export const useRemoveStorage = (key: string, target: StorageTarget = "localStor
  *
  * @example
  * ```ts
- * useClearStorage("sessionStorage");
+ * onClearStorage("sessionStorage");
  * ```
  */
-export const useClearStorage = (target: StorageTarget = "localStorage"): void =>
-	getStrategies()[target].useClear();
+export const onClearStorage = (target: StorageTarget = "localStorage"): void =>
+	getStrategies()[target].onClear();

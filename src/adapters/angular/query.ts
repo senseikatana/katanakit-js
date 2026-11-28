@@ -12,9 +12,9 @@ import {
 	type RefetchOptions,
 } from "@tanstack/query-core";
 
-import { useQueryClient } from "@/core/services/query.service.js";
+import { onQueryClient } from "@/core/services/query.service.js";
 
-/** Signal-based query result returned by {@link useQuery}. */
+/** Signal-based query result returned by {@link onQuery}. */
 export interface AngularQueryResult<TData = unknown, TError = Error> {
 	readonly data: Signal<TData | undefined>;
 	readonly error: Signal<TError | null>;
@@ -29,7 +29,7 @@ export interface AngularQueryResult<TData = unknown, TError = Error> {
 	readonly refetch: (options?: RefetchOptions) => Promise<QueryObserverResult<TData, TError>>;
 }
 
-/** Signal-based mutation result returned by {@link useMutation}. */
+/** Signal-based mutation result returned by {@link onMutation}. */
 export interface AngularMutationResult<TData = unknown, TError = Error, TVariables = void> {
 	readonly data: Signal<TData | undefined>;
 	readonly error: Signal<TError | null>;
@@ -58,26 +58,26 @@ export interface AngularMutationResult<TData = unknown, TError = Error, TVariabl
  * @example
  * ```ts
  * import { Component } from "@angular/core";
- * import { useQuery, useSafeQueryFn } from "katanakit-js/adapters/angular";
- * import { useGetApi } from "katanakit-js";
+ * import { onQuery, onSafeQueryFn } from "katanakit-js/adapters/angular";
+ * import { onGetApi } from "katanakit-js";
  *
  * @Component({
  *   selector: "app-pokemon",
  *   template: `@if (query.isPending()) { Loading… } @else { {{ query.data()?.name }} }`,
  * })
  * export class PokemonComponent {
- *   readonly query = useQuery({
+ *   readonly query = onQuery({
  *     queryKey: ["pokemon", 25],
- *     queryFn: useSafeQueryFn(() => useGetApi("pokeapi", "pokemonById", { params: { id: 25 } })),
+ *     queryFn: onSafeQueryFn(() => onGetApi("pokeapi", "pokemonById", { params: { id: 25 } })),
  *   });
  * }
  * ```
  */
-export function useQuery<TQueryFnData = unknown, TError = Error, TData = TQueryFnData>(
+export function onQuery<TQueryFnData = unknown, TError = Error, TData = TQueryFnData>(
 	options: QueryObserverOptions<TQueryFnData, TError, TData>,
 	client?: QueryClient,
 ): AngularQueryResult<TData, TError> {
-	const queryClient = client ?? useQueryClient();
+	const queryClient = client ?? onQueryClient();
 	const destroyRef = inject(DestroyRef);
 
 	const observer = new QueryObserver(queryClient, queryClient.defaultQueryOptions(options));
@@ -113,27 +113,27 @@ export function useQuery<TQueryFnData = unknown, TError = Error, TData = TQueryF
  * @example
  * ```ts
  * import { Component } from "@angular/core";
- * import { useMutation, useQueryClient } from "katanakit-js/adapters/angular";
- * import { usePost } from "katanakit-js";
+ * import { onMutation, onQueryClient } from "katanakit-js/adapters/angular";
+ * import { onPost } from "katanakit-js";
  *
  * @Component({
  *   selector: "app-create",
  *   template: `<button [disabled]="mutation.isPending()" (click)="mutation.mutate('Ada')">Create</button>`,
  * })
  * export class CreateUserComponent {
- *   private readonly qc = useQueryClient();
- *   readonly mutation = useMutation({
- *     mutationFn: (name: string) => usePost("api", "createUser", { name }),
+ *   private readonly qc = onQueryClient();
+ *   readonly mutation = onMutation({
+ *     mutationFn: (name: string) => onPost("api", "createUser", { name }),
  *     onSuccess: () => this.qc.invalidateQueries({ queryKey: ["users"] }),
  *   });
  * }
  * ```
  */
-export function useMutation<TData = unknown, TError = Error, TVariables = void>(
+export function onMutation<TData = unknown, TError = Error, TVariables = void>(
 	options: MutationObserverOptions<TData, TError, TVariables>,
 	client?: QueryClient,
 ): AngularMutationResult<TData, TError, TVariables> {
-	const queryClient = client ?? useQueryClient();
+	const queryClient = client ?? onQueryClient();
 	const destroyRef = inject(DestroyRef);
 
 	const observer = new MutationObserver(queryClient, options);

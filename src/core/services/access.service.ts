@@ -19,17 +19,17 @@ import type {
  */
 export interface IAccessStrategy {
 	/** Effective capabilities of a role (own plus inherited). */
-	useCapabilitiesFor(role: AccessRole): AccessCapability[];
+	capabilitiesFor(role: AccessRole): AccessCapability[];
 	/** Registers (or replaces) a role definition. */
-	useRegisterRole(definition: AccessRoleDefinition): void;
+	registerRole(definition: AccessRoleDefinition): void;
 	/** Restores the built-in role registry. */
-	useResetRoles(): void;
+	resetRoles(): void;
 	/** Lists every registered role definition. */
-	useRoles(): AccessRoleDefinition[];
+	roles(): AccessRoleDefinition[];
 	/** Exact role membership - no hierarchy involved. */
-	useHasRole(subject: AccessSubject, role: AccessRole): boolean;
+	hasRole(subject: AccessSubject, role: AccessRole): boolean;
 	/** Whether the subject may perform a capability. */
-	useCan(subject: AccessSubject, capability: AccessCapability): boolean;
+	can(subject: AccessSubject, capability: AccessCapability): boolean;
 }
 
 /* -------------------------------------------------------------------------- */
@@ -67,10 +67,10 @@ const DEFAULT_ROLES: AccessRoleDefinition[] = (
 		{ slug: "member", label: "Member", rank: 4, capabilities: ["conversations:use"] },
 		{ slug: "guest", label: "Guest", rank: 5, capabilities: [] },
 	] satisfies AccessRoleDefinition[]
-).map((role) => Object.freeze(useCopy(role)));
+).map((role) => Object.freeze(copy(role)));
 
 /** Copies a definition so callers never hold (or mutate) live registry state. */
-function useCopy(definition: AccessRoleDefinition): AccessRoleDefinition {
+function copy(definition: AccessRoleDefinition): AccessRoleDefinition {
 	return { ...definition, capabilities: [...definition.capabilities] };
 }
 
@@ -80,10 +80,10 @@ function useCopy(definition: AccessRoleDefinition): AccessRoleDefinition {
  * The registry stores plain objects, so a malformed definition would otherwise
  * poison every check silently — a missing `rank` makes `definition.rank >= rank`
  * compare `undefined`, which is never true, and the role silently inherits
- * nothing while still appearing in `useRoles()`. Failing at the door is the
+ * nothing while still appearing in `roles()`. Failing at the door is the
  * only version of this that is safe.
  */
-function useValidated(definition: AccessRoleDefinition): AccessRoleDefinition {
+function validated(definition: AccessRoleDefinition): AccessRoleDefinition {
 	const parsed = AccessRoleDefinitionSchema.safeParse(definition);
 	if (!parsed.success) {
 		const details = parsed.error.issues
@@ -107,7 +107,7 @@ function useValidated(definition: AccessRoleDefinition): AccessRoleDefinition {
  * @example
  * ```ts
  * const strategy = new HierarchicalAccessStrategy();
- * strategy.useCan({ id: 1, roles: ["editor"] }, "content:create"); // true
+ * strategy.can({ id: 1, roles: ["editor"] }, "content:create"); // true
  * ```
  */
 export class HierarchicalAccessStrategy implements IAccessStrategy {
@@ -120,7 +120,7 @@ export class HierarchicalAccessStrategy implements IAccessStrategy {
 		);
 	}
 
-	private useDefinitionFor(role: AccessRole): AccessRoleDefinition {
+	private definitionFor(role: AccessRole): AccessRoleDefinition {
 		const definition = this.registry.get(role);
 		if (!definition) {
 			throw new Error(`Unknown access role: ${role}`);
@@ -133,12 +133,12 @@ export class HierarchicalAccessStrategy implements IAccessStrategy {
 	 *
 	 * @example
 	 * ```ts
-	 * useCapabilitiesFor("author"); // content:create, content:edit:own, ..., conversations:use
-	 * useCapabilitiesFor("guest");  // []
+	 * capabilitiesFor("author"); // content:create, content:edit:own, ..., conversations:use
+	 * capabilitiesFor("guest");  // []
 	 * ```
 	 */
-	useCapabilitiesFor(role: AccessRole): AccessCapability[] {
-		const rank = this.useDefinitionFor(role).rank;
+	capabilitiesFor(role: AccessRole): AccessCapability[] {
+		const rank = this.definitionFor(role).rank;
 		const capabilities = new Set<AccessCapability>();
 
 		for (const definition of this.registry.values()) {
@@ -158,13 +158,13 @@ export class HierarchicalAccessStrategy implements IAccessStrategy {
 	 * The definition is copied, so mutating the caller's object afterwards
 	 * has no effect.
 	 */
-	useRegisterRole(definition: AccessRoleDefinition): void {
-		const validated = useValidated(definition);
-		this.registry.set(validated.slug, Object.freeze(useCopy(validated)));
+	registerRole(definition: AccessRoleDefinition): void {
+		const parsed = validated(definition);
+		this.registry.set(parsed.slug, Object.freeze(copy(parsed)));
 	}
 
 	/** Restores the built-in role registry (mainly for tests). */
-	useResetRoles(): void {
+	resetRoles(): void {
 		this.registry.clear();
 		for (const role of DEFAULT_ROLES) {
 			this.registry.set(role.slug, role);
@@ -172,12 +172,12 @@ export class HierarchicalAccessStrategy implements IAccessStrategy {
 	}
 
 	/** Lists every registered role definition. Returns copies, not live state. */
-	useRoles(): AccessRoleDefinition[] {
-		return [...this.registry.values()].sort((a, b) => a.rank - b.rank).map(useCopy);
+	roles(): AccessRoleDefinition[] {
+		return [...this.registry.values()].sort((a, b) => a.rank - b.rank).map(copy);
 	}
 
 	/** Exact role membership - no hierarchy involved. */
-	useHasRole(subject: AccessSubject, role: AccessRole): boolean {
+	hasRole(subject: AccessSubject, role: AccessRole): boolean {
 		return subject.roles.includes(role);
 	}
 
@@ -187,14 +187,14 @@ export class HierarchicalAccessStrategy implements IAccessStrategy {
 	 *
 	 * @example
 	 * ```ts
-	 * useCan({ id: 1, roles: ["author"] }, "content:publish"); // false
-	 * useCan({ id: 1, roles: ["author"] }, "content:create");  // true
-	 * useCan({ id: 2, roles: ["editor"] }, "content:create");  // true (inherits author)
-	 * useCan({ id: 3, roles: [] }, "conversations:use");       // false
+	 * can({ id: 1, roles: ["author"] }, "content:publish"); // false
+	 * can({ id: 1, roles: ["author"] }, "content:create");  // true
+	 * can({ id: 2, roles: ["editor"] }, "content:create");  // true (inherits author)
+	 * can({ id: 3, roles: [] }, "conversations:use");       // false
 	 * ```
 	 */
-	useCan(subject: AccessSubject, capability: AccessCapability): boolean {
-		return subject.roles.some((role) => this.useCapabilitiesFor(role).includes(capability));
+	can(subject: AccessSubject, capability: AccessCapability): boolean {
+		return subject.roles.some((role) => this.capabilitiesFor(role).includes(capability));
 	}
 }
 
@@ -207,7 +207,7 @@ export class HierarchicalAccessStrategy implements IAccessStrategy {
  * ```ts
  * const access = new AccessService(new FlatAccessStrategy());
  * // "editor" ya NO hereda las capacidades de "author"
- * access.useCan({ id: 1, roles: ["editor"] }, "content:create"); // false
+ * access.can({ id: 1, roles: ["editor"] }, "content:create"); // false
  * ```
  */
 export class FlatAccessStrategy implements IAccessStrategy {
@@ -219,33 +219,33 @@ export class FlatAccessStrategy implements IAccessStrategy {
 		);
 	}
 
-	useCapabilitiesFor(role: AccessRole): AccessCapability[] {
+	capabilitiesFor(role: AccessRole): AccessCapability[] {
 		const definition = this.registry.get(role);
 		return definition ? [...definition.capabilities] : [];
 	}
 
-	useRegisterRole(definition: AccessRoleDefinition): void {
-		const validated = useValidated(definition);
-		this.registry.set(validated.slug, Object.freeze(useCopy(validated)));
+	registerRole(definition: AccessRoleDefinition): void {
+		const parsed = validated(definition);
+		this.registry.set(parsed.slug, Object.freeze(copy(parsed)));
 	}
 
-	useResetRoles(): void {
+	resetRoles(): void {
 		this.registry.clear();
 		for (const role of DEFAULT_ROLES) {
 			this.registry.set(role.slug, role);
 		}
 	}
 
-	useRoles(): AccessRoleDefinition[] {
-		return [...this.registry.values()].sort((a, b) => a.rank - b.rank).map(useCopy);
+	roles(): AccessRoleDefinition[] {
+		return [...this.registry.values()].sort((a, b) => a.rank - b.rank).map(copy);
 	}
 
-	useHasRole(subject: AccessSubject, role: AccessRole): boolean {
+	hasRole(subject: AccessSubject, role: AccessRole): boolean {
 		return subject.roles.includes(role);
 	}
 
-	useCan(subject: AccessSubject, capability: AccessCapability): boolean {
-		return subject.roles.some((role) => this.useCapabilitiesFor(role).includes(capability));
+	can(subject: AccessSubject, capability: AccessCapability): boolean {
+		return subject.roles.some((role) => this.capabilitiesFor(role).includes(capability));
 	}
 }
 
@@ -263,10 +263,10 @@ export class FlatAccessStrategy implements IAccessStrategy {
  * @example
  * ```ts
  * // Uso con la estrategia por defecto (jerárquica)
- * AccessService.getInstance().useCan({ id: 1, roles: ["admin"] }, "members:manage");
+ * AccessService.getInstance().can({ id: 1, roles: ["admin"] }, "members:manage");
  *
  * // Cambiar a estrategia plana en runtime
- * AccessService.getInstance().useSetStrategy(new FlatAccessStrategy());
+ * AccessService.getInstance().setStrategy(new FlatAccessStrategy());
  * ```
  */
 export class AccessService {
@@ -314,104 +314,66 @@ export class AccessService {
 	 *
 	 * @param strategy - La nueva estrategia a utilizar.
 	 */
-	useSetStrategy(strategy: IAccessStrategy): void {
+	setStrategy(strategy: IAccessStrategy): void {
 		this.strategy = strategy;
 	}
 
 	/** Returns the currently active strategy. */
-	useGetStrategy(): IAccessStrategy {
+	getStrategy(): IAccessStrategy {
 		return this.strategy;
 	}
 
-	/**
-	 * Effective capabilities of a role (delegado a la estrategia activa).
-	 */
-	useCapabilitiesFor(role: AccessRole): AccessCapability[] {
-		return this.strategy.useCapabilitiesFor(role);
+	/** Effective capabilities of a role (delegado a la estrategia activa). */
+	capabilitiesFor(role: AccessRole): AccessCapability[] {
+		return this.strategy.capabilitiesFor(role);
 	}
 
-	/**
-	 * Registers (or replaces) a role definition (delegado a la estrategia activa).
-	 */
-	useRegisterRole(definition: AccessRoleDefinition): void {
-		this.strategy.useRegisterRole(definition);
+	/** Registers (or replaces) a role definition (delegado a la estrategia activa). */
+	registerRole(definition: AccessRoleDefinition): void {
+		this.strategy.registerRole(definition);
 	}
 
 	/** Restores the built-in role registry (delegado a la estrategia activa). */
-	useResetRoles(): void {
-		this.strategy.useResetRoles();
+	resetRoles(): void {
+		this.strategy.resetRoles();
 	}
 
 	/** Lists every registered role definition (delegado a la estrategia activa). */
-	useRoles(): AccessRoleDefinition[] {
-		return this.strategy.useRoles();
+	roles(): AccessRoleDefinition[] {
+		return this.strategy.roles();
 	}
 
 	/** Exact role membership - no hierarchy involved. */
-	useHasRole(subject: AccessSubject, role: AccessRole): boolean {
-		return this.strategy.useHasRole(subject, role);
+	hasRole(subject: AccessSubject, role: AccessRole): boolean {
+		return this.strategy.hasRole(subject, role);
 	}
 
-	/**
-	 * Whether the subject may perform a capability (delegado a la estrategia activa).
-	 */
-	useCan(subject: AccessSubject, capability: AccessCapability): boolean {
-		return this.strategy.useCan(subject, capability);
+	/** Whether the subject may perform a capability (delegado a la estrategia activa). */
+	can(subject: AccessSubject, capability: AccessCapability): boolean {
+		return this.strategy.can(subject, capability);
 	}
 }
 
-/* -------------------------------------------------------------------------- */
-/* Wrappers (backward compatibility)                                          */
-/* -------------------------------------------------------------------------- */
-
-/**
- * Effective capabilities of a role: its own plus every less-privileged role's.
- *
- * @example
- * ```ts
- * useCapabilitiesFor("author"); // content:create, content:edit:own, ..., conversations:use
- * useCapabilitiesFor("guest");  // []
- * ```
- */
-export function useCapabilitiesFor(role: AccessRole): AccessCapability[] {
-	return AccessService.getInstance().useCapabilitiesFor(role);
+export function onCan(subject: AccessSubject, capability: AccessCapability): boolean {
+	return AccessService.getInstance().can(subject, capability);
 }
 
-/**
- * Registers (or replaces) a role definition. Use it to extend a built-in
- * role's capabilities, e.g. grant `content:create` to `member`.
- */
-export function useRegisterRole(definition: AccessRoleDefinition): void {
-	AccessService.getInstance().useRegisterRole(definition);
+export function onHasRole(subject: AccessSubject, role: AccessRole): boolean {
+	return AccessService.getInstance().hasRole(subject, role);
 }
 
-/** Restores the built-in role registry (mainly for tests). */
-export function useResetRoles(): void {
-	AccessService.getInstance().useResetRoles();
+export function onCapabilitiesFor(role: AccessRole): AccessCapability[] {
+	return AccessService.getInstance().capabilitiesFor(role);
 }
 
-/** Lists every registered role definition. Returns copies, not live state. */
-export function useRoles(): AccessRoleDefinition[] {
-	return AccessService.getInstance().useRoles();
+export function onRegisterRole(definition: AccessRoleDefinition): void {
+	AccessService.getInstance().registerRole(definition);
 }
 
-/** Exact role membership - no hierarchy involved. */
-export function useHasRole(subject: AccessSubject, role: AccessRole): boolean {
-	return AccessService.getInstance().useHasRole(subject, role);
+export function onResetRoles(): void {
+	AccessService.getInstance().resetRoles();
 }
 
-/**
- * Whether the subject may perform a capability. Any of the subject's roles
- * granting the capability (directly or by inheritance) is enough.
- *
- * @example
- * ```ts
- * useCan({ id: 1, roles: ["author"] }, "content:publish"); // false
- * useCan({ id: 1, roles: ["author"] }, "content:create");  // true
- * useCan({ id: 2, roles: ["editor"] }, "content:create");  // true (inherits author)
- * useCan({ id: 3, roles: [] }, "conversations:use");       // false
- * ```
- */
-export function useCan(subject: AccessSubject, capability: AccessCapability): boolean {
-	return AccessService.getInstance().useCan(subject, capability);
+export function onRoles(): AccessRoleDefinition[] {
+	return AccessService.getInstance().roles();
 }

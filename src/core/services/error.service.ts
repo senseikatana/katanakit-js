@@ -23,9 +23,9 @@ const ERROR_DEFAULTS: Record<number, string> = {
  *
  * @example
  * ```ts
- * import { useErrorCustom } from "katanakit-js";
+ * import { errorCustom } from "katanakit-js";
  *
- * const error = useErrorCustom("User not found", 404);
+ * const error = errorCustom("User not found", 404);
  * // { message: "User not found", code: 404 }
  * ```
  */
@@ -53,14 +53,14 @@ export class ErrorService {
 	 *
 	 * @example
 	 * ```ts
-	 * const err = useErrorSerialize("User not found", 404);
+	 * const err = errorSerialize("User not found", 404);
 	 * // { message: "User not found", code: 404 }
 	 *
-	 * const err2 = useErrorSerialize("", 500);
+	 * const err2 = errorSerialize("", 500);
 	 * // { message: "Internal Server Error", code: 500 }
 	 * ```
 	 */
-	useErrorSerialize(message = "", code = 400): ISerializedError {
+	errorSerialize(message = "", code = 400): ISerializedError {
 		return {
 			message: message || ERROR_DEFAULTS[code] || "Error",
 			code,
@@ -68,7 +68,7 @@ export class ErrorService {
 	}
 
 	/**
-	 * Create a custom error object. Use with `useLogger` for consistent error logging.
+	 * Create a custom error object. Use with `onLogger` for consistent error logging.
 	 *
 	 * @param msg - Error message
 	 * @param code - HTTP status code
@@ -76,15 +76,15 @@ export class ErrorService {
 	 *
 	 * @example
 	 * ```ts
-	 * import { useErrorCustom, useLogger } from "katanakit-js";
+	 * import { errorCustom, onLogger } from "katanakit-js";
 	 *
-	 * const error = useErrorCustom("User not found", 404);
-	 * useLogger(error.message, error, "error");
+	 * const error = errorCustom("User not found", 404);
+	 * onLogger(error.message, error, "error");
 	 * // { message: "User not found", code: 404 }
 	 * ```
 	 */
-	useErrorCustom(msg: string, code: number): ISerializedError {
-		return this.useErrorSerialize(msg, code);
+	errorCustom(msg: string, code: number): ISerializedError {
+		return this.errorSerialize(msg, code);
 	}
 
 	/**
@@ -92,7 +92,7 @@ export class ErrorService {
 	 *
 	 * Reads `message`, numeric `status` (or `statusCode`, used by some SDKs) and
 	 * `details` when present; every other value becomes a generic error. This is
-	 * the canonical mapper for `useAttempt()` at service boundaries.
+	 * the canonical mapper for `onAttempt()` at service boundaries.
 	 *
 	 * @param error - The caught value (`Error`, SDK error object, string, …).
 	 * @param fallbackStatus - Status used when the value has none (default: `0`).
@@ -100,13 +100,13 @@ export class ErrorService {
 	 *
 	 * @example
 	 * ```ts
-	 * import { useAttempt, useErrorNormalize } from "katanakit-js";
+	 * import { onAttempt, errorNormalize } from "katanakit-js";
 	 *
-	 * const result = await useAttempt(() => sdk.call(), useErrorNormalize);
+	 * const result = await onAttempt(() => sdk.call(), errorNormalize);
 	 * if (!result.ok) console.error(result.error.status, result.error.message);
 	 * ```
 	 */
-	useErrorNormalize(error: unknown, fallbackStatus = 0): ApiError {
+	errorNormalize(error: unknown, fallbackStatus = 0): ApiError {
 		if (error && typeof error === "object") {
 			const record = error as {
 				message?: unknown;
@@ -134,17 +134,16 @@ export class ErrorService {
 	}
 }
 
-/** Serializes an error into a plain object. See {@link ErrorService.useErrorSerialize}. */
-export function useErrorSerialize(message = "", code = 400): ISerializedError {
-	return ErrorService.getInstance().useErrorSerialize(message, code);
+export function onSerializeError(message = "", code = 400): ISerializedError {
+	return ErrorService.getInstance().errorSerialize(message, code);
 }
 
-/** Creates a custom error object. See {@link ErrorService.useErrorCustom}. */
-export function useErrorCustom(msg: string, code: number): ISerializedError {
-	return ErrorService.getInstance().useErrorCustom(msg, code);
+export function onCustomError(msg: string, code: number): ISerializedError {
+	return ErrorService.getInstance().errorCustom(msg, code);
 }
 
-/** Normalizes any thrown value into an {@link ApiError}. See {@link ErrorService.useErrorNormalize}. */
-export function useErrorNormalize(error: unknown, fallbackStatus = 0): ApiError {
-	return ErrorService.getInstance().useErrorNormalize(error, fallbackStatus);
+export function onErrorNormalize(error: unknown, fallbackStatus = 0): ApiError {
+	return ErrorService.getInstance().errorNormalize(error, fallbackStatus);
 }
+
+export const onErrorCustom = onCustomError;

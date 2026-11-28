@@ -59,7 +59,7 @@ export class QueryClientFactory {
 	 * @returns El nuevo {@link QueryClient} compartido.
 	 */
 	static createShared(config: QueryClientConfig = {}): QueryClient {
-		return QueryService.getInstance().useInit(config);
+		return QueryService.getInstance().onInit(config);
 	}
 }
 
@@ -73,7 +73,7 @@ export class QueryClientFactory {
  *
  * @example
  * ```ts
- * const client = QueryService.getInstance().useGetClient();
+ * const client = QueryService.getInstance().onGetClient();
  * await client.invalidateQueries({ queryKey: ["users"] });
  * ```
  */
@@ -83,9 +83,7 @@ export class QueryService {
 	/** Shared {@link QueryClient} singleton (browser). */
 	private client: QueryClient | null = null;
 
-	/**
-	 * Constructor privado - enforce singleton.
-	 */
+	/** Constructor privado - enforce singleton. */
 	private constructor() {}
 
 	/**
@@ -109,7 +107,7 @@ export class QueryService {
 	 *
 	 * @returns The shared {@link QueryClient}.
 	 */
-	useGetClient(): QueryClient {
+	onGetClient(): QueryClient {
 		this.client ??= QueryClientFactory.create();
 		return this.client;
 	}
@@ -121,7 +119,7 @@ export class QueryService {
 	 * @param config - TanStack {@link QueryClientConfig} (caches, default options).
 	 * @returns The newly created {@link QueryClient}.
 	 */
-	useInit(config: QueryClientConfig = {}): QueryClient {
+	onInit(config: QueryClientConfig = {}): QueryClient {
 		this.client?.clear();
 		this.client = QueryClientFactory.create(config);
 		return this.client;
@@ -136,10 +134,10 @@ export class QueryService {
 	 * checks and error boundaries work.
 	 *
 	 * @typeParam T - The resolved data type.
-	 * @param fn - A function returning a Safe Result (e.g. `() => useGetApi(...)`).
+	 * @param fn - A function returning a Safe Result (e.g. `() => onGetApi(...)`).
 	 * @returns A `queryFn` that throws on error.
 	 */
-	useSafeQueryFn<T>(
+	onSafeQueryFn<T>(
 		fn: (context: QueryFunctionContext) => Promise<FetchResult<T>>,
 	): (context: QueryFunctionContext) => Promise<T> {
 		return async (context) => {
@@ -164,12 +162,12 @@ export class QueryService {
  * @example
  * ```ts
  * // Server: one client per request, then dehydrate/hydrate.
- * const client = useCreateQueryClient();
+ * const client = onCreateQueryClient();
  * await client.prefetchQuery({ queryKey, queryFn });
  * const state = dehydrate(client);
  * ```
  */
-export function useCreateQueryClient(config: QueryClientConfig = {}): QueryClient {
+export function onCreateQueryClient(config: QueryClientConfig = {}): QueryClient {
 	return QueryClientFactory.create(config);
 }
 
@@ -178,20 +176,20 @@ export function useCreateQueryClient(config: QueryClientConfig = {}): QueryClien
  *
  * This is a **process-global** instance: it is the right default in the browser,
  * but on the server it would leak cached data across requests. Use
- * {@link useCreateQueryClient} per request when running under SSR.
+ * {@link onCreateQueryClient} per request when running under SSR.
  *
  * @returns The shared {@link QueryClient}.
  *
  * @example
  * ```ts
- * import { useQueryClient } from "katanakit-js";
+ * import { onQueryClient } from "katanakit-js";
  *
- * const client = useQueryClient();
+ * const client = onQueryClient();
  * await client.invalidateQueries({ queryKey: ["users"] });
  * ```
  */
-export function useQueryClient(): QueryClient {
-	return QueryService.getInstance().useGetClient();
+export function onQueryClient(): QueryClient {
+	return QueryService.getInstance().onGetClient();
 }
 
 /**
@@ -203,15 +201,15 @@ export function useQueryClient(): QueryClient {
  *
  * @example
  * ```ts
- * import { useInitQueryClient } from "katanakit-js";
+ * import { onInitQueryClient } from "katanakit-js";
  *
- * useInitQueryClient({
+ * onInitQueryClient({
  *   defaultOptions: { queries: { staleTime: 60_000, retry: 2 } },
  * });
  * ```
  */
-export function useInitQueryClient(config: QueryClientConfig = {}): QueryClient {
-	return QueryService.getInstance().useInit(config);
+export function onInitQueryClient(config: QueryClientConfig = {}): QueryClient {
+	return QueryService.getInstance().onInit(config);
 }
 
 /**
@@ -227,24 +225,24 @@ export function useInitQueryClient(config: QueryClientConfig = {}): QueryClient 
  * `signal` for real request cancellation.
  *
  * @typeParam T - The resolved data type.
- * @param fn - A function returning a Safe Result (e.g. `() => useGetApi(...)`).
+ * @param fn - A function returning a Safe Result (e.g. `() => onGetApi(...)`).
  * @returns A `queryFn` that throws on error.
  *
  * @example
  * ```ts
- * import { useSafeQueryFn, useGetApi, useFetch } from "katanakit-js";
+ * import { onSafeQueryFn, onGetApi, onFetch } from "katanakit-js";
  *
  * // Simple: the Safe Result gate.
- * queryFn: useSafeQueryFn(() => useGetApi("pokeapi", "pokemonById", { params: { id } }))
+ * queryFn: onSafeQueryFn(() => onGetApi("pokeapi", "pokemonById", { params: { id } }))
  *
  * // With cancellation: forward TanStack's AbortSignal into the request.
- * queryFn: useSafeQueryFn(({ signal }) =>
- *   useFetch("pokeapi", "pokemonById", { method: "GET", params: { id }, signal }),
+ * queryFn: onSafeQueryFn(({ signal }) =>
+ *   onFetch("pokeapi", "pokemonById", { method: "GET", params: { id }, signal }),
  * )
  * ```
  */
-export function useSafeQueryFn<T>(
+export function onSafeQueryFn<T>(
 	fn: (context: QueryFunctionContext) => Promise<FetchResult<T>>,
 ): (context: QueryFunctionContext) => Promise<T> {
-	return QueryService.getInstance().useSafeQueryFn(fn);
+	return QueryService.getInstance().onSafeQueryFn(fn);
 }

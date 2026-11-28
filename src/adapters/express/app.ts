@@ -1,12 +1,12 @@
 import type { Application } from "express";
 
-import { useExpressCreate, useExpressGetApp, useExpressStart } from "./server.js";
+import { onExpressCreate, onExpressGetApp, onExpressStart } from "./server.js";
 
 /** Lazily-resolved Express app instance (created on first access). */
 let appInstance: Application | null = null;
 
 function getApp(): Application {
-	return (appInstance ??= useExpressCreate());
+	return (appInstance ??= onExpressCreate());
 }
 
 /**
@@ -32,19 +32,19 @@ export const app: Application = new Proxy({} as Application, {
  *
  * @example
  * ```ts
- * import { useGetApp } from "katanakit-js/adapters/express";
- * const expressApp = useGetApp();
+ * import { onGetApp } from "katanakit-js/adapters/express";
+ * const expressApp = onGetApp();
  * ```
  */
-export const useGetApp = useExpressGetApp;
+export const onGetApp = onExpressGetApp;
 
 /**
  * Start the Express HTTP server.
  *
  * @example
  * ```ts
- * import { useStart } from "katanakit-js/adapters/express";
- * useStart(3000, "localhost");
+ * import { onStart } from "katanakit-js/adapters/express";
+ * onStart(3000, "localhost");
  * ```
  */
-export const useStart = useExpressStart;
+export const onStart = onExpressStart;

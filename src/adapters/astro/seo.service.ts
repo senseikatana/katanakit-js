@@ -2,22 +2,21 @@
  * Astro convenience re-exports of the framework-agnostic SEO helpers.
  * Prefer importing from `katanakit-js` directly.
  *
- * Inside Nuxt apps use Nuxt's own `useSeoMeta` / `useHead` instead.
+ * Inside Nuxt apps use Nuxt's own `onSeoMeta` / `onHead` instead.
  */
 export type {
-	SeoMetaFlat,
-	SeoMetaInput,
+	SeoMeta,
+	SeoMetaOptions,
+	SeoSocial,
 	SeoTagNode,
 	SeoTagResult,
-	UseSeoMetaBase,
-	UseSeoMetaOptions,
 } from "@/config/seo.service.js";
 export {
-	useApplySeoTag,
-	useGenerateMetaTags,
-	useHeadTags,
-	useRssHeadLink,
-	useSeoMeta,
-	useTitle,
+	onApplySeoTag,
+	onGenerateMetaTags,
+	onHeadTags,
+	onRssHeadLink,
+	onSeoMeta,
+	onTitle,
 } from "@/config/seo.service.js";
 export { type SiteConfig, siteConfig } from "@/config/site.config.js";

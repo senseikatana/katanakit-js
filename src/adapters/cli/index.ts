@@ -18,29 +18,29 @@
  */
 import { parseArgs } from "node:util";
 
-import { useAgentDefinitions, useEmitAgentConfig } from "@/core/services/agentconfig.service.js";
+import { onAgentDefinitions, onEmitAgentConfig } from "@/core/services/agentconfig.service.js";
 import {
-	useAddKey,
-	useCreateKeyRecord,
-	useEmptyVault,
-	useFindKey,
-	useListKeys,
-	useMaskSecret,
-	useReplaceKey,
-	useRevokeKey,
-	useRotateKeySecret,
+	onAddKey,
+	onCreateKeyRecord,
+	onEmptyVault,
+	onFindKey,
+	onListKeys,
+	onMaskSecret,
+	onReplaceKey,
+	onRevokeKey,
+	onRotateKeySecret,
 } from "@/core/services/keyvault.service.js";
 import {
-	useAddMcpServer,
-	useCreateMcpServer,
-	useEmitOpenCodeServers,
-	useListMcpServers,
-	useRemoveMcpServer,
+	onAddMcpServer,
+	onCreateMcpServer,
+	onEmitOpenCodeServers,
+	onListMcpServers,
+	onRemoveMcpServer,
 } from "@/core/services/mcp.service.js";
 import {
-	useLoadVaultFile,
-	useSaveVaultFile,
-	useVaultPath,
+	onLoadVaultFile,
+	onSaveVaultFile,
+	onVaultPath,
 } from "@/infrastructure/vault/vault.store.js";
 import type { McpServerEntry, SafeResult, VaultData } from "@/types/index.js";
 
@@ -101,17 +101,17 @@ async function readSecret(explicit: string | undefined): Promise<string> {
 }
 
 async function loadVault(passphrase: string): Promise<VaultData> {
-	const path = await useVaultPath();
-	const loaded = await useLoadVaultFile(path, passphrase);
+	const path = await onVaultPath();
+	const loaded = await onLoadVaultFile(path, passphrase);
 	if (loaded.ok) return loaded.data;
 	// First run: there is no vault yet, so start from an empty one.
-	if (loaded.error.status === 404) return useEmptyVault();
+	if (loaded.error.status === 404) return onEmptyVault();
 	fail(loaded.error.message);
 }
 
 async function saveVault(passphrase: string, data: VaultData): Promise<string> {
-	const path = await useVaultPath();
-	const saved = await useSaveVaultFile(path, data, passphrase);
+	const path = await onVaultPath();
+	const saved = await onSaveVaultFile(path, data, passphrase);
 	if (!saved.ok) fail(saved.error.message);
 	return saved.data;
 }
@@ -157,17 +157,17 @@ async function keysCommand(command: string | undefined, args: string[]): Promise
 
 		const secret = await readSecret(values.secret);
 		const record = unwrap(
-			useCreateKeyRecord({
+			onCreateKeyRecord({
 				provider,
 				label: values.label ?? "default",
 				secret,
 				note: values.note,
 			}),
 		);
-		const data = useAddKey(await loadVault(passphrase), record);
+		const data = onAddKey(await loadVault(passphrase), record);
 		await saveVault(passphrase, data);
 		out(
-			`✔ key ${record.id} added (${record.provider}/${record.label}) — ${useMaskSecret(record.secret)}`,
+			`✔ key ${record.id} added (${record.provider}/${record.label}) — ${onMaskSecret(record.secret)}`,
 		);
 		return;
 	}
@@ -178,7 +178,7 @@ async function keysCommand(command: string | undefined, args: string[]): Promise
 			options: { all: { type: "boolean" } },
 			allowPositionals: true,
 		});
-		const records = useListKeys(await loadVault(passphrase), { includeRevoked: values.all });
+		const records = onListKeys(await loadVault(passphrase), { includeRevoked: values.all });
 		if (records.length === 0) {
 			out("No keys stored yet — add one with: kai keys add <provider>");
 			return;
@@ -193,7 +193,7 @@ async function keysCommand(command: string | undefined, args: string[]): Promise
 					record.provider.padEnd(11),
 					record.label.slice(0, 8).padEnd(9),
 					record.status.padEnd(8),
-					useMaskSecret(record.secret).padEnd(18),
+					onMaskSecret(record.secret).padEnd(18),
 					record.createdAt.slice(0, 10),
 				].join(" "),
 			);
@@ -204,7 +204,7 @@ async function keysCommand(command: string | undefined, args: string[]): Promise
 	if (command === "reveal") {
 		const [id] = args;
 		if (!id) fail("usage: kai keys reveal <id>");
-		const record = useFindKey(await loadVault(passphrase), id);
+		const record = onFindKey(await loadVault(passphrase), id);
 		if (!record) fail(`No key with id "${id}".`);
 		out(record.secret);
 		return;
@@ -220,12 +220,12 @@ async function keysCommand(command: string | undefined, args: string[]): Promise
 		if (!id) fail("usage: kai keys rotate <id> [--secret <s>]");
 
 		const data = await loadVault(passphrase);
-		const record = useFindKey(data, id);
+		const record = onFindKey(data, id);
 		if (!record) fail(`No key with id "${id}".`);
 		const secret = await readSecret(values.secret);
-		const rotated = unwrap(useRotateKeySecret(record, secret));
-		await saveVault(passphrase, useReplaceKey(data, rotated));
-		out(`✔ key ${record.id} rotated — ${useMaskSecret(rotated.secret)}`);
+		const rotated = unwrap(onRotateKeySecret(record, secret));
+		await saveVault(passphrase, onReplaceKey(data, rotated));
+		out(`✔ key ${record.id} rotated — ${onMaskSecret(rotated.secret)}`);
 		return;
 	}
 
@@ -233,9 +233,9 @@ async function keysCommand(command: string | undefined, args: string[]): Promise
 		const [id] = args;
 		if (!id) fail("usage: kai keys revoke <id>");
 		const data = await loadVault(passphrase);
-		const record = useFindKey(data, id);
+		const record = onFindKey(data, id);
 		if (!record) fail(`No key with id "${id}".`);
-		await saveVault(passphrase, useReplaceKey(data, useRevokeKey(record)));
+		await saveVault(passphrase, onReplaceKey(data, onRevokeKey(record)));
 		out(`✔ key ${record.id} revoked`);
 		return;
 	}
@@ -248,7 +248,7 @@ async function keysCommand(command: string | undefined, args: string[]): Promise
 		});
 		const stamp = new Date().toISOString().slice(0, 10).replace(/-/g, "");
 		const target = values.out ?? `kai-backup-${stamp}.enc.json`;
-		const saved = await useSaveVaultFile(target, await loadVault(passphrase), passphrase);
+		const saved = await onSaveVaultFile(target, await loadVault(passphrase), passphrase);
 		if (!saved.ok) fail(saved.error.message);
 		out(`✔ encrypted backup written to ${saved.data}`);
 		out("  It stays sealed with the same passphrase — safe to move to your own backup storage.");
@@ -283,7 +283,7 @@ async function mcpCommand(command: string | undefined, args: string[]): Promise<
 			);
 		}
 		const entry = unwrap(
-			useCreateMcpServer({
+			onCreateMcpServer({
 				name,
 				type: values.url ? "remote" : "local",
 				command: values.command ? values.command.trim().split(/\s+/) : undefined,
@@ -293,13 +293,13 @@ async function mcpCommand(command: string | undefined, args: string[]): Promise<
 				disabled: values.disabled,
 			}),
 		);
-		await saveVault(passphrase, useAddMcpServer(await loadVault(passphrase), entry));
+		await saveVault(passphrase, onAddMcpServer(await loadVault(passphrase), entry));
 		out(`✔ MCP server "${entry.name}" (${entry.type}) stored`);
 		return;
 	}
 
 	if (command === "list") {
-		const servers = useListMcpServers(await loadVault(passphrase));
+		const servers = onListMcpServers(await loadVault(passphrase));
 		if (servers.length === 0) {
 			out("No MCP servers registered — add one with: kai mcp add <name> --url <url>");
 			return;
@@ -322,14 +322,14 @@ async function mcpCommand(command: string | undefined, args: string[]): Promise<
 	if (command === "remove") {
 		const [name] = args;
 		if (!name) fail("usage: kai mcp remove <name>");
-		await saveVault(passphrase, useRemoveMcpServer(await loadVault(passphrase), name));
+		await saveVault(passphrase, onRemoveMcpServer(await loadVault(passphrase), name));
 		out(`✔ MCP server "${name}" removed`);
 		return;
 	}
 
 	if (command === "emit") {
-		const servers: McpServerEntry[] = useListMcpServers(await loadVault(passphrase));
-		out(unwrap(useEmitOpenCodeServers(servers)).trimEnd());
+		const servers: McpServerEntry[] = onListMcpServers(await loadVault(passphrase));
+		out(unwrap(onEmitOpenCodeServers(servers)).trimEnd());
 		return;
 	}
 
@@ -341,7 +341,7 @@ async function mcpCommand(command: string | undefined, args: string[]): Promise<
 
 async function agentsCommand(command: string | undefined, args: string[]): Promise<void> {
 	if (command === "list") {
-		for (const agent of useAgentDefinitions()) {
+		for (const agent of onAgentDefinitions()) {
 			out(`${agent.id.padEnd(12)} ${agent.name} — ${agent.description}`);
 			out(`${" ".repeat(12)} config: ${agent.configPath} · docs: ${agent.docsUrl}`);
 		}
@@ -373,7 +373,7 @@ async function agentsCommand(command: string | undefined, args: string[]): Promi
 		let secret: string;
 		if (values.key) {
 			const data = await loadVault(passphrase);
-			const record = useFindKey(data, values.key);
+			const record = onFindKey(data, values.key);
 			if (!record) fail(`No key with id "${values.key}".`);
 			if (record.status === "revoked") fail(`Key "${record.id}" is revoked — add or rotate it first.`);
 			provider = provider ?? record.provider;
@@ -385,12 +385,12 @@ async function agentsCommand(command: string | undefined, args: string[]): Promi
 
 		const data = await loadVault(passphrase);
 		const output = unwrap(
-			useEmitAgentConfig(agentId, {
+			onEmitAgentConfig(agentId, {
 				provider: provider ?? "unknown",
 				secret,
 				apiKeyEnv: values["env-name"],
 				baseUrl: values["base-url"],
-				mcpServers: useListMcpServers(data),
+				mcpServers: onListMcpServers(data),
 				// Writing to the user's own config is the explicit reveal action.
 				reveal: values.reveal || values.write,
 			}),

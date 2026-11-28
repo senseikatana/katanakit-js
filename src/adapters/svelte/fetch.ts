@@ -1,10 +1,10 @@
 import { onDestroy } from "svelte";
 import { type Readable, writable } from "svelte/store";
 
-import { useFetch } from "@/core/services/http.service.js";
+import { onFetch } from "@/core/services/http.service.js";
 import type { ApiError, UrlOptions } from "@/types/index.js";
 
-/** Reactive state exposed by the {@link useRequest} factory (Svelte stores). */
+/** Reactive state exposed by the {@link onRequest} factory (Svelte stores). */
 export interface RequestState<T = unknown> {
 	data: Readable<T | null>;
 	error: Readable<ApiError | null>;
@@ -19,7 +19,7 @@ export interface RequestState<T = unknown> {
  * Stale responses are ignored via a request version counter and AbortController;
  * in-flight requests are aborted on component destroy.
  *
- * @param apiName - Name of the registered API (see `useInitApis`).
+ * @param apiName - Name of the registered API (see `onInitApis`).
  * @param endpointName - Name of the endpoint inside that API.
  * @param options - Optional `UrlOptions` (path/query params).
  * @returns Readable stores `{ data, error, loading }` plus `refetch`.
@@ -27,9 +27,9 @@ export interface RequestState<T = unknown> {
  * @example
  * ```svelte
  * <script lang="ts">
- *   import { useRequest } from "katanakit-js/adapters/svelte";
+ *   import { onRequest } from "katanakit-js/adapters/svelte";
  *
- *   const { data, error, loading } = useRequest("pokeapi", "pokemonById", { params: { id: 25 } });
+ *   const { data, error, loading } = onRequest("pokeapi", "pokemonById", { params: { id: 25 } });
  * </script>
  *
  * {#if $loading}
@@ -41,7 +41,7 @@ export interface RequestState<T = unknown> {
  * {/if}
  * ```
  */
-export function useRequest<T>(
+export function onRequest<T>(
 	apiName: string,
 	endpointName: string,
 	options?: UrlOptions,
@@ -63,7 +63,7 @@ export function useRequest<T>(
 		loading.set(true);
 		error.set(null);
 
-		const result = await useFetch<T>(apiName, endpointName, {
+		const result = await onFetch<T>(apiName, endpointName, {
 			method: "GET",
 			...options,
 			signal: next.signal,

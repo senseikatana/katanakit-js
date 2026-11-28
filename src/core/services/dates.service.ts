@@ -3,14 +3,14 @@ import { Temporal } from "@js-temporal/polyfill";
 import { DateUnitSchema } from "@/schemas/core.schema.js";
 import type { DateOrder, DateUnit, Locale, TemporalInput } from "@/types/index.js";
 
-import { useLogger } from "./logger.service.js";
+import { onLogger } from "./logger.service.js";
 
 /**
  * Units finer than a calendar day.
  *
  * Temporal's `PlainDate` has no sub-day arithmetic at all — asking it for
  * hours throws rather than assuming midnight. Promoting to `PlainDateTime` is
- * what makes `useDateBetween(a, b, "hours")` answerable.
+ * what makes `dateBetween(a, b, "hours")` answerable.
  */
 const SUB_DAY_UNITS: ReadonlySet<DateUnit> = new Set<DateUnit>(["hours", "minutes"]);
 
@@ -43,7 +43,7 @@ const HAS_OFFSET = /T.*(?:[Zz]|[+-]\d{2}(?::?\d{2})?)$/;
 type Comparable = Temporal.PlainDate | Temporal.PlainDateTime;
 
 /** Narrows a validated unit, falling back to `days` for anything unexpected. */
-function useUnit(unit: unknown): DateUnit {
+function normalizeUnit(unit: unknown): DateUnit {
 	const parsed = DateUnitSchema.safeParse(unit);
 	return parsed.success ? parsed.data : "days";
 }
@@ -55,7 +55,7 @@ function useUnit(unit: unknown): DateUnit {
  * `compare` means one code path decides the ordering, instead of a branch per
  * shape that could disagree about what a bare date means.
  */
-function useOrder(a: Comparable, b: Comparable): DateOrder {
+function order(a: Comparable, b: Comparable): DateOrder {
 	const left = a instanceof Temporal.PlainDateTime ? a : a.toPlainDateTime();
 	const right = b instanceof Temporal.PlainDateTime ? b : b.toPlainDateTime();
 	const compared = Temporal.PlainDateTime.compare(left, right);
@@ -72,9 +72,7 @@ function useOrder(a: Comparable, b: Comparable): DateOrder {
 export class DatesService {
 	private static instance: DatesService;
 
-	/**
-	 * Constructor privado - enforce singleton.
-	 */
+	/** Constructor privado - enforce singleton. */
 	private constructor() {}
 
 	/**
@@ -85,7 +83,7 @@ export class DatesService {
 	 * @example
 	 * ```ts
 	 * const dates = DatesService.getInstance();
-	 * dates.useNow();
+	 * dates.now();
 	 * ```
 	 */
 	static getInstance(): DatesService {
@@ -110,7 +108,7 @@ export class DatesService {
 	 * requested arithmetic.
 	 *
 	 * Promotes a bare calendar date to midnight, which is what makes a sub-day
-	 * unit answerable at all: `useDateBetween(a, b, "hours")` across two
+	 * unit answerable at all: `dateBetween(a, b, "hours")` across two
 	 * date-only inputs returns 744 for a 31-day gap rather than throwing. It
 	 * does not change the span, only the scale it is reported in.
 	 */
@@ -176,13 +174,13 @@ export class DatesService {
 	 *
 	 * @example
 	 * ```ts
-	 * useDateBetween("2020-01-01", "2022-04-16");            // 836
-	 * useDateBetween("2020-01-01", "2022-04-16", "months");  // 27
-	 * useDateBetween("2022-04-16", "2020-01-01", "days");   // -836
+	 * dateBetween("2020-01-01", "2022-04-16");            // 836
+	 * dateBetween("2020-01-01", "2022-04-16", "months");  // 27
+	 * dateBetween("2022-04-16", "2020-01-01", "days");   // -836
 	 * ```
 	 */
-	useDateBetween(start: TemporalInput, end: TemporalInput, unit: DateUnit = "days"): number {
-		const resolved = useUnit(unit);
+	dateBetween(start: TemporalInput, end: TemporalInput, unit: DateUnit = "days"): number {
+		const resolved = normalizeUnit(unit);
 		const subDay = SUB_DAY_UNITS.has(resolved);
 		const from = this.toComparable(start, subDay);
 		const to = this.toComparable(end, subDay);
@@ -213,13 +211,13 @@ export class DatesService {
 	 *
 	 * @example
 	 * ```ts
-	 * const span = useDurationBetween("2020-01-01", "2022-04-16");
+	 * const span = durationBetween("2020-01-01", "2022-04-16");
 	 * span.years;  // 2
 	 * span.months; // 3
 	 * span.days;   // 15
 	 * ```
 	 */
-	useDurationBetween(start: TemporalInput, end: TemporalInput): Temporal.Duration {
+	durationBetween(start: TemporalInput, end: TemporalInput): Temporal.Duration {
 		const from = this.toComparable(start, false);
 		const to = this.toComparable(end, false);
 		return from.until(to, { largestUnit: "year" });
@@ -236,17 +234,17 @@ export class DatesService {
 	 *
 	 * @example
 	 * ```ts
-	 * useDateAdd("2026-01-31", 1, "months");  // "2026-02-28"
-	 * useDateAdd(useNow(), 14, "days");       // two weeks out
-	 * useDateAdd("2026-01-01", 2, "quarters");// "2026-07-01"
+	 * dateAdd("2026-01-31", 1, "months");  // "2026-02-28"
+	 * dateAdd(now(), 14, "days");       // two weeks out
+	 * dateAdd("2026-01-01", 2, "quarters");// "2026-07-01"
 	 * ```
 	 */
-	useDateAdd(date: TemporalInput, amount: number, unit: DateUnit): string {
+	dateAdd(date: TemporalInput, amount: number, unit: DateUnit): string {
 		return this.shift(date, amount, unit, "add");
 	}
 
-	/** Subtracts units from a date. The mirror of {@link useDateAdd}. */
-	useDateSubtract(date: TemporalInput, amount: number, unit: DateUnit): string {
+	/** Subtracts units from a date. The mirror of {@link dateAdd}. */
+	dateSubtract(date: TemporalInput, amount: number, unit: DateUnit): string {
 		return this.shift(date, amount, unit, "subtract");
 	}
 
@@ -257,7 +255,7 @@ export class DatesService {
 		unit: DateUnit,
 		direction: "add" | "subtract",
 	): string {
-		const resolved = useUnit(unit);
+		const resolved = normalizeUnit(unit);
 		const value = Number.isFinite(amount) ? amount : 0;
 		const subDay = SUB_DAY_UNITS.has(resolved);
 		const from = this.toComparable(date, subDay);
@@ -288,15 +286,15 @@ export class DatesService {
 	 *
 	 * @example
 	 * ```ts
-	 * useDateOrder(deadline, useNow()); // "before" | "after" | "same"
+	 * dateOrder(deadline, now()); // "before" | "after" | "same"
 	 * ```
 	 */
-	useDateOrder(date1: TemporalInput, date2: TemporalInput): DateOrder {
-		// Promote unconditionally. `useOrder` normalises both sides to `PlainDateTime`
+	dateOrder(date1: TemporalInput, date2: TemporalInput): DateOrder {
+		// Promote unconditionally. `order` normalises both sides to `PlainDateTime`
 		// anyway, so a date-only input lands on midnight and keeps its usual meaning —
 		// whereas leaving an offset-bearing input unpromoted collapses it to a
 		// `PlainDate`, reporting two instants an hour apart as "same".
-		return useOrder(this.toComparable(date1, true), this.toComparable(date2, true));
+		return order(this.toComparable(date1, true), this.toComparable(date2, true));
 	}
 
 	/**
@@ -313,11 +311,11 @@ export class DatesService {
 	 *
 	 * @example
 	 * ```ts
-	 * useFormat("2024-06-15");                        // "6/15/2024" (en-US)
-	 * useFormat(Date.now(), "es", { dateStyle: "full" }); // "sábado, 15 de junio de 2024"
+	 * format("2024-06-15");                        // "6/15/2024" (en-US)
+	 * format(Date.now(), "es", { dateStyle: "full" }); // "sábado, 15 de junio de 2024"
 	 * ```
 	 */
-	useFormat(
+	format(
 		dateInput: TemporalInput,
 		locale: Locale = "en",
 		options: Intl.DateTimeFormatOptions = {},
@@ -347,7 +345,7 @@ export class DatesService {
 
 			return date.toLocaleString(locale, options);
 		} catch (error) {
-			useLogger("Invalid date input:", error, "error");
+			onLogger("Invalid date input:", error, "error");
 			throw new Error(`Invalid date input: ${dateInput}`);
 		}
 	}
@@ -359,10 +357,10 @@ export class DatesService {
 	 *
 	 * @example
 	 * ```ts
-	 * useNow(); // "2024-06-15"
+	 * now(); // "2024-06-15"
 	 * ```
 	 */
-	useNow(): string {
+	now(): string {
 		return Temporal.Now.plainDateISO().toString();
 	}
 
@@ -373,10 +371,10 @@ export class DatesService {
 	 *
 	 * @example
 	 * ```ts
-	 * useNowDateTime(); // "2024-06-15T14:30:00"
+	 * nowDateTime(); // "2024-06-15T14:30:00"
 	 * ```
 	 */
-	useNowDateTime(): string {
+	nowDateTime(): string {
 		return Temporal.Now.plainDateTimeISO().toString();
 	}
 
@@ -389,10 +387,10 @@ export class DatesService {
 	 *
 	 * @example
 	 * ```ts
-	 * useAddDays("2024-01-01", 10); // "2024-01-11"
+	 * addDays("2024-01-01", 10); // "2024-01-11"
 	 * ```
 	 */
-	useAddDays(date: string | Temporal.PlainDate, days: number): string {
+	addDays(date: string | Temporal.PlainDate, days: number): string {
 		return this.toPlainDate(date).add({ days }).toString();
 	}
 
@@ -405,10 +403,10 @@ export class DatesService {
 	 *
 	 * @example
 	 * ```ts
-	 * useSubtractDays("2024-01-11", 10); // "2024-01-01"
+	 * subtractDays("2024-01-11", 10); // "2024-01-01"
 	 * ```
 	 */
-	useSubtractDays(date: string | Temporal.PlainDate, days: number): string {
+	subtractDays(date: string | Temporal.PlainDate, days: number): string {
 		return this.toPlainDate(date).subtract({ days }).toString();
 	}
 
@@ -421,11 +419,11 @@ export class DatesService {
 	 *
 	 * @example
 	 * ```ts
-	 * useIsEqual("2024-06-15", "2024-06-15"); // true
-	 * useIsEqual("2024-06-15", "2024-06-16"); // false
+	 * isEqual("2024-06-15", "2024-06-15"); // true
+	 * isEqual("2024-06-15", "2024-06-16"); // false
 	 * ```
 	 */
-	useIsEqual(date1: string | Temporal.PlainDate, date2: string | Temporal.PlainDate): boolean {
+	isEqual(date1: string | Temporal.PlainDate, date2: string | Temporal.PlainDate): boolean {
 		return Temporal.PlainDate.compare(this.toPlainDate(date1), this.toPlainDate(date2)) === 0;
 	}
 
@@ -438,11 +436,11 @@ export class DatesService {
 	 *
 	 * @example
 	 * ```ts
-	 * useIsBefore("2024-01-01", "2024-06-15"); // true
-	 * useIsBefore("2024-06-15", "2024-06-15"); // false
+	 * isBefore("2024-01-01", "2024-06-15"); // true
+	 * isBefore("2024-06-15", "2024-06-15"); // false
 	 * ```
 	 */
-	useIsBefore(date1: string | Temporal.PlainDate, date2: string | Temporal.PlainDate): boolean {
+	isBefore(date1: string | Temporal.PlainDate, date2: string | Temporal.PlainDate): boolean {
 		return Temporal.PlainDate.compare(this.toPlainDate(date1), this.toPlainDate(date2)) < 0;
 	}
 
@@ -455,11 +453,11 @@ export class DatesService {
 	 *
 	 * @example
 	 * ```ts
-	 * useIsAfter("2024-06-15", "2024-01-01"); // true
-	 * useIsAfter("2024-06-15", "2024-06-15"); // false
+	 * isAfter("2024-06-15", "2024-01-01"); // true
+	 * isAfter("2024-06-15", "2024-06-15"); // false
 	 * ```
 	 */
-	useIsAfter(date1: string | Temporal.PlainDate, date2: string | Temporal.PlainDate): boolean {
+	isAfter(date1: string | Temporal.PlainDate, date2: string | Temporal.PlainDate): boolean {
 		return Temporal.PlainDate.compare(this.toPlainDate(date1), this.toPlainDate(date2)) > 0;
 	}
 
@@ -471,10 +469,10 @@ export class DatesService {
 	 *
 	 * @example
 	 * ```ts
-	 * useFirstDayOfMonth("2024-06-15"); // "2024-06-01"
+	 * firstDayOfMonth("2024-06-15"); // "2024-06-01"
 	 * ```
 	 */
-	useFirstDayOfMonth(date: string | Temporal.PlainDate = Temporal.Now.plainDateISO()): string {
+	firstDayOfMonth(date: string | Temporal.PlainDate = Temporal.Now.plainDateISO()): string {
 		return this.toPlainDate(date).with({ day: 1 }).toString();
 	}
 
@@ -486,11 +484,11 @@ export class DatesService {
 	 *
 	 * @example
 	 * ```ts
-	 * useLastDayOfMonth("2024-02-10"); // "2024-02-29" (leap year)
-	 * useLastDayOfMonth("2024-06-15"); // "2024-06-30"
+	 * lastDayOfMonth("2024-02-10"); // "2024-02-29" (leap year)
+	 * lastDayOfMonth("2024-06-15"); // "2024-06-30"
 	 * ```
 	 */
-	useLastDayOfMonth(date: string | Temporal.PlainDate = Temporal.Now.plainDateISO()): string {
+	lastDayOfMonth(date: string | Temporal.PlainDate = Temporal.Now.plainDateISO()): string {
 		return this.toPlainDate(date)
 			.add({ months: 1 })
 			.with({ day: 1 })
@@ -499,249 +497,22 @@ export class DatesService {
 	}
 }
 
-/* -------------------------------------------------------------------------- */
-/* Wrappers                                                                   */
-/* -------------------------------------------------------------------------- */
-
-/**
- * Returns the whole number of `unit`s between two dates. Signed, never
- * fractional, and defaulting to `days`.
- *
- * @example
- * ```ts
- * useDateBetween("2020-01-01", "2022-04-16");           // 836
- * useDateBetween("2020-01-01", "2022-04-16", "months"); // 27
- * useDateBetween(issued, useNow(), "days");            // age in days
- * ```
- */
-export function useDateBetween(
-	start: TemporalInput,
-	end: TemporalInput,
-	unit: DateUnit = "days",
-): number {
-	return DatesService.getInstance().useDateBetween(start, end, unit);
+export function onDateBetween(start: TemporalInput, end: TemporalInput, unit: DateUnit = "days"): number {
+	return DatesService.getInstance().dateBetween(start, end, unit);
 }
 
-/**
- * Returns the balanced breakdown between two dates as a `Temporal.Duration`.
- *
- * @example
- * ```ts
- * const span = useDurationBetween("2020-01-01", "2022-04-16");
- * span.years; // 2
- * span.days;  // 15
- * ```
- */
-export function useDurationBetween(start: TemporalInput, end: TemporalInput): Temporal.Duration {
-	return DatesService.getInstance().useDurationBetween(start, end);
+export function onDurationBetween(start: TemporalInput, end: TemporalInput): Temporal.Duration {
+	return DatesService.getInstance().durationBetween(start, end);
 }
 
-/**
- * Returns the date a given number of units away, with calendar semantics.
- *
- * @example
- * ```ts
- * useDateAdd("2026-01-31", 1, "months");  // "2026-02-28"
- * useDateAdd("2026-01-01", 2, "quarters"); // "2026-07-01"
- * ```
- */
-export function useDateAdd(date: TemporalInput, amount: number, unit: DateUnit): string {
-	return DatesService.getInstance().useDateAdd(date, amount, unit);
+export function onDateAdd(date: TemporalInput, amount: number, unit: DateUnit): string {
+	return DatesService.getInstance().dateAdd(date, amount, unit);
 }
 
-/**
- * Subtracts units from a date, with calendar semantics.
- *
- * @example
- * ```ts
- * useDateSubtract(useNow(), 30, "days");
- * ```
- */
-export function useDateSubtract(date: TemporalInput, amount: number, unit: DateUnit): string {
-	return DatesService.getInstance().useDateSubtract(date, amount, unit);
+export function onDateSubtract(date: TemporalInput, amount: number, unit: DateUnit): string {
+	return DatesService.getInstance().dateSubtract(date, amount, unit);
 }
 
-/**
- * Returns whether the first date comes before, after, or at the same time as
- * the second.
- *
- * @example
- * ```ts
- * useDateOrder(deadline, useNow()); // "before"
- * ```
- */
-export function useDateOrder(date1: TemporalInput, date2: TemporalInput): DateOrder {
-	return DatesService.getInstance().useDateOrder(date1, date2);
-}
-
-/**
- * Formats a date input into a localised string using `Intl.DateTimeFormat`.
- *
- * @param dateInput - The value to format.
- * @param locale - BCP 47 locale tag (defaults to `"en"`).
- * @param options - `Intl.DateTimeFormatOptions` (defaults to `{}`).
- * @returns The formatted date string.
- *
- * @example
- * ```ts
- * useFormat("2024-06-15");
- * ```
- */
-export function useFormat(
-	dateInput: TemporalInput,
-	locale: Locale = "en",
-	options: Intl.DateTimeFormatOptions = {},
-): string {
-	return DatesService.getInstance().useFormat(dateInput, locale, options);
-}
-
-/**
- * Returns today's date as an ISO date string.
- *
- * @returns The current date in `YYYY-MM-DD` format.
- *
- * @example
- * ```ts
- * useNow(); // "2024-06-15"
- * ```
- */
-export function useNow(): string {
-	return DatesService.getInstance().useNow();
-}
-
-/**
- * Returns the current date and time as an ISO string (no timezone offset).
- *
- * @returns The current date-time in `YYYY-MM-DDTHH:MM:SS` format.
- *
- * @example
- * ```ts
- * useNowDateTime(); // "2024-06-15T14:30:00"
- * ```
- */
-export function useNowDateTime(): string {
-	return DatesService.getInstance().useNowDateTime();
-}
-
-/**
- * Adds a number of days to a date.
- *
- * @param date - Base date (ISO string or `PlainDate`).
- * @param days - Number of days to add (can be negative).
- * @returns The resulting date as an ISO string.
- *
- * @example
- * ```ts
- * useAddDays("2024-01-01", 10); // "2024-01-11"
- * ```
- */
-export function useAddDays(date: string | Temporal.PlainDate, days: number): string {
-	return DatesService.getInstance().useAddDays(date, days);
-}
-
-/**
- * Subtracts a number of days from a date.
- *
- * @param date - Base date (ISO string or `PlainDate`).
- * @param days - Number of days to subtract.
- * @returns The resulting date as an ISO string.
- *
- * @example
- * ```ts
- * useSubtractDays("2024-01-11", 10); // "2024-01-01"
- * ```
- */
-export function useSubtractDays(date: string | Temporal.PlainDate, days: number): string {
-	return DatesService.getInstance().useSubtractDays(date, days);
-}
-
-/**
- * Checks whether two dates are equal.
- *
- * @param date1 - First date (ISO string or `PlainDate`).
- * @param date2 - Second date (ISO string or `PlainDate`).
- * @returns `true` if the dates represent the same day.
- *
- * @example
- * ```ts
- * useIsEqual("2024-06-15", "2024-06-15"); // true
- * ```
- */
-export function useIsEqual(
-	date1: string | Temporal.PlainDate,
-	date2: string | Temporal.PlainDate,
-): boolean {
-	return DatesService.getInstance().useIsEqual(date1, date2);
-}
-
-/**
- * Checks whether `date1` is before `date2`.
- *
- * @param date1 - First date (ISO string or `PlainDate`).
- * @param date2 - Second date (ISO string or `PlainDate`).
- * @returns `true` if `date1` is strictly before `date2`.
- *
- * @example
- * ```ts
- * useIsBefore("2024-01-01", "2024-06-15"); // true
- * ```
- */
-export function useIsBefore(
-	date1: string | Temporal.PlainDate,
-	date2: string | Temporal.PlainDate,
-): boolean {
-	return DatesService.getInstance().useIsBefore(date1, date2);
-}
-
-/**
- * Checks whether `date1` is after `date2`.
- *
- * @param date1 - First date (ISO string or `PlainDate`).
- * @param date2 - Second date (ISO string or `PlainDate`).
- * @returns `true` if `date1` is strictly after `date2`.
- *
- * @example
- * ```ts
- * useIsAfter("2024-06-15", "2024-01-01"); // true
- * ```
- */
-export function useIsAfter(
-	date1: string | Temporal.PlainDate,
-	date2: string | Temporal.PlainDate,
-): boolean {
-	return DatesService.getInstance().useIsAfter(date1, date2);
-}
-
-/**
- * Returns the first day of the month for a given date.
- *
- * @param date - Base date (defaults to today).
- * @returns The first day of the month as an ISO string.
- *
- * @example
- * ```ts
- * useFirstDayOfMonth("2024-06-15"); // "2024-06-01"
- * ```
- */
-export function useFirstDayOfMonth(
-	date: string | Temporal.PlainDate = Temporal.Now.plainDateISO(),
-): string {
-	return DatesService.getInstance().useFirstDayOfMonth(date);
-}
-
-/**
- * Returns the last day of the month for a given date.
- *
- * @param date - Base date (defaults to today).
- * @returns The last day of the month as an ISO string.
- *
- * @example
- * ```ts
- * useLastDayOfMonth("2024-02-10"); // "2024-02-29"
- * ```
- */
-export function useLastDayOfMonth(
-	date: string | Temporal.PlainDate = Temporal.Now.plainDateISO(),
-): string {
-	return DatesService.getInstance().useLastDayOfMonth(date);
+export function onDateOrder(date1: TemporalInput, date2: TemporalInput): DateOrder {
+	return DatesService.getInstance().dateOrder(date1, date2);
 }

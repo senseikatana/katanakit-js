@@ -9,21 +9,15 @@ import {
 	BUILT_IN_ROLE_SLUGS,
 } from "@/schemas/access.schema.js";
 
-/**
- * Role slugs the kit ships with. A convenience alias for autocomplete — the
- * schema itself accepts any slug, and deployments register their own.
- */
+/** Role slugs the kit ships with. A convenience alias for autocomplete — the schema itself accepts any slug, and deployments register their own. */
 export type BuiltInRole = (typeof BUILT_IN_ROLE_SLUGS)[number];
 
-/**
- * Capabilities the kit ships with. A convenience alias for autocomplete — the
- * schema itself accepts any `<domain>:<action>[:<scope>]` string.
- */
+/** Capabilities the kit ships with. A convenience alias for autocomplete — the schema itself accepts any `<domain>:<action>[:<scope>]` string. */
 export type BuiltInCapability = (typeof BUILT_IN_CAPABILITIES)[number];
 
 /**
  * A role slug. Closed vocabulary by convention (`BuiltInRole`), open by
- * schema: `useRegisterRole` takes any slug matching the pattern.
+ * schema: `onRegisterRole` takes any slug matching the pattern.
  *
  * - `owner` — the site owner; the only role that can manage roles and perform
  *   system-level operations. There should be exactly one owner.
@@ -57,9 +51,9 @@ export type AccessSubject = z.infer<typeof AccessSubjectSchema>;
 
 /** Contract of the access-control facade. Pure, no I/O. */
 export interface IAccessService {
-	useCan(subject: AccessSubject, capability: AccessCapability): boolean;
-	useHasRole(subject: AccessSubject, role: AccessRole): boolean;
-	useCapabilitiesFor(role: AccessRole): AccessCapability[];
-	useRegisterRole(definition: AccessRoleDefinition): void;
-	useRoles(): AccessRoleDefinition[];
+	onCan(subject: AccessSubject, capability: AccessCapability): boolean;
+	onHasRole(subject: AccessSubject, role: AccessRole): boolean;
+	onCapabilitiesFor(role: AccessRole): AccessCapability[];
+	onRegisterRole(definition: AccessRoleDefinition): void;
+	onRoles(): AccessRoleDefinition[];
 }

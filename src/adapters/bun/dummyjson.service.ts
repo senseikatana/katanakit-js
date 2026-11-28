@@ -1,4 +1,4 @@
-import { useFetch } from "@/core/services/http.service.js";
+import { onFetch } from "@/core/services/http.service.js";
 import type { FetchResult } from "@/types/index.js";
 
 /** Base URL of the public dummyjson.com REST API. */
@@ -23,17 +23,17 @@ const DUMMYJSON_ENDPOINTS = {
  * The dummyjson.com API definition — plain data, so importing this module runs
  * nothing and hits no network.
  *
- * Register it once with `defineApiConfig` before any {@link useDummyJsonProducts}-style
+ * Register it once with `defineApiConfig` before any {@link onDummyJsonProducts}-style
  * handler; there is no separate init call to remember.
  *
  * @example
  * ```ts
  * import { defineApiConfig } from "katanakit-js";
- * import { dummyJsonApiConfig, useDummyJsonProducts } from "katanakit-js/adapters/bun";
+ * import { dummyJsonApiConfig, onDummyJsonProducts } from "katanakit-js/adapters/bun";
  *
  * defineApiConfig(dummyJsonApiConfig);
  *
- * const response = await useDummyJsonProducts();
+ * const response = await onDummyJsonProducts();
  * ```
  */
 export const dummyJsonApiConfig = {
@@ -46,7 +46,7 @@ export const dummyJsonApiConfig = {
 /**
  * Converts a Safe Result into a JSON {@link Response}.
  *
- * @param result - The Safe Result from `useFetch`.
+ * @param result - The Safe Result from `onFetch`.
  * @returns A JSON `Response` with the data or error body.
  */
 function toResponse<T>(result: FetchResult<T>): Response {
@@ -72,8 +72,8 @@ export function jsonResponse(data: unknown, status = 200): Response {
  *
  * @returns A JSON `Response` wrapping the product list.
  */
-export async function useDummyJsonProducts(): Promise<Response> {
-	return toResponse(await useFetch("dummyjson", "products"));
+export async function onDummyJsonProducts(): Promise<Response> {
+	return toResponse(await onFetch("dummyjson", "products"));
 }
 
 /**
@@ -82,8 +82,8 @@ export async function useDummyJsonProducts(): Promise<Response> {
  * @param id - The product id.
  * @returns A JSON `Response` wrapping the product.
  */
-export async function useDummyJsonProductById(id: string): Promise<Response> {
-	return toResponse(await useFetch("dummyjson", "productById", { params: { id } }));
+export async function onDummyJsonProductById(id: string): Promise<Response> {
+	return toResponse(await onFetch("dummyjson", "productById", { params: { id } }));
 }
 
 /**
@@ -92,8 +92,8 @@ export async function useDummyJsonProductById(id: string): Promise<Response> {
  * @param query - The search term.
  * @returns A JSON `Response` wrapping the search results.
  */
-export async function useDummyJsonProductSearch(query: string): Promise<Response> {
-	return toResponse(await useFetch("dummyjson", "productSearch", { query: { q: query } }));
+export async function onDummyJsonProductSearch(query: string): Promise<Response> {
+	return toResponse(await onFetch("dummyjson", "productSearch", { query: { q: query } }));
 }
 
 /**
@@ -101,8 +101,8 @@ export async function useDummyJsonProductSearch(query: string): Promise<Response
  *
  * @returns A JSON `Response` wrapping the category list.
  */
-export async function useDummyJsonProductCategories(): Promise<Response> {
-	return toResponse(await useFetch("dummyjson", "productCategories"));
+export async function onDummyJsonProductCategories(): Promise<Response> {
+	return toResponse(await onFetch("dummyjson", "productCategories"));
 }
 
 /**
@@ -111,8 +111,8 @@ export async function useDummyJsonProductCategories(): Promise<Response> {
  * @param category - The category slug (e.g. `smartphones`).
  * @returns A JSON `Response` wrapping the products.
  */
-export async function useDummyJsonProductsByCategory(category: string): Promise<Response> {
-	return toResponse(await useFetch("dummyjson", "productByCategory", { params: { category } }));
+export async function onDummyJsonProductsByCategory(category: string): Promise<Response> {
+	return toResponse(await onFetch("dummyjson", "productByCategory", { params: { category } }));
 }
 
 /**
@@ -120,8 +120,8 @@ export async function useDummyJsonProductsByCategory(category: string): Promise<
  *
  * @returns A JSON `Response` wrapping the user list.
  */
-export async function useDummyJsonUsers(): Promise<Response> {
-	return toResponse(await useFetch("dummyjson", "users"));
+export async function onDummyJsonUsers(): Promise<Response> {
+	return toResponse(await onFetch("dummyjson", "users"));
 }
 
 /**
@@ -130,8 +130,8 @@ export async function useDummyJsonUsers(): Promise<Response> {
  * @param id - The user id.
  * @returns A JSON `Response` wrapping the user.
  */
-export async function useDummyJsonUserById(id: string): Promise<Response> {
-	return toResponse(await useFetch("dummyjson", "userById", { params: { id } }));
+export async function onDummyJsonUserById(id: string): Promise<Response> {
+	return toResponse(await onFetch("dummyjson", "userById", { params: { id } }));
 }
 
 /**
@@ -139,8 +139,8 @@ export async function useDummyJsonUserById(id: string): Promise<Response> {
  *
  * @returns A JSON `Response` wrapping the post list.
  */
-export async function useDummyJsonPosts(): Promise<Response> {
-	return toResponse(await useFetch("dummyjson", "posts"));
+export async function onDummyJsonPosts(): Promise<Response> {
+	return toResponse(await onFetch("dummyjson", "posts"));
 }
 
 /**
@@ -149,8 +149,8 @@ export async function useDummyJsonPosts(): Promise<Response> {
  * @param id - The post id.
  * @returns A JSON `Response` wrapping the post.
  */
-export async function useDummyJsonPostById(id: string): Promise<Response> {
-	return toResponse(await useFetch("dummyjson", "postById", { params: { id } }));
+export async function onDummyJsonPostById(id: string): Promise<Response> {
+	return toResponse(await onFetch("dummyjson", "postById", { params: { id } }));
 }
 
 /**
@@ -158,8 +158,8 @@ export async function useDummyJsonPostById(id: string): Promise<Response> {
  *
  * @returns A JSON `Response` wrapping the quote list.
  */
-export async function useDummyJsonQuotes(): Promise<Response> {
-	return toResponse(await useFetch("dummyjson", "quotes"));
+export async function onDummyJsonQuotes(): Promise<Response> {
+	return toResponse(await onFetch("dummyjson", "quotes"));
 }
 
 /**
@@ -167,6 +167,6 @@ export async function useDummyJsonQuotes(): Promise<Response> {
  *
  * @returns A JSON `Response` wrapping the quote.
  */
-export async function useDummyJsonRandomQuote(): Promise<Response> {
-	return toResponse(await useFetch("dummyjson", "quoteRandom"));
+export async function onDummyJsonRandomQuote(): Promise<Response> {
+	return toResponse(await onFetch("dummyjson", "quoteRandom"));
 }

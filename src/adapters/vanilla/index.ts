@@ -1,7 +1,7 @@
 export * from "./query.js";
 export {
-	useCreateQueryClient,
-	useInitQueryClient,
-	useQueryClient,
-	useSafeQueryFn,
+	onCreateQueryClient,
+	onInitQueryClient,
+	onQueryClient,
+	onSafeQueryFn,
 } from "@/core/services/query.service.js";

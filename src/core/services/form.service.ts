@@ -32,7 +32,7 @@ export class FormService {
 	 * @example
 	 * ```ts
 	 * const forms = FormService.getInstance();
-	 * forms.useFormData(new FormData(event.currentTarget));
+	 * forms.formData(new FormData(event.currentTarget));
 	 * ```
 	 */
 	static getInstance(): FormService {
@@ -62,10 +62,10 @@ export class FormService {
 	 *
 	 * @example
 	 * ```ts
-	 * useFormData(new FormData(form)); // { email: "a@b.co", terms: true }
+	 * formData(new FormData(form)); // { email: "a@b.co", terms: true }
 	 * ```
 	 */
-	useFormData(data: FormData): FormDataValues {
+	formData(data: FormData): FormDataValues {
 		const out: FormDataValues = {};
 		for (const [key, value] of data.entries()) {
 			const current = out[key];
@@ -108,11 +108,11 @@ export class FormService {
 	 * @example
 	 * ```ts
 	 * const parsed = schema.safeParse(raw);
-	 * if (!parsed.success) useFieldErrors(parsed.error);
+	 * if (!parsed.success) fieldErrors(parsed.error);
 	 * // { email: "Invalid email", "address.city": "Required" }
 	 * ```
 	 */
-	useFieldErrors(error: { issues?: ValidationIssue[] }): FieldErrors {
+	fieldErrors(error: { issues?: ValidationIssue[] }): FieldErrors {
 		const errors: FieldErrors = {};
 		for (const issue of error.issues ?? []) {
 			const name = issue.path.join(".") || "_form";
@@ -135,13 +135,13 @@ export class FormService {
 	 *
 	 * @example
 	 * ```ts
-	 * const result = useParseForm(SignUpSchema, new FormData(form));
+	 * const result = parseForm(SignUpSchema, new FormData(form));
 	 * if (result.ok) await signUp(result.values);
 	 * else render(result.errors);
 	 * ```
 	 */
-	useParseForm<T>(schema: ValidationSchema<T>, data: FormData | FormDataValues): FormValidation<T> {
-		const raw = data instanceof FormData ? this.useFormData(data) : data;
+	parseForm<T>(schema: ValidationSchema<T>, data: FormData | FormDataValues): FormValidation<T> {
+		const raw = data instanceof FormData ? this.formData(data) : data;
 		const parsed = schema.safeParse?.(raw);
 		if (!parsed) {
 			return { ok: false, values: null, errors: { _form: "Schema does not support safeParse()." } };
@@ -149,52 +149,36 @@ export class FormService {
 		if (parsed.success) {
 			return { ok: true, values: parsed.data, errors: {} };
 		}
-		return { ok: false, values: null, errors: this.useFieldErrors(parsed.error) };
+		return { ok: false, values: null, errors: this.fieldErrors(parsed.error) };
 	}
 
 	/**
 	 * Reads one field's message out of a {@link FieldErrors} map.
 	 *
-	 * @param errors - The map from {@link useParseForm} or {@link useFieldErrors}.
+	 * @param errors - The map from {@link parseForm} or {@link fieldErrors}.
 	 * @param name - Field name (dots for nested paths).
 	 * @returns The message, or `undefined` when the field is valid.
 	 */
-	useFieldError(errors: FieldErrors, name: string): string | undefined {
+	fieldError(errors: FieldErrors, name: string): string | undefined {
 		return errors[name];
 	}
 }
 
-/**
- * Reads a native `FormData` into a plain object (nested by dots).
- * Wrapper over {@link FormService}.
- */
-export function useFormData(data: FormData): FormDataValues {
-	return FormService.getInstance().useFormData(data);
+export function onFormData(data: FormData): FormDataValues {
+	return FormService.getInstance().formData(data);
 }
 
-/**
- * Turns schema issues into one message per field.
- * Wrapper over {@link FormService}.
- */
-export function useFieldErrors(error: { issues?: ValidationIssue[] }): FieldErrors {
-	return FormService.getInstance().useFieldErrors(error);
+export function onFieldErrors(error: { issues?: ValidationIssue[] }): FieldErrors {
+	return FormService.getInstance().fieldErrors(error);
 }
 
-/**
- * Validates a native form against a schema, returning typed values or field
- * errors. Wrapper over {@link FormService}.
- */
-export function useParseForm<T>(
+export function onParseForm<T>(
 	schema: ValidationSchema<T>,
 	data: FormData | FormDataValues,
 ): FormValidation<T> {
-	return FormService.getInstance().useParseForm(schema, data);
+	return FormService.getInstance().parseForm(schema, data);
 }
 
-/**
- * Reads one field's message out of a {@link FieldErrors} map.
- * Wrapper over {@link FormService}.
- */
-export function useFieldError(errors: FieldErrors, name: string): string | undefined {
-	return FormService.getInstance().useFieldError(errors, name);
+export function onFieldError(errors: FieldErrors, name: string): string | undefined {
+	return FormService.getInstance().fieldError(errors, name);
 }

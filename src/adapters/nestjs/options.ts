@@ -2,10 +2,7 @@ import type { QueryClientConfig } from "@tanstack/query-core";
 
 import type { ApisConfig } from "@/types/index.js";
 
-/**
- * Injection token for the options passed to `KatanaKitModule.forRoot()`.
- * Exported so advanced setups can provide it manually.
- */
+/** Injection token for the options passed to `KatanaKitModule.forRoot()`. Exported so advanced setups can provide it manually. */
 export const KATANA_KIT_OPTIONS = Symbol("KATANA_KIT_OPTIONS");
 
 /** Options accepted by `KatanaKitModule.forRoot()`. */

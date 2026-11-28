@@ -1,7 +1,7 @@
 import type { Auth } from "better-auth";
 
 import type { AuthRequestLike, AuthResult, IAuthProvider } from "@/core/services/auth.service.js";
-import { useBearerToken } from "@/core/services/auth.service.js";
+import { onBearerToken } from "@/core/services/auth.service.js";
 import type { Principal } from "@/schemas/identity.schema.js";
 
 /* -------------------------------------------------------------------------- */
@@ -24,7 +24,7 @@ export interface BetterAuthProviderOptions {
 	 * identity document — when your `Account.id` is not the key your directory
 	 * stores. Return `null` to fall back to the user id.
 	 */
-	useSubject?: (session: unknown) => string | null | undefined;
+	onSubject?: (session: unknown) => string | null | undefined;
 	/** Methods this deployment enabled. Informational only. */
 	methods?: readonly string[];
 }
@@ -47,9 +47,9 @@ function toHeaders(input: AuthRequestLike): Headers {
  * session is ended server-side. A caller enforcing a credential policy needs
  * to know which one it is looking at.
  */
-function useMethodFor(input: AuthRequestLike, fallback: string): string {
+function onMethodFor(input: AuthRequestLike, fallback: string): string {
 	const headers = toHeaders(input);
-	if (useBearerToken(input)) return "bearer";
+	if (onBearerToken(input)) return "bearer";
 	if (headers.get("cookie")) return "cookie";
 	if (headers.get("x-api-key")) return "api-key";
 	return fallback;
@@ -72,22 +72,22 @@ function useMethodFor(input: AuthRequestLike, fallback: string): string {
  * @example
  * ```ts
  * import { AuthService } from "katanakit-js";
- * import { useBetterAuthProvider } from "katanakit-js/adapters/better-auth";
+ * import { onBetterAuthProvider } from "katanakit-js/adapters/better-auth";
  *
- * AuthService.getInstance().useRegister(useBetterAuthProvider(auth));
+ * AuthService.getInstance().onRegister(onBetterAuthProvider(auth));
  * ```
  */
-export function useBetterAuthProvider(
+export function onBetterAuthProvider(
 	auth: Auth,
 	options: BetterAuthProviderOptions = {},
 ): IAuthProvider {
-	const { method = "session", useSubject, methods } = options;
+	const { method = "session", onSubject, methods } = options;
 
 	return {
 		provider: "better-auth",
 		...(methods ? { methods } : {}),
 
-		async useResolve(input: AuthRequestLike): Promise<AuthResult<Principal | null>> {
+		async resolve(input: AuthRequestLike): Promise<AuthResult<Principal | null>> {
 			let session: unknown;
 			try {
 				session = await auth.api.getSession({ headers: toHeaders(input) });
@@ -114,11 +114,11 @@ export function useBetterAuthProvider(
 				};
 			}
 
-			const overridden = useSubject?.(session);
+			const overridden = onSubject?.(session);
 			const principal: Principal = {
 				subject: overridden ?? id,
 				provider: "better-auth",
-				method: useMethodFor(input, method),
+				method: onMethodFor(input, method),
 			};
 
 			if (typeof user?.email === "string") {

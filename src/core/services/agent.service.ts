@@ -249,10 +249,10 @@ function ensureSystem(messages: AiMessage[], fallback: string): AiMessage[] {
  * @example
  * ```ts
  * // Configurar el proveedor
- * AgentService.getInstance().useInitAgent({ apiKey: process.env.DASHSCOPE_API_KEY });
+ * AgentService.getInstance().initAgent({ apiKey: process.env.DASHSCOPE_API_KEY });
  *
  * // Cambiar de estrategia en runtime (p. ej. un mock en tests)
- * AgentService.getInstance().useSetStrategy(new OpenAiCompatibleStrategy());
+ * AgentService.getInstance().setStrategy(new OpenAiCompatibleStrategy());
  * ```
  */
 export class AgentService {
@@ -296,19 +296,19 @@ export class AgentService {
 	 *
 	 * @param strategy - La nueva estrategia a utilizar.
 	 */
-	useSetStrategy(strategy: IAiProviderStrategy): void {
+	setStrategy(strategy: IAiProviderStrategy): void {
 		this.strategy = strategy;
 	}
 
 	/** Returns the currently active provider strategy. */
-	useGetStrategy(): IAiProviderStrategy {
+	getStrategy(): IAiProviderStrategy {
 		return this.strategy;
 	}
 
 	/** Retrieves the configured provider or throws. */
-	private useGetProvider(): AiProviderConfig {
+	private getProvider(): AiProviderConfig {
 		if (!this.provider) {
-			throw new Error("[AiAgent] No provider configured. Call useInitAgent() first.");
+			throw new Error("[AiAgent] No provider configured. Call initAgent() first.");
 		}
 		return this.provider;
 	}
@@ -323,18 +323,18 @@ export class AgentService {
 	 *
 	 * @example
 	 * ```ts
-	 * import { useInitAgent } from "katanakit-js";
+	 * import { initAgent } from "katanakit-js";
 	 *
-	 * useInitAgent({
+	 * initAgent({
 	 *   apiKey: process.env.DASHSCOPE_API_KEY,
 	 *   model: "qwen3.8-max",
 	 * });
 	 * ```
 	 */
-	useInitAgent(config: Partial<AiProviderConfig> = {}): void {
+	initAgent(config: Partial<AiProviderConfig> = {}): void {
 		const apiKey = config.apiKey ?? readEnvKey() ?? "";
 		if (!apiKey) {
-			throw new Error("[AiAgent] Missing apiKey. Pass it to useInitAgent() or set DASHSCOPE_API_KEY.");
+			throw new Error("[AiAgent] Missing apiKey. Pass it to initAgent() or set DASHSCOPE_API_KEY.");
 		}
 
 		const baseUrl = config.baseUrl ?? KITT_BASE_URL;
@@ -354,7 +354,7 @@ export class AgentService {
 	 * Sends a single chat completion and returns the assistant text as a Safe Result.
 	 *
 	 * Use this for review / questioning (single-shot). For autonomous multi-step
-	 * work with tools, use {@link useRunAgent}.
+	 * work with tools, use {@link runAgent}.
 	 *
 	 * @param messages - Conversation messages (a system prompt is prepended if absent).
 	 * @param options - Optional completion options.
@@ -362,17 +362,17 @@ export class AgentService {
 	 *
 	 * @example
 	 * ```ts
-	 * import { useChat } from "katanakit-js";
+	 * import { chat } from "katanakit-js";
 	 *
-	 * const result = await useChat([
+	 * const result = await chat([
 	 *   { role: "user", content: "Summarize the benefits of solar energy in three bullet points." },
 	 * ]);
 	 * if (result.ok) console.log(result.data);
 	 * ```
 	 */
-	async useChat(messages: AiMessage[], options: AiChatOptions = {}): Promise<AiResult<string>> {
+	async chat(messages: AiMessage[], options: AiChatOptions = {}): Promise<AiResult<string>> {
 		try {
-			const config = this.useGetProvider();
+			const config = this.getProvider();
 			const { signal, temperature, maxTokens, topP, systemPrompt } = options;
 			const withSystem = ensureSystem(
 				messages,
@@ -405,9 +405,9 @@ export class AgentService {
 	 *
 	 * @example
 	 * ```ts
-	 * import { useRunAgent } from "katanakit-js";
+	 * import { runAgent } from "katanakit-js";
 	 *
-	 * const result = await useRunAgent("Fix the type errors reported by tsc", {
+	 * const result = await runAgent("Fix the type errors reported by tsc", {
 	 *   tools: [
 	 *     {
 	 *       name: "runCommand",
@@ -420,9 +420,9 @@ export class AgentService {
 	 * });
 	 * ```
 	 */
-	async useRunAgent(goal: string, options: AgentRunOptions = {}): Promise<AgentResult> {
+	async runAgent(goal: string, options: AgentRunOptions = {}): Promise<AgentResult> {
 		try {
-			const config = this.useGetProvider();
+			const config = this.getProvider();
 			const {
 				tools = [],
 				maxSteps = 10,
@@ -499,66 +499,20 @@ export class AgentService {
 	}
 }
 
-/* -------------------------------------------------------------------------- */
-/* Wrappers (backward compatibility)                                          */
-/* -------------------------------------------------------------------------- */
-
-/**
- * Registers the AI provider for the Kitt assistant.
- *
- * @param config - Partial provider configuration.
- *
- * @example
- * ```ts
- * import { useInitAgent } from "katanakit-js";
- *
- * useInitAgent({ apiKey: process.env.DASHSCOPE_API_KEY });
- * ```
- */
-export function useInitAgent(config: Partial<AiProviderConfig> = {}): void {
-	AgentService.getInstance().useInitAgent(config);
+export function onInitAgent(config: Partial<AiProviderConfig> = {}): void {
+	AgentService.getInstance().initAgent(config);
 }
 
-/**
- * Sends a single chat completion and returns the assistant text as a Safe Result.
- *
- * @param messages - Conversation messages (a system prompt is prepended if absent).
- * @param options - Optional completion options.
- * @returns An `AiResult` with the assistant text.
- *
- * @example
- * ```ts
- * import { useChat } from "katanakit-js";
- *
- * const result = await useChat([{ role: "user", content: "Hello" }]);
- * if (result.ok) console.log(result.data);
- * ```
- */
-export async function useChat(
+export async function onChat(
 	messages: AiMessage[],
 	options: AiChatOptions = {},
 ): Promise<AiResult<string>> {
-	return AgentService.getInstance().useChat(messages, options);
+	return AgentService.getInstance().chat(messages, options);
 }
 
-/**
- * Runs the tool-calling agent loop against a goal until it emits a final
- * answer or exhausts `maxSteps`.
- *
- * @param goal - The natural-language objective.
- * @param options - Tools, step budget and completion options.
- * @returns An `AgentResult` with the final message and executed steps.
- *
- * @example
- * ```ts
- * import { useRunAgent } from "katanakit-js";
- *
- * const result = await useRunAgent("Fix the type errors reported by tsc");
- * ```
- */
-export async function useRunAgent(
+export async function onRunAgent(
 	goal: string,
 	options: AgentRunOptions = {},
 ): Promise<AgentResult> {
-	return AgentService.getInstance().useRunAgent(goal, options);
+	return AgentService.getInstance().runAgent(goal, options);
 }

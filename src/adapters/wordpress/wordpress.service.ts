@@ -1,9 +1,9 @@
 import type { z } from "zod";
 
 import { AccessService } from "@/core/services/access.service.js";
-import { useAttempt } from "@/core/services/result.service.js";
-import { useSplitConfig } from "@/core/services/utils.service.js";
-import { useValidate } from "@/core/services/validation.service.js";
+import { onAttempt } from "@/core/services/result.service.js";
+import { onSplitConfig } from "@/core/services/utils.service.js";
+import { onValidate } from "@/core/services/validation.service.js";
 import {
 	WordPressConfigSchema,
 	WpBatchOperationSchema,
@@ -162,7 +162,7 @@ function invalidInput(parsed: FetchResult<unknown>): FetchResult<never> {
 	};
 }
 
-/** Builds a throwable error carrying `status`/`details` for `useAttempt`. */
+/** Builds a throwable error carrying `status`/`details` for `onAttempt`. */
 function apiError(message: string, status: number, details?: unknown): Error {
 	return Object.assign(new Error(message), { status, details });
 }
@@ -177,8 +177,8 @@ function apiError(message: string, status: number, details?: unknown): Error {
  * @example
  * ```ts
  * const wp = WordPressService.getInstance();
- * wp.useInit({ baseUrl: "https://mysite.com", auth: { type: "jwt", token: "..." } });
- * const result = await wp.useGetPosts({ per_page: 5 });
+ * wp.onInit({ baseUrl: "https://mysite.com", auth: { type: "jwt", token: "..." } });
+ * const result = await wp.onGetPosts({ per_page: 5 });
  * ```
  */
 export class WordPressService {
@@ -192,13 +192,11 @@ export class WordPressService {
 	 *
 	 * This is the PHP-free substitute for `add_role()`: the REST API cannot
 	 * create a role, so the model is declared here and audited against the
-	 * live site with {@link WordPressService.useAuditRole}.
+	 * live site with {@link WordPressService.onAuditRole}.
 	 */
 	private roles: Map<string, WpRoleDefinition> = new Map();
 
-	/**
-	 * Constructor privado - enforce singleton.
-	 */
+	/** Constructor privado - enforce singleton. */
 	private constructor() {}
 
 	/**
@@ -217,7 +215,7 @@ export class WordPressService {
 	 * Retrieves the registered WordPress config or throws.
 	 * @internal
 	 */
-	private useGetConfig(): WordPressConfig {
+	private onGetConfig(): WordPressConfig {
 		if (!this.config) {
 			throw new Error("[WordPress] Not configured. Call defineWordPressConfig() first.");
 		}
@@ -228,8 +226,8 @@ export class WordPressService {
 	 * Builds the base API URL from config.
 	 * @internal
 	 */
-	private useGetApiBase(): string {
-		const { baseUrl, apiNamespace } = this.useGetConfig();
+	private onGetApiBase(): string {
+		const { baseUrl, apiNamespace } = this.onGetConfig();
 		const ns = apiNamespace ?? WP_API_NAMESPACE;
 		const cleanBase = baseUrl.replace(/\/+$/, "");
 		return `${cleanBase}/wp-json/${ns}`;
@@ -239,8 +237,8 @@ export class WordPressService {
 	 * Builds authentication headers from config.
 	 * @internal
 	 */
-	private useGetAuthHeaders(): Record<string, string> {
-		const { auth } = this.useGetConfig();
+	private onGetAuthHeaders(): Record<string, string> {
+		const { auth } = this.onGetConfig();
 		if (!auth) return {};
 
 		switch (auth.type) {
@@ -262,20 +260,20 @@ export class WordPressService {
 	 * Internal helper to make requests to the WordPress REST API.
 	 * @internal
 	 */
-	private async useRequest<T>(
+	private async onRequest<T>(
 		endpoint: string,
 		options: RequestInit = {},
 		schema?: z.ZodType<unknown>,
 	): Promise<FetchResult<T>> {
 		let url = "";
 
-		const attempt = await useAttempt(async () => {
-			url = `${this.useGetApiBase()}${endpoint}`;
+		const attempt = await onAttempt(async () => {
+			url = `${this.onGetApiBase()}${endpoint}`;
 			const response = await fetch(url, {
 				...options,
 				headers: {
 					"Content-Type": "application/json",
-					...this.useGetAuthHeaders(),
+					...this.onGetAuthHeaders(),
 					...options.headers,
 				},
 			});
@@ -291,7 +289,7 @@ export class WordPressService {
 
 			const raw = (await response.json()) as unknown;
 			if (schema) {
-				const parsed = useValidate(schema, raw);
+				const parsed = onValidate(schema, raw);
 				if (!parsed.ok) {
 					throw apiError(
 						"WordPress Validation Error: " + parsed.error.message,
@@ -326,7 +324,7 @@ export class WordPressService {
 	 * Internal helper for multipart file uploads.
 	 * @internal
 	 */
-	private async useUpload<T>(
+	private async onUpload<T>(
 		endpoint: string,
 		file: File | Blob | Buffer,
 		meta?: Record<string, unknown>,
@@ -334,8 +332,8 @@ export class WordPressService {
 	): Promise<FetchResult<T>> {
 		let url = "";
 
-		const attempt = await useAttempt(async () => {
-			url = `${this.useGetApiBase()}${endpoint}`;
+		const attempt = await onAttempt(async () => {
+			url = `${this.onGetApiBase()}${endpoint}`;
 			const formData = new FormData();
 
 			// Add the file
@@ -358,7 +356,7 @@ export class WordPressService {
 			const response = await fetch(url, {
 				method: "POST",
 				headers: {
-					...this.useGetAuthHeaders(),
+					...this.onGetAuthHeaders(),
 					// Don't set Content-Type — browser sets multipart boundary
 				},
 				body: formData,
@@ -371,7 +369,7 @@ export class WordPressService {
 
 			const raw = (await response.json()) as unknown;
 			if (schema) {
-				const parsed = useValidate(schema, raw);
+				const parsed = onValidate(schema, raw);
 				if (!parsed.ok) {
 					throw apiError(
 						"WordPress Validation Error: " + parsed.error.message,
@@ -408,14 +406,14 @@ export class WordPressService {
 	 *
 	 * @example
 	 * ```ts
-	 * WordPressService.getInstance().useInit({
+	 * WordPressService.getInstance().onInit({
 	 *   baseUrl: "https://mysite.com",
 	 *   auth: { type: "application-passwords", username: "admin", password: "xxxx xxxx xxxx" },
 	 * });
 	 * ```
 	 */
-	useInit(cfg: WordPressConfig): void {
-		const parsed = useValidate(WordPressConfigSchema, cfg);
+	onInit(cfg: WordPressConfig): void {
+		const parsed = onValidate(WordPressConfigSchema, cfg);
 		if (!parsed.ok) {
 			throw new Error("[WordPress] Invalid config: " + parsed.error.message);
 		}
@@ -427,13 +425,13 @@ export class WordPressService {
 	/* ---------------------------------------------------------------------- */
 
 	/** Retrieves a list of WordPress posts with optional filtering and pagination. */
-	async useGetPosts(options?: WpQueryParams): Promise<FetchResult<WpPost[]>> {
-		return this.useRequest<WpPost[]>(`/posts${buildQueryParams(options)}`, {}, WpPostListSchema);
+	async onGetPosts(options?: WpQueryParams): Promise<FetchResult<WpPost[]>> {
+		return this.onRequest<WpPost[]>(`/posts${buildQueryParams(options)}`, {}, WpPostListSchema);
 	}
 
 	/** Retrieves a single WordPress post by ID. */
-	async useGetPost(id: number, options?: WpQueryParams): Promise<FetchResult<WpPost>> {
-		return this.useRequest<WpPost>(
+	async onGetPost(id: number, options?: WpQueryParams): Promise<FetchResult<WpPost>> {
+		return this.onRequest<WpPost>(
 			`/posts/${id}${buildQueryParams(options)}`,
 			{},
 			WpPostResponseSchema,
@@ -441,10 +439,10 @@ export class WordPressService {
 	}
 
 	/** Creates a new WordPress post. */
-	async useCreatePost(data: WpPostCreate): Promise<FetchResult<WpPost>> {
-		const parsed = useValidate(WpPostCreateSchema, data);
+	async onCreatePost(data: WpPostCreate): Promise<FetchResult<WpPost>> {
+		const parsed = onValidate(WpPostCreateSchema, data);
 		if (!parsed.ok) return invalidInput(parsed);
-		return this.useRequest<WpPost>(
+		return this.onRequest<WpPost>(
 			"/posts",
 			{ method: "POST", body: JSON.stringify(data) },
 			WpPostResponseSchema,
@@ -452,10 +450,10 @@ export class WordPressService {
 	}
 
 	/** Updates an existing WordPress post. */
-	async useUpdatePost(id: number, data: WpPostUpdate): Promise<FetchResult<WpPost>> {
-		const parsed = useValidate(WpPostUpdateSchema, data);
+	async onUpdatePost(id: number, data: WpPostUpdate): Promise<FetchResult<WpPost>> {
+		const parsed = onValidate(WpPostUpdateSchema, data);
 		if (!parsed.ok) return invalidInput(parsed);
-		return this.useRequest<WpPost>(
+		return this.onRequest<WpPost>(
 			`/posts/${id}`,
 			{ method: "POST", body: JSON.stringify(data) },
 			WpPostResponseSchema,
@@ -463,8 +461,8 @@ export class WordPressService {
 	}
 
 	/** Deletes a WordPress post (trash by default, permanent with `force`). */
-	async useDeletePost(id: number, force = false): Promise<FetchResult<WpPost>> {
-		return this.useRequest<WpPost>(
+	async onDeletePost(id: number, force = false): Promise<FetchResult<WpPost>> {
+		return this.onRequest<WpPost>(
 			`/posts/${id}?force=${force}`,
 			{ method: "DELETE" },
 			WpPostResponseSchema,
@@ -476,13 +474,13 @@ export class WordPressService {
 	/* ---------------------------------------------------------------------- */
 
 	/** Retrieves a list of WordPress pages. */
-	async useGetPages(options?: WpQueryParams): Promise<FetchResult<WpPage[]>> {
-		return this.useRequest<WpPage[]>(`/pages${buildQueryParams(options)}`, {}, WpPageListSchema);
+	async onGetPages(options?: WpQueryParams): Promise<FetchResult<WpPage[]>> {
+		return this.onRequest<WpPage[]>(`/pages${buildQueryParams(options)}`, {}, WpPageListSchema);
 	}
 
 	/** Retrieves a single WordPress page by ID. */
-	async useGetPage(id: number, options?: WpQueryParams): Promise<FetchResult<WpPage>> {
-		return this.useRequest<WpPage>(
+	async onGetPage(id: number, options?: WpQueryParams): Promise<FetchResult<WpPage>> {
+		return this.onRequest<WpPage>(
 			`/pages/${id}${buildQueryParams(options)}`,
 			{},
 			WpPageResponseSchema,
@@ -490,10 +488,10 @@ export class WordPressService {
 	}
 
 	/** Creates a new WordPress page. */
-	async useCreatePage(data: WpPageCreate): Promise<FetchResult<WpPage>> {
-		const parsed = useValidate(WpPageCreateSchema, data);
+	async onCreatePage(data: WpPageCreate): Promise<FetchResult<WpPage>> {
+		const parsed = onValidate(WpPageCreateSchema, data);
 		if (!parsed.ok) return invalidInput(parsed);
-		return this.useRequest<WpPage>(
+		return this.onRequest<WpPage>(
 			"/pages",
 			{ method: "POST", body: JSON.stringify(data) },
 			WpPageResponseSchema,
@@ -501,10 +499,10 @@ export class WordPressService {
 	}
 
 	/** Updates an existing WordPress page. */
-	async useUpdatePage(id: number, data: WpPageUpdate): Promise<FetchResult<WpPage>> {
-		const parsed = useValidate(WpPageUpdateSchema, data);
+	async onUpdatePage(id: number, data: WpPageUpdate): Promise<FetchResult<WpPage>> {
+		const parsed = onValidate(WpPageUpdateSchema, data);
 		if (!parsed.ok) return invalidInput(parsed);
-		return this.useRequest<WpPage>(
+		return this.onRequest<WpPage>(
 			`/pages/${id}`,
 			{ method: "POST", body: JSON.stringify(data) },
 			WpPageResponseSchema,
@@ -512,8 +510,8 @@ export class WordPressService {
 	}
 
 	/** Deletes a WordPress page (trash by default, permanent with `force`). */
-	async useDeletePage(id: number, force = false): Promise<FetchResult<WpPage>> {
-		return this.useRequest<WpPage>(
+	async onDeletePage(id: number, force = false): Promise<FetchResult<WpPage>> {
+		return this.onRequest<WpPage>(
 			`/pages/${id}?force=${force}`,
 			{ method: "DELETE" },
 			WpPageResponseSchema,
@@ -525,25 +523,25 @@ export class WordPressService {
 	/* ---------------------------------------------------------------------- */
 
 	/** Retrieves a list of WordPress media items. */
-	async useGetMedia(options?: WpQueryParams): Promise<FetchResult<WpMedia[]>> {
-		return this.useRequest<WpMedia[]>(`/media${buildQueryParams(options)}`, {}, WpMediaListSchema);
+	async onGetMedia(options?: WpQueryParams): Promise<FetchResult<WpMedia[]>> {
+		return this.onRequest<WpMedia[]>(`/media${buildQueryParams(options)}`, {}, WpMediaListSchema);
 	}
 
 	/** Retrieves a single WordPress media item by ID. */
-	async useGetMediaItem(id: number): Promise<FetchResult<WpMedia>> {
-		return this.useRequest<WpMedia>(`/media/${id}`, {}, WpMediaResponseSchema);
+	async onGetMediaItem(id: number): Promise<FetchResult<WpMedia>> {
+		return this.onRequest<WpMedia>(`/media/${id}`, {}, WpMediaResponseSchema);
 	}
 
 	/** Uploads a file to the WordPress media library. */
-	async useUploadMedia(
+	async onUploadMedia(
 		file: File | Blob | Buffer,
 		meta?: WpMediaMeta,
 	): Promise<FetchResult<WpMedia>> {
 		if (meta !== undefined) {
-			const parsed = useValidate(WpMediaMetaSchema, meta);
+			const parsed = onValidate(WpMediaMetaSchema, meta);
 			if (!parsed.ok) return invalidInput(parsed);
 		}
-		return this.useUpload<WpMedia>(
+		return this.onUpload<WpMedia>(
 			"/media",
 			file,
 			meta as Record<string, unknown>,
@@ -552,10 +550,10 @@ export class WordPressService {
 	}
 
 	/** Updates metadata of a WordPress media item. */
-	async useUpdateMedia(id: number, data: WpMediaUpdate): Promise<FetchResult<WpMedia>> {
-		const parsed = useValidate(WpMediaUpdateSchema, data);
+	async onUpdateMedia(id: number, data: WpMediaUpdate): Promise<FetchResult<WpMedia>> {
+		const parsed = onValidate(WpMediaUpdateSchema, data);
 		if (!parsed.ok) return invalidInput(parsed);
-		return this.useRequest<WpMedia>(
+		return this.onRequest<WpMedia>(
 			`/media/${id}`,
 			{ method: "POST", body: JSON.stringify(data) },
 			WpMediaResponseSchema,
@@ -563,8 +561,8 @@ export class WordPressService {
 	}
 
 	/** Deletes a WordPress media item. */
-	async useDeleteMedia(id: number, force = false): Promise<FetchResult<WpMedia>> {
-		return this.useRequest<WpMedia>(
+	async onDeleteMedia(id: number, force = false): Promise<FetchResult<WpMedia>> {
+		return this.onRequest<WpMedia>(
 			`/media/${id}?force=${force}`,
 			{ method: "DELETE" },
 			WpMediaResponseSchema,
@@ -576,8 +574,8 @@ export class WordPressService {
 	/* ---------------------------------------------------------------------- */
 
 	/** Retrieves a list of WordPress categories. */
-	async useGetCategories(options?: WpQueryParams): Promise<FetchResult<WpCategory[]>> {
-		return this.useRequest<WpCategory[]>(
+	async onGetCategories(options?: WpQueryParams): Promise<FetchResult<WpCategory[]>> {
+		return this.onRequest<WpCategory[]>(
 			`/categories${buildQueryParams(options)}`,
 			{},
 			WpCategoryListSchema,
@@ -585,15 +583,15 @@ export class WordPressService {
 	}
 
 	/** Retrieves a single WordPress category by ID. */
-	async useGetCategory(id: number): Promise<FetchResult<WpCategory>> {
-		return this.useRequest<WpCategory>(`/categories/${id}`, {}, WpCategoryResponseSchema);
+	async onGetCategory(id: number): Promise<FetchResult<WpCategory>> {
+		return this.onRequest<WpCategory>(`/categories/${id}`, {}, WpCategoryResponseSchema);
 	}
 
 	/** Creates a new WordPress category. */
-	async useCreateCategory(data: WpCategoryCreate): Promise<FetchResult<WpCategory>> {
-		const parsed = useValidate(WpCategoryCreateSchema, data);
+	async onCreateCategory(data: WpCategoryCreate): Promise<FetchResult<WpCategory>> {
+		const parsed = onValidate(WpCategoryCreateSchema, data);
 		if (!parsed.ok) return invalidInput(parsed);
-		return this.useRequest<WpCategory>(
+		return this.onRequest<WpCategory>(
 			"/categories",
 			{ method: "POST", body: JSON.stringify(data) },
 			WpCategoryResponseSchema,
@@ -601,10 +599,10 @@ export class WordPressService {
 	}
 
 	/** Updates an existing WordPress category. */
-	async useUpdateCategory(id: number, data: WpCategoryUpdate): Promise<FetchResult<WpCategory>> {
-		const parsed = useValidate(WpCategoryUpdateSchema, data);
+	async onUpdateCategory(id: number, data: WpCategoryUpdate): Promise<FetchResult<WpCategory>> {
+		const parsed = onValidate(WpCategoryUpdateSchema, data);
 		if (!parsed.ok) return invalidInput(parsed);
-		return this.useRequest<WpCategory>(
+		return this.onRequest<WpCategory>(
 			`/categories/${id}`,
 			{ method: "POST", body: JSON.stringify(data) },
 			WpCategoryResponseSchema,
@@ -612,8 +610,8 @@ export class WordPressService {
 	}
 
 	/** Deletes a WordPress category. */
-	async useDeleteCategory(id: number, force = false): Promise<FetchResult<WpCategory>> {
-		return this.useRequest<WpCategory>(
+	async onDeleteCategory(id: number, force = false): Promise<FetchResult<WpCategory>> {
+		return this.onRequest<WpCategory>(
 			`/categories/${id}?force=${force}`,
 			{ method: "DELETE" },
 			WpCategoryResponseSchema,
@@ -625,20 +623,20 @@ export class WordPressService {
 	/* ---------------------------------------------------------------------- */
 
 	/** Retrieves a list of WordPress tags. */
-	async useGetTags(options?: WpQueryParams): Promise<FetchResult<WpTag[]>> {
-		return this.useRequest<WpTag[]>(`/tags${buildQueryParams(options)}`, {}, WpTagListSchema);
+	async onGetTags(options?: WpQueryParams): Promise<FetchResult<WpTag[]>> {
+		return this.onRequest<WpTag[]>(`/tags${buildQueryParams(options)}`, {}, WpTagListSchema);
 	}
 
 	/** Retrieves a single WordPress tag by ID. */
-	async useGetTag(id: number): Promise<FetchResult<WpTag>> {
-		return this.useRequest<WpTag>(`/tags/${id}`, {}, WpTagResponseSchema);
+	async onGetTag(id: number): Promise<FetchResult<WpTag>> {
+		return this.onRequest<WpTag>(`/tags/${id}`, {}, WpTagResponseSchema);
 	}
 
 	/** Creates a new WordPress tag. */
-	async useCreateTag(data: WpTagCreate): Promise<FetchResult<WpTag>> {
-		const parsed = useValidate(WpTagCreateSchema, data);
+	async onCreateTag(data: WpTagCreate): Promise<FetchResult<WpTag>> {
+		const parsed = onValidate(WpTagCreateSchema, data);
 		if (!parsed.ok) return invalidInput(parsed);
-		return this.useRequest<WpTag>(
+		return this.onRequest<WpTag>(
 			"/tags",
 			{ method: "POST", body: JSON.stringify(data) },
 			WpTagResponseSchema,
@@ -646,10 +644,10 @@ export class WordPressService {
 	}
 
 	/** Updates an existing WordPress tag. */
-	async useUpdateTag(id: number, data: WpTagUpdate): Promise<FetchResult<WpTag>> {
-		const parsed = useValidate(WpTagUpdateSchema, data);
+	async onUpdateTag(id: number, data: WpTagUpdate): Promise<FetchResult<WpTag>> {
+		const parsed = onValidate(WpTagUpdateSchema, data);
 		if (!parsed.ok) return invalidInput(parsed);
-		return this.useRequest<WpTag>(
+		return this.onRequest<WpTag>(
 			`/tags/${id}`,
 			{ method: "POST", body: JSON.stringify(data) },
 			WpTagResponseSchema,
@@ -657,8 +655,8 @@ export class WordPressService {
 	}
 
 	/** Deletes a WordPress tag. */
-	async useDeleteTag(id: number, force = false): Promise<FetchResult<WpTag>> {
-		return this.useRequest<WpTag>(
+	async onDeleteTag(id: number, force = false): Promise<FetchResult<WpTag>> {
+		return this.onRequest<WpTag>(
 			`/tags/${id}?force=${force}`,
 			{ method: "DELETE" },
 			WpTagResponseSchema,
@@ -670,8 +668,8 @@ export class WordPressService {
 	/* ---------------------------------------------------------------------- */
 
 	/** Retrieves a list of WordPress comments. */
-	async useGetComments(options?: WpQueryParams): Promise<FetchResult<WpComment[]>> {
-		return this.useRequest<WpComment[]>(
+	async onGetComments(options?: WpQueryParams): Promise<FetchResult<WpComment[]>> {
+		return this.onRequest<WpComment[]>(
 			`/comments${buildQueryParams(options)}`,
 			{},
 			WpCommentListSchema,
@@ -679,15 +677,15 @@ export class WordPressService {
 	}
 
 	/** Retrieves a single WordPress comment by ID. */
-	async useGetComment(id: number): Promise<FetchResult<WpComment>> {
-		return this.useRequest<WpComment>(`/comments/${id}`, {}, WpCommentResponseSchema);
+	async onGetComment(id: number): Promise<FetchResult<WpComment>> {
+		return this.onRequest<WpComment>(`/comments/${id}`, {}, WpCommentResponseSchema);
 	}
 
 	/** Creates a new WordPress comment. */
-	async useCreateComment(data: WpCommentCreate): Promise<FetchResult<WpComment>> {
-		const parsed = useValidate(WpCommentCreateSchema, data);
+	async onCreateComment(data: WpCommentCreate): Promise<FetchResult<WpComment>> {
+		const parsed = onValidate(WpCommentCreateSchema, data);
 		if (!parsed.ok) return invalidInput(parsed);
-		return this.useRequest<WpComment>(
+		return this.onRequest<WpComment>(
 			"/comments",
 			{ method: "POST", body: JSON.stringify(data) },
 			WpCommentResponseSchema,
@@ -695,10 +693,10 @@ export class WordPressService {
 	}
 
 	/** Updates an existing WordPress comment. */
-	async useUpdateComment(id: number, data: WpCommentUpdate): Promise<FetchResult<WpComment>> {
-		const parsed = useValidate(WpCommentUpdateSchema, data);
+	async onUpdateComment(id: number, data: WpCommentUpdate): Promise<FetchResult<WpComment>> {
+		const parsed = onValidate(WpCommentUpdateSchema, data);
 		if (!parsed.ok) return invalidInput(parsed);
-		return this.useRequest<WpComment>(
+		return this.onRequest<WpComment>(
 			`/comments/${id}`,
 			{ method: "POST", body: JSON.stringify(data) },
 			WpCommentResponseSchema,
@@ -706,8 +704,8 @@ export class WordPressService {
 	}
 
 	/** Deletes a WordPress comment. */
-	async useDeleteComment(id: number, force = false): Promise<FetchResult<WpComment>> {
-		return this.useRequest<WpComment>(
+	async onDeleteComment(id: number, force = false): Promise<FetchResult<WpComment>> {
+		return this.onRequest<WpComment>(
 			`/comments/${id}?force=${force}`,
 			{ method: "DELETE" },
 			WpCommentResponseSchema,
@@ -719,25 +717,25 @@ export class WordPressService {
 	/* ---------------------------------------------------------------------- */
 
 	/** Retrieves a list of WordPress users. */
-	async useGetUsers(options?: WpQueryParams): Promise<FetchResult<WpUser[]>> {
-		return this.useRequest<WpUser[]>(`/users${buildQueryParams(options)}`, {}, WpUserListSchema);
+	async onGetUsers(options?: WpQueryParams): Promise<FetchResult<WpUser[]>> {
+		return this.onRequest<WpUser[]>(`/users${buildQueryParams(options)}`, {}, WpUserListSchema);
 	}
 
 	/** Retrieves a single WordPress user by ID. */
-	async useGetUser(id: number): Promise<FetchResult<WpUser>> {
-		return this.useRequest<WpUser>(`/users/${id}`, {}, WpUserResponseSchema);
+	async onGetUser(id: number): Promise<FetchResult<WpUser>> {
+		return this.onRequest<WpUser>(`/users/${id}`, {}, WpUserResponseSchema);
 	}
 
 	/** Retrieves the currently authenticated WordPress user. */
-	async useGetCurrentUser(): Promise<FetchResult<WpUser>> {
-		return this.useRequest<WpUser>("/users/me", {}, WpUserResponseSchema);
+	async onGetCurrentUser(): Promise<FetchResult<WpUser>> {
+		return this.onRequest<WpUser>("/users/me", {}, WpUserResponseSchema);
 	}
 
 	/** Creates a new WordPress user. */
-	async useCreateUser(data: WpUserCreate): Promise<FetchResult<WpUser>> {
-		const parsed = useValidate(WpUserCreateSchema, data);
+	async onCreateUser(data: WpUserCreate): Promise<FetchResult<WpUser>> {
+		const parsed = onValidate(WpUserCreateSchema, data);
 		if (!parsed.ok) return invalidInput(parsed);
-		return this.useRequest<WpUser>(
+		return this.onRequest<WpUser>(
 			"/users",
 			{ method: "POST", body: JSON.stringify(data) },
 			WpUserResponseSchema,
@@ -745,10 +743,10 @@ export class WordPressService {
 	}
 
 	/** Updates an existing WordPress user. */
-	async useUpdateUser(id: number, data: WpUserUpdate): Promise<FetchResult<WpUser>> {
-		const parsed = useValidate(WpUserUpdateSchema, data);
+	async onUpdateUser(id: number, data: WpUserUpdate): Promise<FetchResult<WpUser>> {
+		const parsed = onValidate(WpUserUpdateSchema, data);
 		if (!parsed.ok) return invalidInput(parsed);
-		return this.useRequest<WpUser>(
+		return this.onRequest<WpUser>(
 			`/users/${id}`,
 			{ method: "POST", body: JSON.stringify(data) },
 			WpUserResponseSchema,
@@ -756,9 +754,9 @@ export class WordPressService {
 	}
 
 	/** Deletes a WordPress user, optionally reassigning their content. */
-	async useDeleteUser(id: number, reassign?: number): Promise<FetchResult<WpUser>> {
+	async onDeleteUser(id: number, reassign?: number): Promise<FetchResult<WpUser>> {
 		const qs = reassign ? `?reassign=${reassign}` : "";
-		return this.useRequest<WpUser>(`/users/${id}${qs}`, { method: "DELETE" }, WpUserResponseSchema);
+		return this.onRequest<WpUser>(`/users/${id}${qs}`, { method: "DELETE" }, WpUserResponseSchema);
 	}
 
 	/* ---------------------------------------------------------------------- */
@@ -777,7 +775,7 @@ export class WordPressService {
 	 *
 	 * @example
 	 * ```ts
-	 * useWpDefineRoles([
+	 * onWpDefineRoles([
 	 *   {
 	 *     slug: "store_customer",
 	 *     label: "Store Customer",
@@ -788,62 +786,62 @@ export class WordPressService {
 	 * ]);
 	 * ```
 	 */
-	useDefineRoles(definitions: WpRoleDefinition[]): void {
-		const parsed = useValidate(WpRoleRegistrySchema, definitions);
+	onDefineRoles(definitions: WpRoleDefinition[]): void {
+		const parsed = onValidate(WpRoleRegistrySchema, definitions);
 		if (!parsed.ok) {
 			throw new Error("[WordPress] Invalid role definitions: " + parsed.error.message);
 		}
-		const entries = parsed.data.map((definition) => this.useFreezeRole(definition));
+		const entries = parsed.data.map((definition) => this.onFreezeRole(definition));
 		for (const entry of entries) {
 			this.roles.set(entry.slug, entry);
 		}
 	}
 
 	/** Declares or replaces a single role. */
-	useRegisterRole(definition: WpRoleDefinition): void {
-		const parsed = useValidate(WpRoleDefinitionSchema, definition);
+	onRegisterRole(definition: WpRoleDefinition): void {
+		const parsed = onValidate(WpRoleDefinitionSchema, definition);
 		if (!parsed.ok) {
 			throw new Error("[WordPress] Invalid role definition: " + parsed.error.message);
 		}
-		this.roles.set(parsed.data.slug, this.useFreezeRole(parsed.data));
+		this.roles.set(parsed.data.slug, this.onFreezeRole(parsed.data));
 	}
 
 	/** Lists every declared role, ordered from most to least privileged. */
-	useRoles(): WpRoleDefinition[] {
+	onRoles(): WpRoleDefinition[] {
 		return [...this.roles.values()]
 			.sort((a, b) => a.rank - b.rank)
-			.map((definition) => this.useCopyRole(definition));
+			.map((definition) => this.onCopyRole(definition));
 	}
 
 	/** Returns a declared role, or `undefined` when the slug was never declared. */
-	useGetRole(slug: AccessRole): WpRoleDefinition | undefined {
+	onGetRole(slug: AccessRole): WpRoleDefinition | undefined {
 		const found = this.roles.get(slug);
-		return found ? this.useCopyRole(found) : undefined;
+		return found ? this.onCopyRole(found) : undefined;
 	}
 
 	/** Clears the declared roles. Does not touch the access-service registry. */
-	useResetRoles(): void {
+	onResetRoles(): void {
 		this.roles.clear();
 	}
 
 	/**
-	 * Publishes every declared role to the access service, so `useCan()` and the
+	 * Publishes every declared role to the access service, so `onCan()` and the
 	 * framework guards understand WordPress role slugs.
 	 *
-	 * Declaring a role is not enough: until it is synced, `useCan()` throws on
+	 * Declaring a role is not enough: until it is synced, `onCan()` throws on
 	 * the unknown slug. Call this once at boot, right after the declarations.
 	 *
 	 * @example
 	 * ```ts
 	 * defineWordPressConfig({ baseUrl: "https://mysite.com" });
-	 * useWpDefineRoles([/* … *\/]);
-	 * useWpSyncRoles();
+	 * onWpDefineRoles([/* … *\/]);
+	 * onWpSyncRoles();
 	 * ```
 	 */
-	useSyncRoles(): void {
+	onSyncRoles(): void {
 		const access = AccessService.getInstance();
 		for (const definition of this.roles.values()) {
-			access.useRegisterRole({
+			access.registerRole({
 				slug: definition.slug,
 				label: definition.label,
 				rank: definition.rank,
@@ -857,15 +855,15 @@ export class WordPressService {
 	 *
 	 * Mirrors the roles verbatim instead of filtering unknown ones: a subject
 	 * quietly stripped of its roles fails closed and looks like a missing
-	 * grant. Pair it with {@link WordPressService.useSyncRoles}.
+	 * grant. Pair it with {@link WordPressService.onSyncRoles}.
 	 *
 	 * @example
 	 * ```ts
-	 * const me = await useWpGetCurrentUser();
-	 * if (me.ok) useCan(useWpAsSubject(me.data), "orders:read:own");
+	 * const me = await onWpGetCurrentUser();
+	 * if (me.ok) onCan(onWpAsSubject(me.data), "orders:read:own");
 	 * ```
 	 */
-	useAsSubject(user: WpUser): AccessSubject {
+	onAsSubject(user: WpUser): AccessSubject {
 		return { id: user.id, roles: [...user.roles] as AccessRole[] };
 	}
 
@@ -878,8 +876,8 @@ export class WordPressService {
 	 * fails with `422` when the role is missing, which means the site has no
 	 * such role and it must be created by a plugin, an mu-plugin or `wp-cli`.
 	 */
-	async useAssignRole(userId: number, role: string): Promise<FetchResult<WpUser>> {
-		return this.useApplyRole(userId, role, true);
+	async onAssignRole(userId: number, role: string): Promise<FetchResult<WpUser>> {
+		return this.onApplyRole(userId, role, true);
 	}
 
 	/**
@@ -889,8 +887,8 @@ export class WordPressService {
 	 * the requested state, so it succeeds instead of raising. Unlike assignment,
 	 * nothing here can be silently ignored by WordPress.
 	 */
-	async useUnassignRole(userId: number, role: string): Promise<FetchResult<WpUser>> {
-		return this.useApplyRole(userId, role, false);
+	async onUnassignRole(userId: number, role: string): Promise<FetchResult<WpUser>> {
+		return this.onApplyRole(userId, role, false);
 	}
 
 	/**
@@ -899,8 +897,8 @@ export class WordPressService {
 	 * Requests `context=edit` because `roles` is not part of the default
 	 * `context=view` payload.
 	 */
-	async useGetUsersByRole(role: string, options?: WpQueryParams): Promise<FetchResult<WpUser[]>> {
-		return this.useRequest<WpUser[]>(
+	async onGetUsersByRole(role: string, options?: WpQueryParams): Promise<FetchResult<WpUser[]>> {
+		return this.onRequest<WpUser[]>(
 			`/users${buildQueryParams({
 				...options,
 				roles: role,
@@ -923,7 +921,7 @@ export class WordPressService {
 	 * @param slug - Role slug to audit.
 	 * @param maxHolders - Cap on the holders inspected (default `100`).
 	 */
-	async useAuditRole(slug: string, maxHolders = 100): Promise<FetchResult<WpRoleAudit>> {
+	async onAuditRole(slug: string, maxHolders = 100): Promise<FetchResult<WpRoleAudit>> {
 		const declared = this.roles.get(slug);
 		const declaredWp = declared?.wpCapabilities ?? [];
 		const holders: WpUser[] = [];
@@ -933,14 +931,14 @@ export class WordPressService {
 		// audit would compare an empty map and report every capability missing.
 		while (holders.length < maxHolders) {
 			const perPage = Math.min(100, maxHolders - holders.length);
-			const batch = await this.useGetUsersByRole(slug, { page, per_page: perPage });
+			const batch = await this.onGetUsersByRole(slug, { page, per_page: perPage });
 			if (!batch.ok) return batch;
 			holders.push(...batch.data);
 			if (batch.data.length < perPage) break;
 			page++;
 		}
 
-		const common = holders.length > 0 ? this.useCommonCapabilities(holders) : new Set<string>();
+		const common = holders.length > 0 ? this.onCommonCapabilities(holders) : new Set<string>();
 		const granted = declaredWp.filter((capability) => common.has(capability));
 		const declaredSet = new Set(declaredWp);
 
@@ -970,7 +968,7 @@ export class WordPressService {
 	 * Capability names every holder has, role caps and per-user extras alike.
 	 * @internal
 	 */
-	private useCommonCapabilities(holders: WpUser[]): Set<string> {
+	private onCommonCapabilities(holders: WpUser[]): Set<string> {
 		let common: Set<string> | null = null;
 		for (const holder of holders) {
 			// `extra_capabilities` are per-user overrides, so they win over the
@@ -989,15 +987,15 @@ export class WordPressService {
 	 * Rewrites a user's role list with or without `role`.
 	 * @internal
 	 */
-	private async useApplyRole(
+	private async onApplyRole(
 		userId: number,
 		role: string,
 		add: boolean,
 	): Promise<FetchResult<WpUser>> {
-		const parsedRole = useValidate(WpCapabilitySchema, role);
+		const parsedRole = onValidate(WpCapabilitySchema, role);
 		if (!parsedRole.ok) return invalidInput(parsedRole);
 
-		const current = await this.useRequest<WpUser>(
+		const current = await this.onRequest<WpUser>(
 			`/users/${userId}?context=edit&_fields=${WP_USER_EDIT_FIELDS}`,
 			{},
 			WpUserResponseSchema,
@@ -1017,7 +1015,7 @@ export class WordPressService {
 			return { ...current, data: current.data };
 		}
 
-		const updated = await this.useUpdateUser(userId, { roles: next });
+		const updated = await this.onUpdateUser(userId, { roles: next });
 		if (!updated.ok) return updated;
 
 		// A `200` here does not mean the grant landed. WordPress drops slugs it
@@ -1043,7 +1041,7 @@ export class WordPressService {
 	}
 
 	/** Freezes a validated definition so the registry cannot be mutated in place. */
-	private useFreezeRole(definition: WpRoleDefinition): WpRoleDefinition {
+	private onFreezeRole(definition: WpRoleDefinition): WpRoleDefinition {
 		return Object.freeze({
 			...definition,
 			capabilities: [...definition.capabilities],
@@ -1052,7 +1050,7 @@ export class WordPressService {
 	}
 
 	/** Copies a definition so callers never hold live registry state. */
-	private useCopyRole(definition: WpRoleDefinition): WpRoleDefinition {
+	private onCopyRole(definition: WpRoleDefinition): WpRoleDefinition {
 		return {
 			...definition,
 			capabilities: [...definition.capabilities],
@@ -1065,52 +1063,52 @@ export class WordPressService {
 	/* ---------------------------------------------------------------------- */
 
 	/** Retrieves a list of custom post type entries. */
-	async useGetCustomPosts(
+	async onGetCustomPosts(
 		postType: string,
 		options?: WpQueryParams,
 	): Promise<FetchResult<unknown[]>> {
-		return this.useRequest<unknown[]>(`/${postType}${buildQueryParams(options)}`);
+		return this.onRequest<unknown[]>(`/${postType}${buildQueryParams(options)}`);
 	}
 
 	/** Retrieves a single custom post type entry by ID. */
-	async useGetCustomPost(
+	async onGetCustomPost(
 		postType: string,
 		id: number,
 		options?: WpQueryParams,
 	): Promise<FetchResult<unknown>> {
-		return this.useRequest<unknown>(`/${postType}/${id}${buildQueryParams(options)}`);
+		return this.onRequest<unknown>(`/${postType}/${id}${buildQueryParams(options)}`);
 	}
 
 	/** Creates a new custom post type entry. */
-	async useCreateCustomPost(
+	async onCreateCustomPost(
 		postType: string,
 		data: Record<string, unknown>,
 	): Promise<FetchResult<unknown>> {
-		return this.useRequest<unknown>(`/${postType}`, {
+		return this.onRequest<unknown>(`/${postType}`, {
 			method: "POST",
 			body: JSON.stringify(data),
 		});
 	}
 
 	/** Updates a custom post type entry. */
-	async useUpdateCustomPost(
+	async onUpdateCustomPost(
 		postType: string,
 		id: number,
 		data: Record<string, unknown>,
 	): Promise<FetchResult<unknown>> {
-		return this.useRequest<unknown>(`/${postType}/${id}`, {
+		return this.onRequest<unknown>(`/${postType}/${id}`, {
 			method: "POST",
 			body: JSON.stringify(data),
 		});
 	}
 
 	/** Deletes a custom post type entry. */
-	async useDeleteCustomPost(
+	async onDeleteCustomPost(
 		postType: string,
 		id: number,
 		force = false,
 	): Promise<FetchResult<unknown>> {
-		return this.useRequest<unknown>(`/${postType}/${id}?force=${force}`, {
+		return this.onRequest<unknown>(`/${postType}/${id}?force=${force}`, {
 			method: "DELETE",
 		});
 	}
@@ -1120,12 +1118,12 @@ export class WordPressService {
 	/* ---------------------------------------------------------------------- */
 
 	/** Executes multiple WordPress REST API requests in a single batch. */
-	async useBatch(operations: WpBatchOperation[]): Promise<FetchResult<WpBatchResult>> {
+	async onBatch(operations: WpBatchOperation[]): Promise<FetchResult<WpBatchResult>> {
 		for (const operation of operations) {
-			const parsed = useValidate(WpBatchOperationSchema, operation);
+			const parsed = onValidate(WpBatchOperationSchema, operation);
 			if (!parsed.ok) return invalidInput(parsed);
 		}
-		return this.useRequest<WpBatchResult>(
+		return this.onRequest<WpBatchResult>(
 			"/batch/v1",
 			{ method: "POST", body: JSON.stringify({ requests: operations }) },
 			WpBatchResultSchema,
@@ -1142,12 +1140,12 @@ export class WordPressService {
 	 * @param options - Query params for filtering. Do NOT pass `page` or `per_page`.
 	 * @param maxItems - Cap on the total number of posts to fetch (default `1000`).
 	 */
-	async useListAllPosts(options?: WpQueryParams, maxItems = 1000): Promise<FetchResult<WpPost[]>> {
+	async onListAllPosts(options?: WpQueryParams, maxItems = 1000): Promise<FetchResult<WpPost[]>> {
 		const allPosts: WpPost[] = [];
 		let page = 1;
 
 		while (true) {
-			const result = await this.useGetPosts({ ...options, page, per_page: 100 });
+			const result = await this.onGetPosts({ ...options, page, per_page: 100 });
 			if (!result.ok) return result;
 
 			allPosts.push(...result.data);
@@ -1167,13 +1165,13 @@ export class WordPressService {
 	}
 
 	/** Searches ALL posts by keyword, automatically handling pagination. */
-	async useSearchAllPosts(query: string, options?: WpQueryParams): Promise<FetchResult<WpPost[]>> {
-		return this.useListAllPosts({ ...options, search: query });
+	async onSearchAllPosts(query: string, options?: WpQueryParams): Promise<FetchResult<WpPost[]>> {
+		return this.onListAllPosts({ ...options, search: query });
 	}
 
 	/** Finds a single post by its URL slug. Returns `null` if not found. */
-	async useFindPostBySlug(slug: string): Promise<FetchResult<WpPost | null>> {
-		const result = await this.useGetPosts({ slug, per_page: 1 });
+	async onFindPostBySlug(slug: string): Promise<FetchResult<WpPost | null>> {
+		const result = await this.onGetPosts({ slug, per_page: 1 });
 		if (!result.ok) return result;
 
 		return {
@@ -1193,7 +1191,7 @@ export class WordPressService {
 /**
  * Registers the WordPress configuration and returns your methods alongside it —
  * the config-file entry point. One call is the whole setup: no separate
- * `useInitWordPress(...)` step.
+ * `onInitWordPress(...)` step.
  *
  * Supports multiple auth methods: Application Passwords (recommended for
  * plugins), JWT tokens, Basic Auth, and nonce-based auth for themes.
@@ -1214,7 +1212,7 @@ export class WordPressService {
  *   baseUrl: "https://mysite.com",
  *   auth: { type: "application-passwords", username: "admin", password: "xxxx xxxx xxxx" },
  *   getLatest: async function () {
- *     return useWpGetPosts({ per_page: 5 });
+ *     return onWpGetPosts({ per_page: 5 });
  *   },
  * });
  * ```
@@ -1222,9 +1220,9 @@ export class WordPressService {
 export function defineWordPressConfig<T extends WordPressConfig>(
 	input: T & ThisType<ConfigFacade<T>>,
 ): ConfigFacade<T> {
-	const { config: cfg, methods } = useSplitConfig(input);
+	const { config: cfg, methods } = onSplitConfig(input);
 	// Zod strips the method entries, so the whole literal is safe to validate.
-	WordPressService.getInstance().useInit(input as never);
+	WordPressService.getInstance().onInit(input as never);
 	return { config: cfg, ...methods } as ConfigFacade<T>;
 }
 
@@ -1240,11 +1238,11 @@ export function defineWordPressConfig<T extends WordPressConfig>(
  *
  * @example
  * ```ts
- * const result = await useWpGetPosts({ per_page: 5, status: "publish" });
+ * const result = await onWpGetPosts({ per_page: 5, status: "publish" });
  * ```
  */
-export async function useWpGetPosts(options?: WpQueryParams): Promise<FetchResult<WpPost[]>> {
-	return WordPressService.getInstance().useGetPosts(options);
+export async function onWpGetPosts(options?: WpQueryParams): Promise<FetchResult<WpPost[]>> {
+	return WordPressService.getInstance().onGetPosts(options);
 }
 
 /**
@@ -1256,14 +1254,14 @@ export async function useWpGetPosts(options?: WpQueryParams): Promise<FetchResul
  *
  * @example
  * ```ts
- * const result = await useWpGetPost(42, { _embed: true });
+ * const result = await onWpGetPost(42, { _embed: true });
  * ```
  */
-export async function useWpGetPost(
+export async function onWpGetPost(
 	id: number,
 	options?: WpQueryParams,
 ): Promise<FetchResult<WpPost>> {
-	return WordPressService.getInstance().useGetPost(id, options);
+	return WordPressService.getInstance().onGetPost(id, options);
 }
 
 /**
@@ -1274,11 +1272,11 @@ export async function useWpGetPost(
  *
  * @example
  * ```ts
- * const result = await useWpCreatePost({ title: "My New Post", content: "<p>Hello</p>", status: "publish" });
+ * const result = await onWpCreatePost({ title: "My New Post", content: "<p>Hello</p>", status: "publish" });
  * ```
  */
-export async function useWpCreatePost(data: WpPostCreate): Promise<FetchResult<WpPost>> {
-	return WordPressService.getInstance().useCreatePost(data);
+export async function onWpCreatePost(data: WpPostCreate): Promise<FetchResult<WpPost>> {
+	return WordPressService.getInstance().onCreatePost(data);
 }
 
 /**
@@ -1290,14 +1288,14 @@ export async function useWpCreatePost(data: WpPostCreate): Promise<FetchResult<W
  *
  * @example
  * ```ts
- * await useWpUpdatePost(42, { title: "Updated Title" });
+ * await onWpUpdatePost(42, { title: "Updated Title" });
  * ```
  */
-export async function useWpUpdatePost(
+export async function onWpUpdatePost(
 	id: number,
 	data: WpPostUpdate,
 ): Promise<FetchResult<WpPost>> {
-	return WordPressService.getInstance().useUpdatePost(id, data);
+	return WordPressService.getInstance().onUpdatePost(id, data);
 }
 
 /**
@@ -1309,11 +1307,11 @@ export async function useWpUpdatePost(
  *
  * @example
  * ```ts
- * await useWpDeletePost(42, true);
+ * await onWpDeletePost(42, true);
  * ```
  */
-export async function useWpDeletePost(id: number, force = false): Promise<FetchResult<WpPost>> {
-	return WordPressService.getInstance().useDeletePost(id, force);
+export async function onWpDeletePost(id: number, force = false): Promise<FetchResult<WpPost>> {
+	return WordPressService.getInstance().onDeletePost(id, force);
 }
 
 /**
@@ -1324,11 +1322,11 @@ export async function useWpDeletePost(id: number, force = false): Promise<FetchR
  *
  * @example
  * ```ts
- * const result = await useWpGetPages({ per_page: 20 });
+ * const result = await onWpGetPages({ per_page: 20 });
  * ```
  */
-export async function useWpGetPages(options?: WpQueryParams): Promise<FetchResult<WpPage[]>> {
-	return WordPressService.getInstance().useGetPages(options);
+export async function onWpGetPages(options?: WpQueryParams): Promise<FetchResult<WpPage[]>> {
+	return WordPressService.getInstance().onGetPages(options);
 }
 
 /**
@@ -1340,14 +1338,14 @@ export async function useWpGetPages(options?: WpQueryParams): Promise<FetchResul
  *
  * @example
  * ```ts
- * const result = await useWpGetPage(10);
+ * const result = await onWpGetPage(10);
  * ```
  */
-export async function useWpGetPage(
+export async function onWpGetPage(
 	id: number,
 	options?: WpQueryParams,
 ): Promise<FetchResult<WpPage>> {
-	return WordPressService.getInstance().useGetPage(id, options);
+	return WordPressService.getInstance().onGetPage(id, options);
 }
 
 /**
@@ -1358,11 +1356,11 @@ export async function useWpGetPage(
  *
  * @example
  * ```ts
- * await useWpCreatePage({ title: "About Us", content: "<p>Welcome</p>", status: "publish" });
+ * await onWpCreatePage({ title: "About Us", content: "<p>Welcome</p>", status: "publish" });
  * ```
  */
-export async function useWpCreatePage(data: WpPageCreate): Promise<FetchResult<WpPage>> {
-	return WordPressService.getInstance().useCreatePage(data);
+export async function onWpCreatePage(data: WpPageCreate): Promise<FetchResult<WpPage>> {
+	return WordPressService.getInstance().onCreatePage(data);
 }
 
 /**
@@ -1374,14 +1372,14 @@ export async function useWpCreatePage(data: WpPageCreate): Promise<FetchResult<W
  *
  * @example
  * ```ts
- * await useWpUpdatePage(10, { title: "Updated About" });
+ * await onWpUpdatePage(10, { title: "Updated About" });
  * ```
  */
-export async function useWpUpdatePage(
+export async function onWpUpdatePage(
 	id: number,
 	data: WpPageUpdate,
 ): Promise<FetchResult<WpPage>> {
-	return WordPressService.getInstance().useUpdatePage(id, data);
+	return WordPressService.getInstance().onUpdatePage(id, data);
 }
 
 /**
@@ -1393,11 +1391,11 @@ export async function useWpUpdatePage(
  *
  * @example
  * ```ts
- * await useWpDeletePage(10);
+ * await onWpDeletePage(10);
  * ```
  */
-export async function useWpDeletePage(id: number, force = false): Promise<FetchResult<WpPage>> {
-	return WordPressService.getInstance().useDeletePage(id, force);
+export async function onWpDeletePage(id: number, force = false): Promise<FetchResult<WpPage>> {
+	return WordPressService.getInstance().onDeletePage(id, force);
 }
 
 /**
@@ -1408,11 +1406,11 @@ export async function useWpDeletePage(id: number, force = false): Promise<FetchR
  *
  * @example
  * ```ts
- * const result = await useWpGetMedia({ per_page: 20 });
+ * const result = await onWpGetMedia({ per_page: 20 });
  * ```
  */
-export async function useWpGetMedia(options?: WpQueryParams): Promise<FetchResult<WpMedia[]>> {
-	return WordPressService.getInstance().useGetMedia(options);
+export async function onWpGetMedia(options?: WpQueryParams): Promise<FetchResult<WpMedia[]>> {
+	return WordPressService.getInstance().onGetMedia(options);
 }
 
 /**
@@ -1423,11 +1421,11 @@ export async function useWpGetMedia(options?: WpQueryParams): Promise<FetchResul
  *
  * @example
  * ```ts
- * const result = await useWpGetMediaItem(42);
+ * const result = await onWpGetMediaItem(42);
  * ```
  */
-export async function useWpGetMediaItem(id: number): Promise<FetchResult<WpMedia>> {
-	return WordPressService.getInstance().useGetMediaItem(id);
+export async function onWpGetMediaItem(id: number): Promise<FetchResult<WpMedia>> {
+	return WordPressService.getInstance().onGetMediaItem(id);
 }
 
 /**
@@ -1439,14 +1437,14 @@ export async function useWpGetMediaItem(id: number): Promise<FetchResult<WpMedia
  *
  * @example
  * ```ts
- * const result = await useWpUploadMedia(file, { title: "My Image" });
+ * const result = await onWpUploadMedia(file, { title: "My Image" });
  * ```
  */
-export async function useWpUploadMedia(
+export async function onWpUploadMedia(
 	file: File | Blob | Buffer,
 	meta?: WpMediaMeta,
 ): Promise<FetchResult<WpMedia>> {
-	return WordPressService.getInstance().useUploadMedia(file, meta);
+	return WordPressService.getInstance().onUploadMedia(file, meta);
 }
 
 /**
@@ -1458,14 +1456,14 @@ export async function useWpUploadMedia(
  *
  * @example
  * ```ts
- * await useWpUpdateMedia(42, { alt_text: "New alt text" });
+ * await onWpUpdateMedia(42, { alt_text: "New alt text" });
  * ```
  */
-export async function useWpUpdateMedia(
+export async function onWpUpdateMedia(
 	id: number,
 	data: WpMediaUpdate,
 ): Promise<FetchResult<WpMedia>> {
-	return WordPressService.getInstance().useUpdateMedia(id, data);
+	return WordPressService.getInstance().onUpdateMedia(id, data);
 }
 
 /**
@@ -1477,11 +1475,11 @@ export async function useWpUpdateMedia(
  *
  * @example
  * ```ts
- * await useWpDeleteMedia(42, true);
+ * await onWpDeleteMedia(42, true);
  * ```
  */
-export async function useWpDeleteMedia(id: number, force = false): Promise<FetchResult<WpMedia>> {
-	return WordPressService.getInstance().useDeleteMedia(id, force);
+export async function onWpDeleteMedia(id: number, force = false): Promise<FetchResult<WpMedia>> {
+	return WordPressService.getInstance().onDeleteMedia(id, force);
 }
 
 /**
@@ -1492,13 +1490,13 @@ export async function useWpDeleteMedia(id: number, force = false): Promise<Fetch
  *
  * @example
  * ```ts
- * const result = await useWpGetCategories({ per_page: 50 });
+ * const result = await onWpGetCategories({ per_page: 50 });
  * ```
  */
-export async function useWpGetCategories(
+export async function onWpGetCategories(
 	options?: WpQueryParams,
 ): Promise<FetchResult<WpCategory[]>> {
-	return WordPressService.getInstance().useGetCategories(options);
+	return WordPressService.getInstance().onGetCategories(options);
 }
 
 /**
@@ -1509,11 +1507,11 @@ export async function useWpGetCategories(
  *
  * @example
  * ```ts
- * const result = await useWpGetCategory(5);
+ * const result = await onWpGetCategory(5);
  * ```
  */
-export async function useWpGetCategory(id: number): Promise<FetchResult<WpCategory>> {
-	return WordPressService.getInstance().useGetCategory(id);
+export async function onWpGetCategory(id: number): Promise<FetchResult<WpCategory>> {
+	return WordPressService.getInstance().onGetCategory(id);
 }
 
 /**
@@ -1524,13 +1522,13 @@ export async function useWpGetCategory(id: number): Promise<FetchResult<WpCatego
  *
  * @example
  * ```ts
- * await useWpCreateCategory({ name: "Technology", slug: "tech" });
+ * await onWpCreateCategory({ name: "Technology", slug: "tech" });
  * ```
  */
-export async function useWpCreateCategory(
+export async function onWpCreateCategory(
 	data: WpCategoryCreate,
 ): Promise<FetchResult<WpCategory>> {
-	return WordPressService.getInstance().useCreateCategory(data);
+	return WordPressService.getInstance().onCreateCategory(data);
 }
 
 /**
@@ -1542,14 +1540,14 @@ export async function useWpCreateCategory(
  *
  * @example
  * ```ts
- * await useWpUpdateCategory(5, { name: "Tech News" });
+ * await onWpUpdateCategory(5, { name: "Tech News" });
  * ```
  */
-export async function useWpUpdateCategory(
+export async function onWpUpdateCategory(
 	id: number,
 	data: WpCategoryUpdate,
 ): Promise<FetchResult<WpCategory>> {
-	return WordPressService.getInstance().useUpdateCategory(id, data);
+	return WordPressService.getInstance().onUpdateCategory(id, data);
 }
 
 /**
@@ -1561,14 +1559,14 @@ export async function useWpUpdateCategory(
  *
  * @example
  * ```ts
- * await useWpDeleteCategory(5);
+ * await onWpDeleteCategory(5);
  * ```
  */
-export async function useWpDeleteCategory(
+export async function onWpDeleteCategory(
 	id: number,
 	force = false,
 ): Promise<FetchResult<WpCategory>> {
-	return WordPressService.getInstance().useDeleteCategory(id, force);
+	return WordPressService.getInstance().onDeleteCategory(id, force);
 }
 
 /**
@@ -1579,11 +1577,11 @@ export async function useWpDeleteCategory(
  *
  * @example
  * ```ts
- * const result = await useWpGetTags({ search: "javascript" });
+ * const result = await onWpGetTags({ search: "javascript" });
  * ```
  */
-export async function useWpGetTags(options?: WpQueryParams): Promise<FetchResult<WpTag[]>> {
-	return WordPressService.getInstance().useGetTags(options);
+export async function onWpGetTags(options?: WpQueryParams): Promise<FetchResult<WpTag[]>> {
+	return WordPressService.getInstance().onGetTags(options);
 }
 
 /**
@@ -1594,11 +1592,11 @@ export async function useWpGetTags(options?: WpQueryParams): Promise<FetchResult
  *
  * @example
  * ```ts
- * const result = await useWpGetTag(12);
+ * const result = await onWpGetTag(12);
  * ```
  */
-export async function useWpGetTag(id: number): Promise<FetchResult<WpTag>> {
-	return WordPressService.getInstance().useGetTag(id);
+export async function onWpGetTag(id: number): Promise<FetchResult<WpTag>> {
+	return WordPressService.getInstance().onGetTag(id);
 }
 
 /**
@@ -1609,11 +1607,11 @@ export async function useWpGetTag(id: number): Promise<FetchResult<WpTag>> {
  *
  * @example
  * ```ts
- * await useWpCreateTag({ name: "TypeScript", slug: "typescript" });
+ * await onWpCreateTag({ name: "TypeScript", slug: "typescript" });
  * ```
  */
-export async function useWpCreateTag(data: WpTagCreate): Promise<FetchResult<WpTag>> {
-	return WordPressService.getInstance().useCreateTag(data);
+export async function onWpCreateTag(data: WpTagCreate): Promise<FetchResult<WpTag>> {
+	return WordPressService.getInstance().onCreateTag(data);
 }
 
 /**
@@ -1625,11 +1623,11 @@ export async function useWpCreateTag(data: WpTagCreate): Promise<FetchResult<WpT
  *
  * @example
  * ```ts
- * await useWpUpdateTag(12, { name: "TS" });
+ * await onWpUpdateTag(12, { name: "TS" });
  * ```
  */
-export async function useWpUpdateTag(id: number, data: WpTagUpdate): Promise<FetchResult<WpTag>> {
-	return WordPressService.getInstance().useUpdateTag(id, data);
+export async function onWpUpdateTag(id: number, data: WpTagUpdate): Promise<FetchResult<WpTag>> {
+	return WordPressService.getInstance().onUpdateTag(id, data);
 }
 
 /**
@@ -1641,11 +1639,11 @@ export async function useWpUpdateTag(id: number, data: WpTagUpdate): Promise<Fet
  *
  * @example
  * ```ts
- * await useWpDeleteTag(12);
+ * await onWpDeleteTag(12);
  * ```
  */
-export async function useWpDeleteTag(id: number, force = false): Promise<FetchResult<WpTag>> {
-	return WordPressService.getInstance().useDeleteTag(id, force);
+export async function onWpDeleteTag(id: number, force = false): Promise<FetchResult<WpTag>> {
+	return WordPressService.getInstance().onDeleteTag(id, force);
 }
 
 /**
@@ -1656,11 +1654,11 @@ export async function useWpDeleteTag(id: number, force = false): Promise<FetchRe
  *
  * @example
  * ```ts
- * const result = await useWpGetComments({ post: 42 });
+ * const result = await onWpGetComments({ post: 42 });
  * ```
  */
-export async function useWpGetComments(options?: WpQueryParams): Promise<FetchResult<WpComment[]>> {
-	return WordPressService.getInstance().useGetComments(options);
+export async function onWpGetComments(options?: WpQueryParams): Promise<FetchResult<WpComment[]>> {
+	return WordPressService.getInstance().onGetComments(options);
 }
 
 /**
@@ -1671,11 +1669,11 @@ export async function useWpGetComments(options?: WpQueryParams): Promise<FetchRe
  *
  * @example
  * ```ts
- * const result = await useWpGetComment(7);
+ * const result = await onWpGetComment(7);
  * ```
  */
-export async function useWpGetComment(id: number): Promise<FetchResult<WpComment>> {
-	return WordPressService.getInstance().useGetComment(id);
+export async function onWpGetComment(id: number): Promise<FetchResult<WpComment>> {
+	return WordPressService.getInstance().onGetComment(id);
 }
 
 /**
@@ -1686,11 +1684,11 @@ export async function useWpGetComment(id: number): Promise<FetchResult<WpComment
  *
  * @example
  * ```ts
- * await useWpCreateComment({ post: 42, content: "Great article!" });
+ * await onWpCreateComment({ post: 42, content: "Great article!" });
  * ```
  */
-export async function useWpCreateComment(data: WpCommentCreate): Promise<FetchResult<WpComment>> {
-	return WordPressService.getInstance().useCreateComment(data);
+export async function onWpCreateComment(data: WpCommentCreate): Promise<FetchResult<WpComment>> {
+	return WordPressService.getInstance().onCreateComment(data);
 }
 
 /**
@@ -1702,14 +1700,14 @@ export async function useWpCreateComment(data: WpCommentCreate): Promise<FetchRe
  *
  * @example
  * ```ts
- * await useWpUpdateComment(7, { content: "Updated comment" });
+ * await onWpUpdateComment(7, { content: "Updated comment" });
  * ```
  */
-export async function useWpUpdateComment(
+export async function onWpUpdateComment(
 	id: number,
 	data: WpCommentUpdate,
 ): Promise<FetchResult<WpComment>> {
-	return WordPressService.getInstance().useUpdateComment(id, data);
+	return WordPressService.getInstance().onUpdateComment(id, data);
 }
 
 /**
@@ -1721,14 +1719,14 @@ export async function useWpUpdateComment(
  *
  * @example
  * ```ts
- * await useWpDeleteComment(7);
+ * await onWpDeleteComment(7);
  * ```
  */
-export async function useWpDeleteComment(
+export async function onWpDeleteComment(
 	id: number,
 	force = false,
 ): Promise<FetchResult<WpComment>> {
-	return WordPressService.getInstance().useDeleteComment(id, force);
+	return WordPressService.getInstance().onDeleteComment(id, force);
 }
 
 /**
@@ -1739,11 +1737,11 @@ export async function useWpDeleteComment(
  *
  * @example
  * ```ts
- * const result = await useWpGetUsers({ roles: "editor" });
+ * const result = await onWpGetUsers({ roles: "editor" });
  * ```
  */
-export async function useWpGetUsers(options?: WpQueryParams): Promise<FetchResult<WpUser[]>> {
-	return WordPressService.getInstance().useGetUsers(options);
+export async function onWpGetUsers(options?: WpQueryParams): Promise<FetchResult<WpUser[]>> {
+	return WordPressService.getInstance().onGetUsers(options);
 }
 
 /**
@@ -1754,11 +1752,11 @@ export async function useWpGetUsers(options?: WpQueryParams): Promise<FetchResul
  *
  * @example
  * ```ts
- * const result = await useWpGetUser(1);
+ * const result = await onWpGetUser(1);
  * ```
  */
-export async function useWpGetUser(id: number): Promise<FetchResult<WpUser>> {
-	return WordPressService.getInstance().useGetUser(id);
+export async function onWpGetUser(id: number): Promise<FetchResult<WpUser>> {
+	return WordPressService.getInstance().onGetUser(id);
 }
 
 /**
@@ -1768,11 +1766,11 @@ export async function useWpGetUser(id: number): Promise<FetchResult<WpUser>> {
  *
  * @example
  * ```ts
- * const result = await useWpGetCurrentUser();
+ * const result = await onWpGetCurrentUser();
  * ```
  */
-export async function useWpGetCurrentUser(): Promise<FetchResult<WpUser>> {
-	return WordPressService.getInstance().useGetCurrentUser();
+export async function onWpGetCurrentUser(): Promise<FetchResult<WpUser>> {
+	return WordPressService.getInstance().onGetCurrentUser();
 }
 
 /**
@@ -1783,11 +1781,11 @@ export async function useWpGetCurrentUser(): Promise<FetchResult<WpUser>> {
  *
  * @example
  * ```ts
- * await useWpCreateUser({ username: "johndoe", email: "john@example.com", password: "..." });
+ * await onWpCreateUser({ username: "johndoe", email: "john@example.com", password: "..." });
  * ```
  */
-export async function useWpCreateUser(data: WpUserCreate): Promise<FetchResult<WpUser>> {
-	return WordPressService.getInstance().useCreateUser(data);
+export async function onWpCreateUser(data: WpUserCreate): Promise<FetchResult<WpUser>> {
+	return WordPressService.getInstance().onCreateUser(data);
 }
 
 /**
@@ -1799,14 +1797,14 @@ export async function useWpCreateUser(data: WpUserCreate): Promise<FetchResult<W
  *
  * @example
  * ```ts
- * await useWpUpdateUser(2, { name: "John Smith" });
+ * await onWpUpdateUser(2, { name: "John Smith" });
  * ```
  */
-export async function useWpUpdateUser(
+export async function onWpUpdateUser(
 	id: number,
 	data: WpUserUpdate,
 ): Promise<FetchResult<WpUser>> {
-	return WordPressService.getInstance().useUpdateUser(id, data);
+	return WordPressService.getInstance().onUpdateUser(id, data);
 }
 
 /**
@@ -1818,11 +1816,11 @@ export async function useWpUpdateUser(
  *
  * @example
  * ```ts
- * await useWpDeleteUser(2, 1);
+ * await onWpDeleteUser(2, 1);
  * ```
  */
-export async function useWpDeleteUser(id: number, reassign?: number): Promise<FetchResult<WpUser>> {
-	return WordPressService.getInstance().useDeleteUser(id, reassign);
+export async function onWpDeleteUser(id: number, reassign?: number): Promise<FetchResult<WpUser>> {
+	return WordPressService.getInstance().onDeleteUser(id, reassign);
 }
 
 /* -------------------------------------------------------------------------- */
@@ -1838,7 +1836,7 @@ export async function useWpDeleteUser(id: number, reassign?: number): Promise<Fe
  *
  * @example
  * ```ts
- * useWpDefineRoles([
+ * onWpDefineRoles([
  *   {
  *     slug: "store_customer",
  *     label: "Store Customer",
@@ -1849,49 +1847,46 @@ export async function useWpDeleteUser(id: number, reassign?: number): Promise<Fe
  * ]);
  * ```
  */
-export function useWpDefineRoles(definitions: WpRoleDefinition[]): void {
-	WordPressService.getInstance().useDefineRoles(definitions);
+export function onWpDefineRoles(definitions: WpRoleDefinition[]): void {
+	WordPressService.getInstance().onDefineRoles(definitions);
 }
 
 /** Declares or replaces a single role. */
-export function useWpRegisterRole(definition: WpRoleDefinition): void {
-	WordPressService.getInstance().useRegisterRole(definition);
+export function onWpRegisterRole(definition: WpRoleDefinition): void {
+	WordPressService.getInstance().onRegisterRole(definition);
 }
 
 /** Lists every declared role, ordered from most to least privileged. */
-export function useWpRoles(): WpRoleDefinition[] {
-	return WordPressService.getInstance().useRoles();
+export function onWpRoles(): WpRoleDefinition[] {
+	return WordPressService.getInstance().onRoles();
 }
 
 /** Returns a declared role, or `undefined` when the slug was never declared. */
-export function useWpGetRole(slug: AccessRole): WpRoleDefinition | undefined {
-	return WordPressService.getInstance().useGetRole(slug);
+export function onWpGetRole(slug: AccessRole): WpRoleDefinition | undefined {
+	return WordPressService.getInstance().onGetRole(slug);
 }
 
 /** Clears the declared roles. Does not touch the access-service registry. */
-export function useWpResetRoles(): void {
-	WordPressService.getInstance().useResetRoles();
+export function onWpResetRoles(): void {
+	WordPressService.getInstance().onResetRoles();
+}
+
+/** Publishes every declared role to the access service so `onCan()` and the framework guards understand WordPress role slugs. Call once at boot. */
+export function onWpSyncRoles(): void {
+	WordPressService.getInstance().onSyncRoles();
 }
 
 /**
- * Publishes every declared role to the access service so `useCan()` and the
- * framework guards understand WordPress role slugs. Call once at boot.
- */
-export function useWpSyncRoles(): void {
-	WordPressService.getInstance().useSyncRoles();
-}
-
-/**
- * Turns a WordPress user into an access subject for `useCan()` and the guards.
+ * Turns a WordPress user into an access subject for `onCan()` and the guards.
  *
  * @example
  * ```ts
- * const me = await useWpGetCurrentUser();
- * if (me.ok) useCan(useWpAsSubject(me.data), "orders:read:own");
+ * const me = await onWpGetCurrentUser();
+ * if (me.ok) onCan(onWpAsSubject(me.data), "orders:read:own");
  * ```
  */
-export function useWpAsSubject(user: WpUser): AccessSubject {
-	return WordPressService.getInstance().useAsSubject(user);
+export function onWpAsSubject(user: WpUser): AccessSubject {
+	return WordPressService.getInstance().onAsSubject(user);
 }
 
 /**
@@ -1902,22 +1897,22 @@ export function useWpAsSubject(user: WpUser): AccessSubject {
  *
  * @example
  * ```ts
- * const result = await useWpAssignRole(42, "store_customer");
+ * const result = await onWpAssignRole(42, "store_customer");
  * if (!result.ok && result.status === 422) {
  *   console.error("Create the role in WordPress first");
  * }
  * ```
  */
-export async function useWpAssignRole(userId: number, role: string): Promise<FetchResult<WpUser>> {
-	return WordPressService.getInstance().useAssignRole(userId, role);
+export async function onWpAssignRole(userId: number, role: string): Promise<FetchResult<WpUser>> {
+	return WordPressService.getInstance().onAssignRole(userId, role);
 }
 
 /** Removes a role from a user. Idempotent. */
-export async function useWpUnassignRole(
+export async function onWpUnassignRole(
 	userId: number,
 	role: string,
 ): Promise<FetchResult<WpUser>> {
-	return WordPressService.getInstance().useUnassignRole(userId, role);
+	return WordPressService.getInstance().onUnassignRole(userId, role);
 }
 
 /**
@@ -1925,14 +1920,14 @@ export async function useWpUnassignRole(
  *
  * @example
  * ```ts
- * const result = await useWpGetUsersByRole("store_customer", { per_page: 50 });
+ * const result = await onWpGetUsersByRole("store_customer", { per_page: 50 });
  * ```
  */
-export async function useWpGetUsersByRole(
+export async function onWpGetUsersByRole(
 	role: string,
 	options?: WpQueryParams,
 ): Promise<FetchResult<WpUser[]>> {
-	return WordPressService.getInstance().useGetUsersByRole(role, options);
+	return WordPressService.getInstance().onGetUsersByRole(role, options);
 }
 
 /**
@@ -1943,15 +1938,15 @@ export async function useWpGetUsersByRole(
  *
  * @example
  * ```ts
- * const audit = await useWpAuditRole("store_customer");
+ * const audit = await onWpAuditRole("store_customer");
  * if (audit.ok) console.log(audit.data.status, audit.data.missing);
  * ```
  */
-export async function useWpAuditRole(
+export async function onWpAuditRole(
 	slug: string,
 	maxHolders = 100,
 ): Promise<FetchResult<WpRoleAudit>> {
-	return WordPressService.getInstance().useAuditRole(slug, maxHolders);
+	return WordPressService.getInstance().onAuditRole(slug, maxHolders);
 }
 
 /**
@@ -1963,14 +1958,14 @@ export async function useWpAuditRole(
  *
  * @example
  * ```ts
- * const result = await useWpGetCustomPosts("product", { per_page: 10 });
+ * const result = await onWpGetCustomPosts("product", { per_page: 10 });
  * ```
  */
-export async function useWpGetCustomPosts(
+export async function onWpGetCustomPosts(
 	postType: string,
 	options?: WpQueryParams,
 ): Promise<FetchResult<unknown[]>> {
-	return WordPressService.getInstance().useGetCustomPosts(postType, options);
+	return WordPressService.getInstance().onGetCustomPosts(postType, options);
 }
 
 /**
@@ -1983,15 +1978,15 @@ export async function useWpGetCustomPosts(
  *
  * @example
  * ```ts
- * const result = await useWpGetCustomPost("product", 15);
+ * const result = await onWpGetCustomPost("product", 15);
  * ```
  */
-export async function useWpGetCustomPost(
+export async function onWpGetCustomPost(
 	postType: string,
 	id: number,
 	options?: WpQueryParams,
 ): Promise<FetchResult<unknown>> {
-	return WordPressService.getInstance().useGetCustomPost(postType, id, options);
+	return WordPressService.getInstance().onGetCustomPost(postType, id, options);
 }
 
 /**
@@ -2003,14 +1998,14 @@ export async function useWpGetCustomPost(
  *
  * @example
  * ```ts
- * await useWpCreateCustomPost("product", { title: "Widget", status: "publish" });
+ * await onWpCreateCustomPost("product", { title: "Widget", status: "publish" });
  * ```
  */
-export async function useWpCreateCustomPost(
+export async function onWpCreateCustomPost(
 	postType: string,
 	data: Record<string, unknown>,
 ): Promise<FetchResult<unknown>> {
-	return WordPressService.getInstance().useCreateCustomPost(postType, data);
+	return WordPressService.getInstance().onCreateCustomPost(postType, data);
 }
 
 /**
@@ -2023,15 +2018,15 @@ export async function useWpCreateCustomPost(
  *
  * @example
  * ```ts
- * await useWpUpdateCustomPost("product", 15, { title: "Updated Widget" });
+ * await onWpUpdateCustomPost("product", 15, { title: "Updated Widget" });
  * ```
  */
-export async function useWpUpdateCustomPost(
+export async function onWpUpdateCustomPost(
 	postType: string,
 	id: number,
 	data: Record<string, unknown>,
 ): Promise<FetchResult<unknown>> {
-	return WordPressService.getInstance().useUpdateCustomPost(postType, id, data);
+	return WordPressService.getInstance().onUpdateCustomPost(postType, id, data);
 }
 
 /**
@@ -2044,15 +2039,15 @@ export async function useWpUpdateCustomPost(
  *
  * @example
  * ```ts
- * await useWpDeleteCustomPost("product", 15, true);
+ * await onWpDeleteCustomPost("product", 15, true);
  * ```
  */
-export async function useWpDeleteCustomPost(
+export async function onWpDeleteCustomPost(
 	postType: string,
 	id: number,
 	force = false,
 ): Promise<FetchResult<unknown>> {
-	return WordPressService.getInstance().useDeleteCustomPost(postType, id, force);
+	return WordPressService.getInstance().onDeleteCustomPost(postType, id, force);
 }
 
 /**
@@ -2063,15 +2058,15 @@ export async function useWpDeleteCustomPost(
  *
  * @example
  * ```ts
- * const result = await useWpBatch([
+ * const result = await onWpBatch([
  *   { method: "GET", path: "/wp/v2/posts/1" },
  * ]);
  * ```
  */
-export async function useWpBatch(
+export async function onWpBatch(
 	operations: WpBatchOperation[],
 ): Promise<FetchResult<WpBatchResult>> {
-	return WordPressService.getInstance().useBatch(operations);
+	return WordPressService.getInstance().onBatch(operations);
 }
 
 /**
@@ -2083,14 +2078,14 @@ export async function useWpBatch(
  *
  * @example
  * ```ts
- * const result = await useWpListAllPosts({ status: "publish" });
+ * const result = await onWpListAllPosts({ status: "publish" });
  * ```
  */
-export async function useWpListAllPosts(
+export async function onWpListAllPosts(
 	options?: WpQueryParams,
 	maxItems = 1000,
 ): Promise<FetchResult<WpPost[]>> {
-	return WordPressService.getInstance().useListAllPosts(options, maxItems);
+	return WordPressService.getInstance().onListAllPosts(options, maxItems);
 }
 
 /**
@@ -2102,14 +2097,14 @@ export async function useWpListAllPosts(
  *
  * @example
  * ```ts
- * const result = await useWpSearchAllPosts("tutorial");
+ * const result = await onWpSearchAllPosts("tutorial");
  * ```
  */
-export async function useWpSearchAllPosts(
+export async function onWpSearchAllPosts(
 	query: string,
 	options?: WpQueryParams,
 ): Promise<FetchResult<WpPost[]>> {
-	return WordPressService.getInstance().useSearchAllPosts(query, options);
+	return WordPressService.getInstance().onSearchAllPosts(query, options);
 }
 
 /**
@@ -2120,9 +2115,9 @@ export async function useWpSearchAllPosts(
  *
  * @example
  * ```ts
- * const result = await useWpFindPostBySlug("hello-world");
+ * const result = await onWpFindPostBySlug("hello-world");
  * ```
  */
-export async function useWpFindPostBySlug(slug: string): Promise<FetchResult<WpPost | null>> {
-	return WordPressService.getInstance().useFindPostBySlug(slug);
+export async function onWpFindPostBySlug(slug: string): Promise<FetchResult<WpPost | null>> {
+	return WordPressService.getInstance().onFindPostBySlug(slug);
 }

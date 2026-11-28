@@ -2,14 +2,11 @@ import { Hono } from "hono";
 import { cors } from "hono/cors";
 import { secureHeaders } from "hono/secure-headers";
 
-import { useLogger } from "@/core/services/logger.service.js";
+import { onLogger } from "@/core/services/logger.service.js";
 
-/** Options accepted by {@link useCreateApp}. */
+/** Options accepted by {@link onCreateApp}. */
 export interface HonoAppOptions {
-	/**
-	 * Allowed CORS origins. Defaults to the `CORS_ORIGINS` env variable
-	 * (comma-separated) or `http://localhost:3000`.
-	 */
+	/** Allowed CORS origins. Defaults to the `CORS_ORIGINS` env variable (comma-separated) or `http://localhost:3000`. */
 	corsOrigins?: string[];
 	/** Registers `GET /health` (default `true`). */
 	health?: boolean;
@@ -37,22 +34,22 @@ function resolveCorsOrigins(options: HonoAppOptions): string[] {
  *
  * @example
  * ```ts
- * import { useCreateApp, useRequireCapability, useSafeJson } from "katanakit-js/adapters/hono";
- * import { useGetApi } from "katanakit-js";
+ * import { onCreateApp, onRequireCapability, onSafeJson } from "katanakit-js/adapters/hono";
+ * import { onGetApi } from "katanakit-js";
  *
- * const app = useCreateApp();
+ * const app = onCreateApp();
  *
  * app.get("/pokemon/:id", async (c) => {
- *   const result = await useGetApi("pokeapi", "pokemonById", {
+ *   const result = await onGetApi("pokeapi", "pokemonById", {
  *     params: { id: c.req.param("id") },
  *   });
- *   return useSafeJson(c, result);
+ *   return onSafeJson(c, result);
  * });
  *
  * export default app; // Cloudflare Workers / Deno
  * ```
  */
-export function useCreateApp(options: HonoAppOptions = {}): Hono {
+export function onCreateApp(options: HonoAppOptions = {}): Hono {
 	const app = new Hono();
 
 	app.use("*", secureHeaders());
@@ -75,7 +72,7 @@ export function useCreateApp(options: HonoAppOptions = {}): Hono {
 	);
 
 	app.onError((error, context) => {
-		useLogger("Unhandled error:", error, "error");
+		onLogger("Unhandled error:", error, "error");
 		return context.json(
 			{ ok: false, data: null, error: { message: "Internal Server Error", status: 500 } },
 			500,

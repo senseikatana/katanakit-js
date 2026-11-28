@@ -1,9 +1,6 @@
 import type { ApiEntry } from "./http.js";
 
-/**
- * Any method a consumer declares inline in a `define*Config` literal.
- * Written with `function` (never an arrow) so `this` resolves to the facade.
- */
+/** Any method a consumer declares inline in a `define*Config` literal. Written with `function` (never an arrow) so `this` resolves to the facade. */
 export type ConfigMethod = (...args: never[]) => unknown;
 
 /**
@@ -28,16 +25,10 @@ export type ConfigData<T> = Omit<T, ConfigMethodKeys<T> | ApiConfigSectionKey>;
 /** The flat methods half of a `define*Config` literal. */
 export type ConfigMethodEntries<T> = Pick<T, Exclude<ConfigMethodKeys<T>, ApiConfigSectionKey>>;
 
-/**
- * Methods declared in the `methods: {}` section, merged flat onto the facade
- * alongside any top-level methods. Absent when the literal declares none.
- */
+/** Methods declared in the `methods: {}` section, merged flat onto the facade alongside any top-level methods. Absent when the literal declares none. */
 export type ApiConfigNestedMethods<T> = T extends { methods: infer M } ? M : unknown;
 
-/**
- * State declared by the `data()` section — the return type of that factory.
- * Absent when the literal declares no `data`, matching the runtime facade.
- */
+/** State declared by the `data()` section — the return type of that factory. Absent when the literal declares no `data`, matching the runtime facade. */
 export type ApiConfigStateEntry<T> = T extends { data: () => infer S } ? { data: S } : unknown;
 
 /**

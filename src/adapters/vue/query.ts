@@ -16,7 +16,7 @@ import {
 	watch,
 } from "vue";
 
-import { useQueryClient } from "@/core/services/query.service.js";
+import { onQueryClient } from "@/core/services/query.service.js";
 
 /**
  * Vue composable for a cached query, backed by TanStack Query Core.
@@ -35,12 +35,12 @@ import { useQueryClient } from "@/core/services/query.service.js";
  * @example
  * ```vue
  * <script setup>
- * import { useQuery, useSafeQueryFn } from "katanakit-js/adapters/vue";
- * import { useGetApi } from "katanakit-js";
+ * import { onQuery, onSafeQueryFn } from "katanakit-js/adapters/vue";
+ * import { onGetApi } from "katanakit-js";
  *
- * const query = useQuery({
+ * const query = onQuery({
  *   queryKey: ["pokemon", 25],
- *   queryFn: useSafeQueryFn(() => useGetApi("pokeapi", "pokemonById", { params: { id: 25 } })),
+ *   queryFn: onSafeQueryFn(() => onGetApi("pokeapi", "pokemonById", { params: { id: 25 } })),
  * });
  * </script>
  *
@@ -51,11 +51,11 @@ import { useQueryClient } from "@/core/services/query.service.js";
  * </template>
  * ```
  */
-export function useQuery<TQueryFnData = unknown, TError = Error, TData = TQueryFnData>(
+export function onQuery<TQueryFnData = unknown, TError = Error, TData = TQueryFnData>(
 	options: MaybeRef<QueryObserverOptions<TQueryFnData, TError, TData>>,
 	client?: QueryClient,
 ): QueryObserverResult<TData, TError> {
-	const queryClient = client ?? useQueryClient();
+	const queryClient = client ?? onQueryClient();
 	const observer = new QueryObserver(queryClient, queryClient.defaultQueryOptions(toValue(options)));
 
 	const state = shallowReactive({ ...observer.getCurrentResult() }) as QueryObserverResult<
@@ -90,12 +90,12 @@ export function useQuery<TQueryFnData = unknown, TError = Error, TData = TQueryF
  * @example
  * ```vue
  * <script setup>
- * import { useMutation, useQueryClient } from "katanakit-js/adapters/vue";
- * import { usePost } from "katanakit-js";
+ * import { onMutation, onQueryClient } from "katanakit-js/adapters/vue";
+ * import { onPost } from "katanakit-js";
  *
- * const qc = useQueryClient();
- * const mutation = useMutation({
- *   mutationFn: (name: string) => usePost("api", "createUser", { name }),
+ * const qc = onQueryClient();
+ * const mutation = onMutation({
+ *   mutationFn: (name: string) => onPost("api", "createUser", { name }),
  *   onSuccess: () => qc.invalidateQueries({ queryKey: ["users"] }),
  * });
  * </script>
@@ -105,11 +105,11 @@ export function useQuery<TQueryFnData = unknown, TError = Error, TData = TQueryF
  * </template>
  * ```
  */
-export function useMutation<TData = unknown, TError = Error, TVariables = void, TContext = unknown>(
+export function onMutation<TData = unknown, TError = Error, TVariables = void, TContext = unknown>(
 	options: MaybeRef<MutationObserverOptions<TData, TError, TVariables, TContext>>,
 	client?: QueryClient,
 ): MutationObserverResult<TData, TError, TVariables, TContext> {
-	const queryClient = client ?? useQueryClient();
+	const queryClient = client ?? onQueryClient();
 	const observer = new MutationObserver(queryClient, toValue(options));
 
 	const state = shallowReactive({ ...observer.getCurrentResult() }) as MutationObserverResult<

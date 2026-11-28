@@ -10,7 +10,7 @@ import {
 import { createEffect, onCleanup } from "solid-js";
 import { createStore } from "solid-js/store";
 
-import { useQueryClient } from "@/core/services/query.service.js";
+import { onQueryClient } from "@/core/services/query.service.js";
 
 /** Options for the Solid binding: a plain object or a reactive getter. */
 export type SolidQueryOptions<TQueryFnData, TError, TData> =
@@ -33,13 +33,13 @@ export type SolidQueryOptions<TQueryFnData, TError, TData> =
  * @example
  * ```tsx
  * import { Show } from "solid-js";
- * import { useQuery, useSafeQueryFn } from "katanakit-js/adapters/solid";
- * import { useGetApi } from "katanakit-js";
+ * import { onQuery, onSafeQueryFn } from "katanakit-js/adapters/solid";
+ * import { onGetApi } from "katanakit-js";
  *
  * function Pokemon() {
- *   const query = useQuery(() => ({
+ *   const query = onQuery(() => ({
  *     queryKey: ["pokemon", 25],
- *     queryFn: useSafeQueryFn(() => useGetApi("pokeapi", "pokemonById", { params: { id: 25 } })),
+ *     queryFn: onSafeQueryFn(() => onGetApi("pokeapi", "pokemonById", { params: { id: 25 } })),
  *   }));
  *   return (
  *     <Show when={!query.isPending} fallback={<div>Loading…</div>}>
@@ -49,11 +49,11 @@ export type SolidQueryOptions<TQueryFnData, TError, TData> =
  * }
  * ```
  */
-export function useQuery<TQueryFnData = unknown, TError = Error, TData = TQueryFnData>(
+export function onQuery<TQueryFnData = unknown, TError = Error, TData = TQueryFnData>(
 	options: SolidQueryOptions<TQueryFnData, TError, TData>,
 	client?: QueryClient,
 ): QueryObserverResult<TData, TError> {
-	const queryClient = client ?? useQueryClient();
+	const queryClient = client ?? onQueryClient();
 	const getOptions = typeof options === "function" ? options : (): typeof options => options;
 
 	const observer = new QueryObserver(queryClient, queryClient.defaultQueryOptions(getOptions()));
@@ -85,26 +85,26 @@ export function useQuery<TQueryFnData = unknown, TError = Error, TData = TQueryF
  *
  * @example
  * ```tsx
- * import { useMutation, useQueryClient } from "katanakit-js/adapters/solid";
- * import { usePost } from "katanakit-js";
+ * import { onMutation, onQueryClient } from "katanakit-js/adapters/solid";
+ * import { onPost } from "katanakit-js";
  *
  * function CreateUser() {
- *   const qc = useQueryClient();
- *   const mutation = useMutation(() => ({
- *     mutationFn: (name: string) => usePost("api", "createUser", { name }),
+ *   const qc = onQueryClient();
+ *   const mutation = onMutation(() => ({
+ *     mutationFn: (name: string) => onPost("api", "createUser", { name }),
  *     onSuccess: () => qc.invalidateQueries({ queryKey: ["users"] }),
  *   }));
  *   return <button disabled={mutation.isPending} onClick={() => mutation.mutate("Ada")}>Create</button>;
  * }
  * ```
  */
-export function useMutation<TData = unknown, TError = Error, TVariables = void, TContext = unknown>(
+export function onMutation<TData = unknown, TError = Error, TVariables = void, TContext = unknown>(
 	options:
 		| MutationObserverOptions<TData, TError, TVariables, TContext>
 		| (() => MutationObserverOptions<TData, TError, TVariables, TContext>),
 	client?: QueryClient,
 ): MutationObserverResult<TData, TError, TVariables, TContext> {
-	const queryClient = client ?? useQueryClient();
+	const queryClient = client ?? onQueryClient();
 	const getOptions = typeof options === "function" ? options : (): typeof options => options;
 
 	const observer = new MutationObserver(queryClient, getOptions());

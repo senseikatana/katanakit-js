@@ -6,8 +6,8 @@ export type StorageTarget = z.infer<typeof StorageTargetSchema>;
 
 /** Strategy contract: homogeneous storage without `any`. */
 export interface StorageStrategy {
-	useGetItem<T = unknown>(key: string): T | null;
-	useSetItem(key: string, value: unknown): void;
-	useRemoveItem(key: string): void;
-	useClear(): void;
+	onGetItem<T = unknown>(key: string): T | null;
+	onSetItem(key: string, value: unknown): void;
+	onRemoveItem(key: string): void;
+	onClear(): void;
 }

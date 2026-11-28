@@ -644,10 +644,7 @@ export const WpBatchResultSchema = z
 	})
 	.catchall(z.unknown());
 
-/**
- * A WordPress capability name: `edit_orders`, `read_private_orders`,
- * `manage_options`. Snake_case, the vocabulary WordPress itself uses.
- */
+/** A WordPress capability name: `edit_orders`, `read_private_orders`, `manage_options`. Snake_case, the vocabulary WordPress itself uses. */
 export const WpCapabilitySchema = z
 	.string()
 	.min(1)
@@ -657,9 +654,7 @@ export const WpCapabilitySchema = z
 		"WordPress capability must be lowercase snake_case (e.g. edit_orders)",
 	);
 
-/**
- * A role declaration, the PHP-free replacement for `add_role()`.
- */
+/** A role declaration, the PHP-free replacement for `add_role()`. */
 export const WpRoleDefinitionSchema = z.object({
 	slug: AccessRoleSchema,
 	label: z.string().min(1),
@@ -671,14 +666,10 @@ export const WpRoleDefinitionSchema = z.object({
 /** A declared role registry. */
 export const WpRoleRegistrySchema = z.array(WpRoleDefinitionSchema);
 
-/**
- * How a declaration compares to the live site.
- */
+/** How a declaration compares to the live site. */
 export const WpRoleAuditStatusSchema = z.enum(["verified", "partial", "unverifiable"]);
 
-/**
- * The result of auditing a declared role against what WordPress reports.
- */
+/** The result of auditing a declared role against what WordPress reports. */
 export const WpRoleAuditSchema = z.object({
 	slug: AccessRoleSchema,
 	status: WpRoleAuditStatusSchema,

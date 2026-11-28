@@ -3,7 +3,7 @@ export {
 	type NuxtRouteGuardResult,
 	type NuxtRouteLike,
 	type NuxtRouteMiddleware,
-	useRequireCapability,
+	onRequireCapability,
 } from "./access.guard.js";
-export { useEventResponse, useSafeResponse, useUnwrap } from "./nuxt.service.js";
-export { useKatanaWatch, useWatch } from "./watch.js";
+export { onEventResponse, onSafeResponse, onUnwrap } from "./nuxt.service.js";
+export { onKatanaWatch, onWatch } from "./watch.js";

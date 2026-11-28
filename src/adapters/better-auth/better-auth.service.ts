@@ -37,11 +37,11 @@ function toHeaders(input: HeadersLike): Headers {
  *
  * @example
  * ```ts
- * const session = await useAuthSession(auth, request);
+ * const session = await onAuthSession(auth, request);
  * if (session.ok && session.data) console.log(session.data.user.email);
  * ```
  */
-export async function useAuthSession(
+export async function onAuthSession(
 	auth: Auth,
 	request: HeadersLike,
 ): Promise<AuthResult<AuthSessionData | null>> {
@@ -70,15 +70,15 @@ export async function useAuthSession(
  * ```ts
  * import type { APIRoute } from "astro";
  * import { auth } from "~/auth";
- * import { useAuthHandler } from "katanakit-js/adapters/better-auth";
+ * import { onAuthHandler } from "katanakit-js/adapters/better-auth";
  *
  * export const ALL: APIRoute = async ({ request }) => {
- *   const result = await useAuthHandler(auth, request);
+ *   const result = await onAuthHandler(auth, request);
  *   return result.ok ? result.data : new Response("Auth unavailable", { status: 500 });
  * };
  * ```
  */
-export async function useAuthHandler(auth: Auth, request: Request): Promise<AuthResult<Response>> {
+export async function onAuthHandler(auth: Auth, request: Request): Promise<AuthResult<Response>> {
 	try {
 		const response = await auth.handler(request);
 		return { data: response, error: null, ok: true };
@@ -105,10 +105,10 @@ export async function useAuthHandler(auth: Auth, request: Request): Promise<Auth
  * ```ts
  * import { defineMiddleware } from "astro:middleware";
  * import { auth } from "~/auth";
- * import { useAstroAuthLocals } from "katanakit-js/adapters/better-auth";
+ * import { onAstroAuthLocals } from "katanakit-js/adapters/better-auth";
  *
  * export const onRequest = defineMiddleware(async (context, next) => {
- *   const locals = await useAstroAuthLocals(auth, context.request);
+ *   const locals = await onAstroAuthLocals(auth, context.request);
  *   if (locals.ok) {
  *     context.locals.user = locals.data.user;
  *     context.locals.session = locals.data.session;
@@ -117,11 +117,11 @@ export async function useAuthHandler(auth: Auth, request: Request): Promise<Auth
  * });
  * ```
  */
-export async function useAstroAuthLocals(
+export async function onAstroAuthLocals(
 	auth: Auth,
 	request: HeadersLike,
 ): Promise<AuthResult<AuthLocals>> {
-	const session = await useAuthSession(auth, request);
+	const session = await onAuthSession(auth, request);
 	if (!session.ok) return session;
 
 	return {

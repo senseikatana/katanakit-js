@@ -1,2 +1,2 @@
-export { PrismaConversationStore, useCreatePrismaStore } from "./assistant.store.js";
-export { usePrismaClient } from "./use-prisma.js";
+export { onCreatePrismaStore, PrismaConversationStore } from "./assistant.store.js";
+export { onPrismaClient } from "./use-prisma.js";

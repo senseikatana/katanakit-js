@@ -7,7 +7,7 @@ import type {
 	ToggleSignalSetter,
 } from "@/types/index.js";
 
-import { useLogger } from "./logger.service.js";
+import { onLogger } from "./logger.service.js";
 
 /** Per-effect mutable state shared by the effect runner and the dispose closure. */
 interface EffectState {
@@ -34,9 +34,9 @@ interface EffectState {
  *
  * @example
  * ```ts
- * import { useCreateSignal } from "katanakit-js";
+ * import { createSignal } from "katanakit-js";
  *
- * const [count, setCount] = useCreateSignal(0);
+ * const [count, setCount] = createSignal(0);
  * count(); // 0
  * setCount(1);
  * count(); // 1
@@ -80,7 +80,7 @@ export class ReactiveService implements IReactiveService {
 	/**
 	 * Creates a reactive signal with a getter and setter.
 	 *
-	 * The getter is callable and also exposes a `useSubscribe` method for
+	 * The getter is callable and also exposes a `onSubscribe` method for
 	 * listening to value changes. The setter accepts either a direct value or
 	 * an updater function.
 	 *
@@ -90,19 +90,19 @@ export class ReactiveService implements IReactiveService {
 	 *
 	 * @example
 	 * ```ts
-	 * const [count, setCount] = useCreateSignal(0);
+	 * const [count, setCount] = createSignal(0);
 	 * count(); // 0
 	 * setCount(1);
 	 * count(); // 1
 	 * setCount(prev => prev + 1);
 	 * count(); // 2
 	 *
-	 * const unsub = count.useSubscribe((newVal, oldVal) => {
+	 * const unsub = count.onSubscribe((newVal, oldVal) => {
 	 *   console.log(`${oldVal} -> ${newVal}`);
 	 * });
 	 * ```
 	 */
-	useCreateSignal<T>(initialValue: T): [SignalGetter<T>, SignalSetter<T>] {
+	createSignal<T>(initialValue: T): [SignalGetter<T>, SignalSetter<T>] {
 		let value = initialValue;
 		const listeners = new Set<SignalListener<T>>();
 		const track = (signal: SignalGetter<T>): void => {
@@ -124,14 +124,14 @@ export class ReactiveService implements IReactiveService {
 						try {
 							listener(value, oldValue);
 						} catch (error) {
-							useLogger("[createSignal] Listener error:", error, "error");
+							onLogger("[createSignal] Listener error:", error, "error");
 						}
 					}
 				});
 			}
 		};
 
-		get.useSubscribe = (listener: SignalListener<T>): (() => void) => {
+		get.onSubscribe = (listener: SignalListener<T>): (() => void) => {
 			listeners.add(listener);
 			return () => {
 				listeners.delete(listener);
@@ -155,7 +155,7 @@ export class ReactiveService implements IReactiveService {
 			try {
 				previousCleanup();
 			} catch (error) {
-				useLogger("[createEffect] Previous cleanup error:", error, "error");
+				onLogger("[createEffect] Previous cleanup error:", error, "error");
 			}
 		}
 
@@ -165,7 +165,7 @@ export class ReactiveService implements IReactiveService {
 		try {
 			state.cleanup = callback() as void | (() => void);
 		} catch (error) {
-			useLogger("[createEffect] Effect execution error:", error, "error");
+			onLogger("[createEffect] Effect execution error:", error, "error");
 		} finally {
 			this.trackSignalRead = previousTracker;
 		}
@@ -179,10 +179,10 @@ export class ReactiveService implements IReactiveService {
 
 		if (state.disposed) return;
 		for (const signal of [...state.explicitDependencies, ...dependencies]) {
-			if (!state.subscriptions.has(signal) && signal && typeof signal.useSubscribe === "function") {
+			if (!state.subscriptions.has(signal) && signal && typeof signal.onSubscribe === "function") {
 				state.subscriptions.set(
 					signal,
-					signal.useSubscribe(() => this.runEffect(state, callback)),
+					signal.onSubscribe(() => this.runEffect(state, callback)),
 				);
 			}
 		}
@@ -201,8 +201,8 @@ export class ReactiveService implements IReactiveService {
 	 *
 	 * @example
 	 * ```ts
-	 * const [name, setName] = useCreateSignal("world");
-	 * const dispose = useCreateEffect(() => {
+	 * const [name, setName] = createSignal("world");
+	 * const dispose = createEffect(() => {
 	 *   console.log(`Hello, ${name()}!`);
 	 *   return () => console.log("cleaning up");
 	 * });
@@ -211,7 +211,7 @@ export class ReactiveService implements IReactiveService {
 	 * dispose();         // logs "cleaning up"
 	 * ```
 	 */
-	useCreateEffect(
+	createEffect(
 		callback: () => void | (() => void),
 		signals: Subscribable<unknown>[] = [],
 	): () => void {
@@ -237,7 +237,7 @@ export class ReactiveService implements IReactiveService {
 				try {
 					state.cleanup();
 				} catch (error) {
-					useLogger("[createEffect] Final cleanup error:", error, "error");
+					onLogger("[createEffect] Final cleanup error:", error, "error");
 				}
 			}
 		};
@@ -255,18 +255,18 @@ export class ReactiveService implements IReactiveService {
 	 *
 	 * @example
 	 * ```ts
-	 * const [a, setA] = useCreateSignal(2);
-	 * const [b, setB] = useCreateSignal(3);
-	 * const sum = useCreateMemo(() => a() + b());
+	 * const [a, setA] = createSignal(2);
+	 * const [b, setB] = createSignal(3);
+	 * const sum = createMemo(() => a() + b());
 	 * sum(); // 5
 	 * setA(10);
 	 * sum(); // 13
 	 * ```
 	 */
-	useCreateMemo<T>(computation: () => T, signals: Subscribable<unknown>[] = []): SignalGetter<T> {
-		const [get, set] = this.useCreateSignal<T>(computation());
+	createMemo<T>(computation: () => T, signals: Subscribable<unknown>[] = []): SignalGetter<T> {
+		const [get, set] = this.createSignal<T>(computation());
 
-		this.useCreateEffect(() => {
+		this.createEffect(() => {
 			set(computation());
 		}, signals);
 
@@ -277,23 +277,23 @@ export class ReactiveService implements IReactiveService {
 	 * Creates a boolean toggle signal.
 	 *
 	 * @param initialValue - Starting value (defaults to `false`).
-	 * @returns A tuple of `[getter, { useSet, useToggle }]`.
+	 * @returns A tuple of `[getter, { onSet, onToggle }]`.
 	 *
 	 * @example
 	 * ```ts
-	 * const [isOpen, { useSet, useToggle }] = useCreateToggle();
+	 * const [isOpen, { onSet, onToggle }] = createToggle();
 	 * isOpen();    // false
-	 * useToggle();
+	 * onToggle();
 	 * isOpen();    // true
-	 * useSet(false);
+	 * onSet(false);
 	 * isOpen();    // false
 	 * ```
 	 */
-	useCreateToggle(initialValue = false): [SignalGetter<boolean>, ToggleSignalSetter] {
-		const [get, set] = this.useCreateSignal<boolean>(initialValue);
+	createToggle(initialValue = false): [SignalGetter<boolean>, ToggleSignalSetter] {
+		const [get, set] = this.createSignal<boolean>(initialValue);
 		const toggle = () => set((prev) => !prev);
 
-		return [get, { useSet: set, useToggle: toggle }];
+		return [get, { onSet: set, onToggle: toggle }];
 	}
 
 	/**
@@ -304,23 +304,23 @@ export class ReactiveService implements IReactiveService {
 	 * @param initialValue - The initial value.
 	 * @param delayMs - Debounce delay in milliseconds (defaults to `300`).
 	 * @returns A tuple of `[getter, debouncedSetter]`. The setter exposes a
-	 *   `useCancel()` method to abort a pending write.
+	 *   `onCancel()` method to abort a pending write.
 	 *
 	 * @example
 	 * ```ts
-	 * const [query, setQuery] = useCreateDebouncedSignal("", 250);
+	 * const [query, setQuery] = createDebouncedSignal("", 250);
 	 * setQuery("hello"); // won't update until 250ms of quiet
-	 * setQuery.useCancel(); // abort pending write
+	 * setQuery.onCancel(); // abort pending write
 	 * ```
 	 */
-	useCreateDebouncedSignal<T>(
+	createDebouncedSignal<T>(
 		initialValue: T,
 		delayMs = 300,
-	): [SignalGetter<T>, SignalSetter<T> & { useCancel: () => void }] {
-		const [get, set] = this.useCreateSignal<T>(initialValue);
+	): [SignalGetter<T>, SignalSetter<T> & { onCancel: () => void }] {
+		const [get, set] = this.createSignal<T>(initialValue);
 		let timeoutId: ReturnType<typeof setTimeout> | undefined;
 
-		const debouncedSet: SignalSetter<T> & { useCancel: () => void } = ((nextValue) => {
+		const debouncedSet: SignalSetter<T> & { onCancel: () => void } = ((nextValue) => {
 			if (timeoutId !== undefined) {
 				clearTimeout(timeoutId);
 			}
@@ -329,9 +329,9 @@ export class ReactiveService implements IReactiveService {
 				set(nextValue);
 				timeoutId = undefined;
 			}, delayMs);
-		}) as SignalSetter<T> & { useCancel: () => void };
+		}) as SignalSetter<T> & { onCancel: () => void };
 
-		debouncedSet.useCancel = () => {
+		debouncedSet.onCancel = () => {
 			if (timeoutId !== undefined) {
 				clearTimeout(timeoutId);
 				timeoutId = undefined;
@@ -350,9 +350,9 @@ export class ReactiveService implements IReactiveService {
 	 *
 	 * @example
 	 * ```ts
-	 * const batch = useCreateBatch();
-	 * const [a, setA] = useCreateSignal(0);
-	 * const [b, setB] = useCreateSignal(0);
+	 * const batch = createBatch();
+	 * const [a, setA] = createSignal(0);
+	 * const [b, setB] = createSignal(0);
 	 *
 	 * batch(() => {
 	 *   setA(1);
@@ -361,14 +361,14 @@ export class ReactiveService implements IReactiveService {
 	 * });
 	 * ```
 	 */
-	useCreateBatch(): (callback: () => void) => void {
+	createBatch(): (callback: () => void) => void {
 		return (callback: () => void) => {
 			const wasBatching = this.isBatching;
 			this.isBatching = true;
 			try {
 				callback();
 			} catch (error) {
-				useLogger("[createBatch] Batch block error:", error, "error");
+				onLogger("[createBatch] Batch block error:", error, "error");
 			} finally {
 				if (!wasBatching) {
 					this.isBatching = false;
@@ -383,41 +383,35 @@ export class ReactiveService implements IReactiveService {
 	}
 }
 
-/** Creates a reactive signal. See {@link ReactiveService.useCreateSignal}. */
-export function useCreateSignal<T>(initialValue: T): [SignalGetter<T>, SignalSetter<T>] {
-	return ReactiveService.getInstance().useCreateSignal<T>(initialValue);
+export function onCreateSignal<T>(initialValue: T): [SignalGetter<T>, SignalSetter<T>] {
+	return ReactiveService.getInstance().createSignal(initialValue);
 }
 
-/** Creates a tracked side effect. See {@link ReactiveService.useCreateEffect}. */
-export function useCreateEffect(
+export function onCreateEffect(
 	callback: () => void | (() => void),
 	signals: Subscribable<unknown>[] = [],
 ): () => void {
-	return ReactiveService.getInstance().useCreateEffect(callback, signals);
+	return ReactiveService.getInstance().createEffect(callback, signals);
 }
 
-/** Creates a memoised signal. See {@link ReactiveService.useCreateMemo}. */
-export function useCreateMemo<T>(
+export function onCreateMemo<T>(
 	computation: () => T,
 	signals: Subscribable<unknown>[] = [],
 ): SignalGetter<T> {
-	return ReactiveService.getInstance().useCreateMemo<T>(computation, signals);
+	return ReactiveService.getInstance().createMemo(computation, signals);
 }
 
-/** Creates a boolean toggle signal. See {@link ReactiveService.useCreateToggle}. */
-export function useCreateToggle(initialValue = false): [SignalGetter<boolean>, ToggleSignalSetter] {
-	return ReactiveService.getInstance().useCreateToggle(initialValue);
+export function onCreateToggle(initialValue = false): [SignalGetter<boolean>, ToggleSignalSetter] {
+	return ReactiveService.getInstance().createToggle(initialValue);
 }
 
-/** Creates a signal with a debounced setter. See {@link ReactiveService.useCreateDebouncedSignal}. */
-export function useCreateDebouncedSignal<T>(
+export function onCreateDebouncedSignal<T>(
 	initialValue: T,
 	delayMs = 300,
-): [SignalGetter<T>, SignalSetter<T> & { useCancel: () => void }] {
-	return ReactiveService.getInstance().useCreateDebouncedSignal<T>(initialValue, delayMs);
+): [SignalGetter<T>, SignalSetter<T> & { onCancel: () => void }] {
+	return ReactiveService.getInstance().createDebouncedSignal(initialValue, delayMs);
 }
 
-/** Creates a batch function. See {@link ReactiveService.useCreateBatch}. */
-export function useCreateBatch(): (callback: () => void) => void {
-	return ReactiveService.getInstance().useCreateBatch();
+export function onCreateBatch(): (callback: () => void) => void {
+	return ReactiveService.getInstance().createBatch();
 }

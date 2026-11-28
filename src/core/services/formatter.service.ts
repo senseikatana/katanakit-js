@@ -21,9 +21,9 @@ import type {
  *
  * @example
  * ```ts
- * import { useFormatNumber } from "katanakit-js";
+ * import { formatNumber } from "katanakit-js";
  *
- * useFormatNumber(1234.5, "en", 2); // "1,234.50"
+ * formatNumber(1234.5, "en", 2); // "1,234.50"
  * ```
  */
 export class FormatterService implements IFormatterService {
@@ -65,13 +65,13 @@ export class FormatterService implements IFormatterService {
 	 *
 	 * @example
 	 * ```ts
-	 * import { useFormatNumber } from "katanakit-js";
+	 * import { formatNumber } from "katanakit-js";
 	 *
-	 * useFormatNumber(1234.5, "en", 2); // "1,234.50"
-	 * useFormatNumber(1234.5, "de", 2); // "1.234,50"
+	 * formatNumber(1234.5, "en", 2); // "1,234.50"
+	 * formatNumber(1234.5, "de", 2); // "1.234,50"
 	 * ```
 	 */
-	useFormatNumber(value: number, locale: Locale = "en", digits = 2): string {
+	formatNumber(value: number, locale: Locale = "en", digits = 2): string {
 		return new Intl.NumberFormat(locale, {
 			maximumFractionDigits: digits,
 			minimumFractionDigits: digits,
@@ -87,13 +87,13 @@ export class FormatterService implements IFormatterService {
 	 *
 	 * @example
 	 * ```ts
-	 * import { useUpperCase } from "katanakit-js";
+	 * import { upperCase } from "katanakit-js";
 	 *
-	 * useUpperCase("hello"); // "HELLO"
-	 * useUpperCase("straße", "de"); // "STRASSE"
+	 * upperCase("hello"); // "HELLO"
+	 * upperCase("straße", "de"); // "STRASSE"
 	 * ```
 	 */
-	useUpperCase(text: string, locale: Locale = "en"): string {
+	upperCase(text: string, locale: Locale = "en"): string {
 		return text.toLocaleUpperCase(locale).trim();
 	}
 
@@ -106,12 +106,12 @@ export class FormatterService implements IFormatterService {
 	 *
 	 * @example
 	 * ```ts
-	 * import { useLowerCase } from "katanakit-js";
+	 * import { lowerCase } from "katanakit-js";
 	 *
-	 * useLowerCase("HELLO"); // "hello"
+	 * lowerCase("HELLO"); // "hello"
 	 * ```
 	 */
-	useLowerCase(text: string, locale: Locale = "en"): string {
+	lowerCase(text: string, locale: Locale = "en"): string {
 		return text.toLocaleLowerCase(locale).trim();
 	}
 
@@ -124,12 +124,12 @@ export class FormatterService implements IFormatterService {
 	 *
 	 * @example
 	 * ```ts
-	 * import { useCapitalize } from "katanakit-js";
+	 * import { capitalize } from "katanakit-js";
 	 *
-	 * useCapitalize("hello world"); // "Hello world"
+	 * capitalize("hello world"); // "Hello world"
 	 * ```
 	 */
-	useCapitalize(text: string, locale: Locale = "en"): string {
+	capitalize(text: string, locale: Locale = "en"): string {
 		const trimmed = text.trim();
 		if (!trimmed) return "";
 		return trimmed.charAt(0).toLocaleUpperCase(locale) + trimmed.slice(1);
@@ -152,16 +152,16 @@ export class FormatterService implements IFormatterService {
 	 *
 	 * @example
 	 * ```ts
-	 * import { useFormatCurrency } from "katanakit-js";
+	 * import { formatCurrency } from "katanakit-js";
 	 *
-	 * useFormatCurrency({ amount: 100, currency: "USD" }); // "$100.00"
-	 * useFormatCurrency({ amount: 100, taxes: 21 }); // "$121.00"
-	 * useFormatCurrency({ amount: 100, taxes: 0.21, locale: "es" }); // "121,00 €"
-	 * useFormatCurrency({ amount: 100, currency: "JPY" }); // "¥100"
-	 * useFormatCurrency({ amount: 100, currency: "JPY", digits: 2 }); // "¥100.00"
+	 * formatCurrency({ amount: 100, currency: "USD" }); // "$100.00"
+	 * formatCurrency({ amount: 100, taxes: 21 }); // "$121.00"
+	 * formatCurrency({ amount: 100, taxes: 0.21, locale: "es" }); // "121,00 €"
+	 * formatCurrency({ amount: 100, currency: "JPY" }); // "¥100"
+	 * formatCurrency({ amount: 100, currency: "JPY", digits: 2 }); // "¥100.00"
 	 * ```
 	 */
-	useFormatCurrency(options: CurrencyFormatOptions): string {
+	formatCurrency(options: CurrencyFormatOptions): string {
 		const { amount, currency = "USD", taxes = 0, locale = "en", digits } = options;
 		const total = amount * (1 + this.normalizeRate(taxes));
 
@@ -179,12 +179,12 @@ export class FormatterService implements IFormatterService {
 	 * Pure: applies a discount to a price and reports what was taken off.
 	 *
 	 * `discount` follows the same rate convention as `taxes` in
-	 * {@link FormatterService.useFormatCurrency}: percentage (`40` → 40%) or
+	 * {@link FormatterService.formatCurrency}: percentage (`40` → 40%) or
 	 * decimal fraction (`0.4` → 40%).
 	 *
 	 * The returned `salePrice` is unrounded, so it survives markup chains (10% +
 	 * 20% of the same base) without accumulating error; pass it straight to
-	 * {@link FormatterService.useFormatCurrency} to get the digits the currency
+	 * {@link FormatterService.formatCurrency} to get the digits the currency
 	 * demands. Only `percentOff` is rounded, because it exists to be displayed.
 	 *
 	 * @param options - Price and discount rate.
@@ -192,15 +192,15 @@ export class FormatterService implements IFormatterService {
 	 *
 	 * @example
 	 * ```ts
-	 * import { useFormatCurrency, useSalePrice } from "katanakit-js";
+	 * import { formatCurrency, salePrice } from "katanakit-js";
 	 *
-	 * const sale = useSalePrice({ price: 29.99, discount: 40 });
+	 * const sale = salePrice({ price: 29.99, discount: 40 });
 	 * // { price: 29.99, salePrice: 17.994, percentOff: 40 }
 	 *
-	 * useFormatCurrency({ amount: sale.salePrice, currency: "EUR", locale: "es" }); // "17,99 €"
+	 * formatCurrency({ amount: sale.salePrice, currency: "EUR", locale: "es" }); // "17,99 €"
 	 * ```
 	 */
-	useSalePrice(options: SalePriceOptions): SalePrice {
+	salePrice(options: SalePriceOptions): SalePrice {
 		const { price, discount } = options;
 		const rate = this.normalizeRate(discount);
 		const salePrice = price * (1 - rate);
@@ -218,13 +218,13 @@ export class FormatterService implements IFormatterService {
 	 *
 	 * @example
 	 * ```ts
-	 * import { useJsonStringify } from "katanakit-js";
+	 * import { jsonStringify } from "katanakit-js";
 	 *
-	 * useJsonStringify({ a: 1 });
+	 * jsonStringify({ a: 1 });
 	 * // '{\n   "a": 1\n}'
 	 * ```
 	 */
-	useJsonStringify(data: unknown): string {
+	jsonStringify(data: unknown): string {
 		return JSON.stringify(data, null, 3);
 	}
 
@@ -237,53 +237,45 @@ export class FormatterService implements IFormatterService {
 	 *
 	 * @example
 	 * ```ts
-	 * import { useJsonParse } from "katanakit-js";
+	 * import { jsonParse } from "katanakit-js";
 	 *
-	 * const obj = useJsonParse<{ a: number }>('{"a":1}');
+	 * const obj = jsonParse<{ a: number }>('{"a":1}');
 	 * // { a: 1 }
 	 * ```
 	 */
-	useJsonParse<T = unknown>(json: string): T {
+	jsonParse<T = unknown>(json: string): T {
 		return JSON.parse(json) as T;
 	}
 }
 
-/** Formats a number. See {@link FormatterService.useFormatNumber}. */
-export function useFormatNumber(value: number, locale: Locale = "en", digits = 2): string {
-	return FormatterService.getInstance().useFormatNumber(value, locale, digits);
+export function onFormatNumber(value: number, locale: Locale = "en", digits = 2): string {
+	return FormatterService.getInstance().formatNumber(value, locale, digits);
 }
 
-/** Locale-aware upper case. See {@link FormatterService.useUpperCase}. */
-export function useUpperCase(text: string, locale: Locale = "en"): string {
-	return FormatterService.getInstance().useUpperCase(text, locale);
+export function onUpperCase(text: string, locale: Locale = "en"): string {
+	return FormatterService.getInstance().upperCase(text, locale);
 }
 
-/** Locale-aware lower case. See {@link FormatterService.useLowerCase}. */
-export function useLowerCase(text: string, locale: Locale = "en"): string {
-	return FormatterService.getInstance().useLowerCase(text, locale);
+export function onLowerCase(text: string, locale: Locale = "en"): string {
+	return FormatterService.getInstance().lowerCase(text, locale);
 }
 
-/** Capitalizes the first character. See {@link FormatterService.useCapitalize}. */
-export function useCapitalize(text: string, locale: Locale = "en"): string {
-	return FormatterService.getInstance().useCapitalize(text, locale);
+export function onCapitalize(text: string, locale: Locale = "en"): string {
+	return FormatterService.getInstance().capitalize(text, locale);
 }
 
-/** Formats an amount as currency. See {@link FormatterService.useFormatCurrency}. */
-export function useFormatCurrency(options: CurrencyFormatOptions): string {
-	return FormatterService.getInstance().useFormatCurrency(options);
+export function onFormatCurrency(options: CurrencyFormatOptions): string {
+	return FormatterService.getInstance().formatCurrency(options);
 }
 
-/** Applies a discount and reports it. See {@link FormatterService.useSalePrice}. */
-export function useSalePrice(options: SalePriceOptions): SalePrice {
-	return FormatterService.getInstance().useSalePrice(options);
+export function onSalePrice(options: SalePriceOptions): SalePrice {
+	return FormatterService.getInstance().salePrice(options);
 }
 
-/** Pretty-prints JSON. See {@link FormatterService.useJsonStringify}. */
-export function useJsonStringify(data: unknown): string {
-	return FormatterService.getInstance().useJsonStringify(data);
+export function onJsonStringify(data: unknown): string {
+	return FormatterService.getInstance().jsonStringify(data);
 }
 
-/** Parses JSON. See {@link FormatterService.useJsonParse}. */
-export function useJsonParse<T = unknown>(json: string): T {
-	return FormatterService.getInstance().useJsonParse<T>(json);
+export function onJsonParse<T = unknown>(json: string): T {
+	return FormatterService.getInstance().jsonParse<T>(json);
 }

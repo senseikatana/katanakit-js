@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import { useFetch } from "@/core/services/http.service.js";
+import { onFetch } from "@/core/services/http.service.js";
 import type { ApiError, UrlOptions } from "@/types/index.js";
 
-/** Reactive state exposed by the {@link useRequest} hook. */
+/** Reactive state exposed by the {@link onRequest} hook. */
 export interface RequestState<T = unknown> {
 	/** The resolved data on success, `null` otherwise. */
 	data: T | null;
@@ -24,17 +24,17 @@ export interface RequestState<T = unknown> {
  * in-flight requests are aborted on unmount. Re-fetches automatically when the
  * serialized `options` change.
  *
- * @param apiName - Name of the registered API (see `useInitApis`).
+ * @param apiName - Name of the registered API (see `onInitApis`).
  * @param endpointName - Name of the endpoint inside that API.
  * @param options - Optional `UrlOptions` (path/query params).
  * @returns `{ data, error, loading, refetch }`.
  *
  * @example
  * ```tsx
- * import { useRequest } from "katanakit-js/adapters/react";
+ * import { onRequest } from "katanakit-js/adapters/react";
  *
  * function Pokemon({ id }: { id: number }) {
- *   const { data, error, loading } = useRequest<{ name: string }>(
+ *   const { data, error, loading } = onRequest<{ name: string }>(
  *     "pokeapi",
  *     "pokemonById",
  *     { params: { id } },
@@ -45,7 +45,7 @@ export interface RequestState<T = unknown> {
  * }
  * ```
  */
-export function useRequest<T>(
+export function onRequest<T>(
 	apiName: string,
 	endpointName: string,
 	options?: UrlOptions,
@@ -69,7 +69,7 @@ export function useRequest<T>(
 		setLoading(true);
 		setError(null);
 
-		const result = await useFetch<T>(apiName, endpointName, {
+		const result = await onFetch<T>(apiName, endpointName, {
 			method: "GET",
 			...options,
 			signal: controller.signal,

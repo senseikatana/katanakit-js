@@ -14,12 +14,12 @@ export interface ThemeOptions {
 
 /** Contract of the theme facade. */
 export interface IThemeService {
-	useInitTheme(options?: ThemeOptions): void;
-	useSetThemeMode(mode: ThemeMode): void;
-	useGetThemeMode(): ThemeMode;
-	useGetResolved(): "light" | "dark";
-	usePrefersColorScheme(): boolean;
-	useToggleTheme(): void;
-	useResetTheme(): void;
-	useDestroyTheme(): void;
+	onInitTheme(options?: ThemeOptions): void;
+	onSetThemeMode(mode: ThemeMode): void;
+	onGetThemeMode(): ThemeMode;
+	onGetResolved(): "light" | "dark";
+	onPrefersColorScheme(): boolean;
+	onToggleTheme(): void;
+	onResetTheme(): void;
+	onDestroyTheme(): void;
 }

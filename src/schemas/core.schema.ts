@@ -56,10 +56,7 @@ export const CurrencySchema = z.enum([
 export const CurrencyFormatOptionsSchema = z.object({
 	amount: z.number(),
 	currency: CurrencySchema.optional(),
-	/**
-	 * Tax rate: percentage when `> 1` (e.g. `21` → 21%), or decimal fraction
-	 * when in `(0, 1]` (e.g. `0.21` → 21%). Prefer a fraction for rates ≤ 1%.
-	 */
+	/** Tax rate: percentage when `> 1` (e.g. `21` → 21%), or decimal fraction when in `(0, 1]` (e.g. `0.21` → 21%). Prefer a fraction for rates ≤ 1%. */
 	taxes: z.number().optional(),
 	locale: LocaleSchema.optional(),
 	/**
@@ -104,10 +101,7 @@ export const CurrencyConversionSchema = z.object({
 	to: CurrencySchema,
 	/** Units of `to` per 1 unit of `from` on `date`. Full source precision. */
 	rate: z.number(),
-	/**
-	 * `amount * rate` rounded to exactly 2 decimals (money, symmetric
-	 * half-expand). The rate keeps its precision; the amount is what you settle.
-	 */
+	/** `amount * rate` rounded to exactly 2 decimals (money, symmetric half-expand). The rate keeps its precision; the amount is what you settle. */
 	converted: z.number(),
 	/** ISO date (`YYYY-MM-DD`) the rate belongs to. */
 	date: z.string(),
@@ -117,10 +111,7 @@ export const CurrencyConversionSchema = z.object({
 export const SalePriceOptionsSchema = z.object({
 	/** Regular price, before the discount. */
 	price: z.number(),
-	/**
-	 * Discount rate: percentage when `> 1` (e.g. `40` → 40%), or decimal
-	 * fraction when in `(0, 1]` (e.g. `0.4` → 40%). Same convention as `taxes`.
-	 */
+	/** Discount rate: percentage when `> 1` (e.g. `40` → 40%), or decimal fraction when in `(0, 1]` (e.g. `0.4` → 40%). Same convention as `taxes`. */
 	discount: z.number(),
 });
 
@@ -195,7 +186,7 @@ export const AgentStepSchema = z.object({
 	toolResults: z.array(z.unknown()),
 });
 
-/** Payload returned by a successful `useRunAgent` call. */
+/** Payload returned by a successful `onRunAgent` call. */
 export const AgentDataSchema = z.object({
 	finalMessage: z.string(),
 	steps: z.array(AgentStepSchema),

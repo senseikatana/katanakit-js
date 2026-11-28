@@ -1,4 +1,4 @@
-import { useLogger } from "@/core/services/logger.service.js";
+import { onLogger } from "@/core/services/logger.service.js";
 import type {
 	LazyLoaderEntry,
 	ObserverCallback,
@@ -42,12 +42,12 @@ function resolveTarget(element: ObserverTarget): HTMLElement | null {
  *
  * @example
  * ```ts
- * if (useIsSupported()) {
+ * if (onIsSupported()) {
  *   // safe to use observer APIs
  * }
  * ```
  */
-export function useIsSupported(): boolean {
+export function onIsSupported(): boolean {
 	return typeof window !== "undefined" && "IntersectionObserver" in window;
 }
 
@@ -62,24 +62,24 @@ export function useIsSupported(): boolean {
  *
  * @example
  * ```ts
- * useObserverCreate("hero", (entry) => {
+ * onObserverCreate("hero", (entry) => {
  *   console.log("Hero is visible!", entry.target);
  * }, { threshold: 0.5 });
  * ```
  */
-export function useObserverCreate(
+export function onObserverCreate(
 	key: string,
 	callback: ObserverCallback,
 	options: IntersectionObserverInit = { threshold: 0.1 },
 	autoUnobserve = true,
 ): void {
-	if (!useIsSupported()) {
-		useLogger("[ObserverService] IntersectionObserver not supported.", undefined, "warn");
+	if (!onIsSupported()) {
+		onLogger("[ObserverService] IntersectionObserver not supported.", undefined, "warn");
 		return;
 	}
 
 	if (registry.has(key)) {
-		useObserverDisconnect(key);
+		onObserverDisconnect(key);
 	}
 
 	const config: ObserverConfig = { callback, options, autoUnobserve };
@@ -89,7 +89,7 @@ export function useObserverCreate(
 			if (entry.isIntersecting) {
 				config.callback(entry);
 				if (config.autoUnobserve) {
-					useObserverUnobserve(key, entry.target as HTMLElement);
+					onObserverUnobserve(key, entry.target as HTMLElement);
 				}
 			}
 		}
@@ -101,21 +101,21 @@ export function useObserverCreate(
 /**
  * Starts observing a single element under an existing observer key.
  *
- * @param key - The observer key created via {@link useObserverCreate}.
+ * @param key - The observer key created via {@link onObserverCreate}.
  * @param element - A CSS selector string or an HTMLElement to observe.
  *
  * @example
  * ```ts
- * useObserverObserve("hero", "#hero-image");
+ * onObserverObserve("hero", "#hero-image");
  * ```
  */
-export function useObserverObserve(key: string, element: ObserverTarget): void {
+export function onObserverObserve(key: string, element: ObserverTarget): void {
 	const entry = registry.get(key);
 	if (!entry?.observer) return;
 
 	const target = resolveTarget(element);
 	if (!target) {
-		useLogger(`[ObserverService] Target not found for key "${key}":`, element, "warn");
+		onLogger(`[ObserverService] Target not found for key "${key}":`, element, "warn");
 		return;
 	}
 
@@ -126,18 +126,18 @@ export function useObserverObserve(key: string, element: ObserverTarget): void {
 /**
  * Observes all elements matching a CSS selector under an existing observer key.
  *
- * @param key - The observer key created via {@link useObserverCreate}.
+ * @param key - The observer key created via {@link onObserverCreate}.
  * @param selector - A CSS selector string matching all elements to observe.
  *
  * @example
  * ```ts
- * useObserverObserveAll("images", "img.lazy");
+ * onObserverObserveAll("images", "img.lazy");
  * ```
  */
-export function useObserverObserveAll(key: string, selector: string): void {
-	if (!useIsSupported()) return;
+export function onObserverObserveAll(key: string, selector: string): void {
+	if (!onIsSupported()) return;
 	for (const el of document.querySelectorAll<HTMLElement>(selector)) {
-		useObserverObserve(key, el);
+		onObserverObserve(key, el);
 	}
 }
 
@@ -147,7 +147,7 @@ export function useObserverObserveAll(key: string, selector: string): void {
  * @param key - The observer key.
  * @param element - The HTMLElement to stop observing.
  */
-export function useObserverUnobserve(key: string, element: HTMLElement): void {
+export function onObserverUnobserve(key: string, element: HTMLElement): void {
 	const entry = registry.get(key);
 	if (!entry?.observer) return;
 
@@ -162,10 +162,10 @@ export function useObserverUnobserve(key: string, element: HTMLElement): void {
  *
  * @example
  * ```ts
- * useObserverDisconnect("hero");
+ * onObserverDisconnect("hero");
  * ```
  */
-export function useObserverDisconnect(key: string): void {
+export function onObserverDisconnect(key: string): void {
 	const entry = registry.get(key);
 	if (!entry) return;
 
@@ -179,12 +179,12 @@ export function useObserverDisconnect(key: string): void {
  *
  * @example
  * ```ts
- * useObserverDisconnectAll(); // clean up everything
+ * onObserverDisconnectAll(); // clean up everything
  * ```
  */
-export function useObserverDisconnectAll(): void {
+export function onObserverDisconnectAll(): void {
 	for (const key of registry.keys()) {
-		useObserverDisconnect(key);
+		onObserverDisconnect(key);
 	}
 }
 
@@ -194,7 +194,7 @@ export function useObserverDisconnectAll(): void {
  * @param key - The observer key to check.
  * @returns `true` if an observer is registered under the key.
  */
-export function useObserverHas(key: string): boolean {
+export function onObserverHas(key: string): boolean {
 	return registry.has(key);
 }
 
@@ -203,7 +203,7 @@ export function useObserverHas(key: string): boolean {
  *
  * @returns An array of observer key strings.
  */
-export function useObserverKeys(): string[] {
+export function onObserverKeys(): string[] {
 	return Array.from(registry.keys());
 }
 
@@ -221,23 +221,23 @@ export function useObserverKeys(): string[] {
  *
  * @example
  * ```ts
- * useLazyLoaderInit("gallery", "img[data-src]", "300px");
+ * onLazyLoaderInit("gallery", "img[data-src]", "300px");
  * ```
  */
-export function useLazyLoaderInit(
+export function onLazyLoaderInit(
 	key = "default",
 	selector = "img[data-src]",
 	rootMargin = "200px",
 ): void {
-	if (!useIsSupported()) return;
+	if (!onIsSupported()) return;
 
 	if (lazyRegistry.has(key)) {
-		useLazyLoaderStop(key);
+		onLazyLoaderStop(key);
 	}
 
 	const observerKey = `lazy_loader_${key}`;
 
-	useObserverCreate(
+	onObserverCreate(
 		observerKey,
 		(entry) => {
 			const img = entry.target as HTMLImageElement;
@@ -251,7 +251,7 @@ export function useLazyLoaderInit(
 		true,
 	);
 
-	useObserverObserveAll(observerKey, selector);
+	onObserverObserveAll(observerKey, selector);
 	lazyRegistry.set(key, { selector, observerKey });
 }
 
@@ -260,20 +260,18 @@ export function useLazyLoaderInit(
  *
  * @param key - The lazy-loader key to stop.
  */
-export function useLazyLoaderStop(key: string): void {
+export function onLazyLoaderStop(key: string): void {
 	const entry = lazyRegistry.get(key);
 	if (!entry) return;
 
-	useObserverDisconnect(entry.observerKey);
+	onObserverDisconnect(entry.observerKey);
 	lazyRegistry.delete(key);
 }
 
-/**
- * Stops all active lazy-loader instances.
- */
-export function useLazyLoaderStopAll(): void {
+/** Stops all active lazy-loader instances. */
+export function onLazyLoaderStopAll(): void {
 	for (const key of lazyRegistry.keys()) {
-		useLazyLoaderStop(key);
+		onLazyLoaderStop(key);
 	}
 }
 
@@ -283,6 +281,6 @@ export function useLazyLoaderStopAll(): void {
  * @param key - The lazy-loader key to check.
  * @returns `true` if the lazy-loader is registered.
  */
-export function useLazyLoaderHas(key: string): boolean {
+export function onLazyLoaderHas(key: string): boolean {
 	return lazyRegistry.has(key);
 }

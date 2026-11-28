@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-/** Generic fake vehicle shape returned by `useFakeVehicle`. */
+/** Generic fake vehicle shape returned by `onFakeVehicle`. */
 export const FakeVehicleSchema = z.object({
 	brand: z.string(),
 	model: z.string(),

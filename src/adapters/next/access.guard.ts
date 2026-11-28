@@ -1,4 +1,4 @@
-import { useCan } from "@/core/services/access.service.js";
+import { onCan } from "@/core/services/access.service.js";
 import type { AccessCapability, AccessSubject } from "@/types/index.js";
 
 /**
@@ -20,10 +20,7 @@ export interface NextGuardOptions {
 	redirectTo?: string;
 	/** Where authenticated-but-unauthorized visitors go. Omit for the `403` envelope. */
 	forbiddenTo?: string;
-	/**
-	 * Status used for redirects. `303` turns a POST into a GET, which is what
-	 * you want after a form submission; `307` preserves the method.
-	 */
+	/** Status used for redirects. `303` turns a POST into a GET, which is what you want after a form submission; `307` preserves the method. */
 	redirectStatus?: 303 | 307;
 }
 
@@ -54,14 +51,14 @@ export interface NextGuardOptions {
  * @example
  * ```ts
  * // proxy.ts  (Next.js 16+; use middleware.ts on 15 and earlier)
- * import { useRequireCapability } from "katanakit-js/adapters/next";
- * import { useWpAsSubject } from "katanakit-js/adapters/wordpress";
+ * import { onRequireCapability } from "katanakit-js/adapters/next";
+ * import { onWpAsSubject } from "katanakit-js/adapters/wordpress";
  *
- * export const proxy = useRequireCapability(
+ * export const proxy = onRequireCapability(
  *   "orders:read:any",
  *   (request) => {
  *     const user = readUserFromCookie(request.headers.get("cookie"));
- *     return user ? useWpAsSubject(user) : null;
+ *     return user ? onWpAsSubject(user) : null;
  *   },
  *   { redirectTo: "/login", forbiddenTo: "/403" },
  * );
@@ -69,7 +66,7 @@ export interface NextGuardOptions {
  * export const config = { matcher: ["/admin/:path*"] };
  * ```
  */
-export function useRequireCapability(
+export function onRequireCapability(
 	capability: AccessCapability,
 	resolveSubject: (request: Request) => AccessSubject | null,
 	options: NextGuardOptions = {},
@@ -87,7 +84,7 @@ export function useRequireCapability(
 
 		let allowed: boolean;
 		try {
-			allowed = useCan(subject, capability);
+			allowed = onCan(subject, capability);
 		} catch {
 			// Malformed subject or unknown role: fail closed at the HTTP boundary.
 			allowed = false;

@@ -16,11 +16,11 @@ let nextId = 1;
  *
  * @example
  * ```ts
- * router.get("/products", useExpressGetAllProducts);
+ * router.get("/products", onExpressGetAllProducts);
  * // GET /products → [{ id: 1, name: "Widget", price: 9.99 }]
  * ```
  */
-export const useExpressGetAllProducts = (_request: Request, response: Response): void => {
+export const onExpressGetAllProducts = (_request: Request, response: Response): void => {
 	response.json(products);
 };
 
@@ -32,11 +32,11 @@ export const useExpressGetAllProducts = (_request: Request, response: Response):
  *
  * @example
  * ```ts
- * router.get("/products/:id", useExpressGetProductById);
+ * router.get("/products/:id", onExpressGetProductById);
  * // GET /products/1 → { productById: { id: 1, name: "Widget", price: 9.99 } }
  * ```
  */
-export const useExpressGetProductById = (request: Request, response: Response): void => {
+export const onExpressGetProductById = (request: Request, response: Response): void => {
 	const id = Number.parseInt(String(request.params.id), 10);
 	const product = products.find((item) => item.id === id);
 
@@ -56,12 +56,12 @@ export const useExpressGetProductById = (request: Request, response: Response): 
  *
  * @example
  * ```ts
- * router.post("/products", useExpressCreateProduct);
+ * router.post("/products", onExpressCreateProduct);
  * // POST /products { name: "Gadget", price: 19.99 }
  * // → { id: 1, name: "Gadget", price: 19.99 }
  * ```
  */
-export const useExpressCreateProduct = (request: Request, response: Response): void => {
+export const onExpressCreateProduct = (request: Request, response: Response): void => {
 	const { name = "", price = 0 } = (request.body ?? {}) as {
 		name?: string;
 		price?: number;
@@ -85,12 +85,12 @@ export const useExpressCreateProduct = (request: Request, response: Response): v
  *
  * @example
  * ```ts
- * router.put("/products/:id", useExpressUpdateProduct);
+ * router.put("/products/:id", onExpressUpdateProduct);
  * // PUT /products/1 { name: "Updated Widget" }
  * // → { id: 1, name: "Updated Widget", price: 9.99 }
  * ```
  */
-export const useExpressUpdateProduct = (request: Request, response: Response): void => {
+export const onExpressUpdateProduct = (request: Request, response: Response): void => {
 	const id = Number.parseInt(String(request.params.id), 10);
 	const product = products.find((item) => item.id === id);
 
@@ -117,11 +117,11 @@ export const useExpressUpdateProduct = (request: Request, response: Response): v
  *
  * @example
  * ```ts
- * router.delete("/products/:id", useExpressDeleteProduct);
+ * router.delete("/products/:id", onExpressDeleteProduct);
  * // DELETE /products/1 → 204 No Content
  * ```
  */
-export const useExpressDeleteProduct = (request: Request, response: Response): void => {
+export const onExpressDeleteProduct = (request: Request, response: Response): void => {
 	const id = Number.parseInt(String(request.params.id), 10);
 	const index = products.findIndex((item) => item.id === id);
 

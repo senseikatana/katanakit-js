@@ -156,12 +156,12 @@ export const dummyJsonSeed: DummyJsonSeed = deepFreeze({
  *
  * @example
  * ```ts
- * import { useGetDummyJsonSeed } from "katanakit-js/adapters/bun";
+ * import { onGetDummyJsonSeed } from "katanakit-js/adapters/bun";
  *
- * const seed = useGetDummyJsonSeed();
+ * const seed = onGetDummyJsonSeed();
  * seed.products; // [{ id: 1, title: "Essence Mascara Lash Princess", ... }]
  * ```
  */
-export function useGetDummyJsonSeed(): DummyJsonSeed {
+export function onGetDummyJsonSeed(): DummyJsonSeed {
 	return dummyJsonSeed;
 }

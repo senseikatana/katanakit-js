@@ -1,4 +1,4 @@
-import { useCan } from "@/core/services/access.service.js";
+import { onCan } from "@/core/services/access.service.js";
 import type { AccessCapability, AccessSubject } from "@/types/index.js";
 
 /**
@@ -11,10 +11,7 @@ export interface NuxtRouteLike {
 	fullPath: string;
 }
 
-/**
- * What a Nuxt route middleware may return. A route location navigates, `false`
- * aborts the navigation, `void` continues it.
- */
+/** What a Nuxt route middleware may return. A route location navigates, `false` aborts the navigation, `void` continues it. */
 export type NuxtRouteGuardResult = void | false | { path: string };
 
 /** Nuxt route middleware signature: `defineNuxtRouteMiddleware((to, from) => …)`. */
@@ -43,10 +40,10 @@ export interface NuxtGuardOptions {
  * destination; omitting one aborts the navigation with no error page, which is
  * a blank screen rather than a refusal.
  *
- * Server routes are a different story — `useUnwrap()` and `useSafeResponse()`
+ * Server routes are a different story — `onUnwrap()` and `onSafeResponse()`
  * on an H3 event already carry the status code, so guard those with
- * `useRequireCapability` from `katanakit-js/adapters/express` on the server
- * side, or check `useCan()` directly.
+ * `onRequireCapability` from `katanakit-js/adapters/express` on the server
+ * side, or check `onCan()` directly.
  *
  * @param capability - The capability required to reach the route.
  * @param resolveSubject - Resolves the access subject from the target route.
@@ -56,22 +53,22 @@ export interface NuxtGuardOptions {
  * @example
  * ```ts
  * // middleware/admin.ts
- * import { useRequireCapability } from "katanakit-js/adapters/nuxt";
- * import { useWpAsSubject } from "katanakit-js/adapters/wordpress";
+ * import { onRequireCapability } from "katanakit-js/adapters/nuxt";
+ * import { onWpAsSubject } from "katanakit-js/adapters/wordpress";
  *
  * export default defineNuxtRouteMiddleware(
- *   useRequireCapability(
+ *   onRequireCapability(
  *     "orders:read:any",
  *     (to) => {
- *       const user = useCookie("wp_user").value as { id: number; roles: string[] } | null;
- *       return user ? useWpAsSubject(user as never) : null;
+ *       const user = onCookie("wp_user").value as { id: number; roles: string[] } | null;
+ *       return user ? onWpAsSubject(user as never) : null;
  *     },
  *     { redirectTo: "/login", forbiddenTo: "/403" },
  *   ),
  * );
  * ```
  */
-export function useRequireCapability(
+export function onRequireCapability(
 	capability: AccessCapability,
 	resolveSubject: (to: NuxtRouteLike) => AccessSubject | null,
 	options: NuxtGuardOptions = {},
@@ -85,7 +82,7 @@ export function useRequireCapability(
 
 		let allowed: boolean;
 		try {
-			allowed = useCan(subject, capability);
+			allowed = onCan(subject, capability);
 		} catch {
 			// Malformed subject or unknown role: fail closed at the route boundary.
 			allowed = false;

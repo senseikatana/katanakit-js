@@ -27,16 +27,16 @@ import type { AccessRole } from "@/types/index.js";
  * tempted to write sync code that only works against the fake.
  */
 export interface DirectoryRepository {
-	useList(query: DirectoryQuery): Promise<DirectoryPageResult>;
-	useGet(id: string | number): Promise<DirectoryResult<DirectoryUser>>;
+	list(query: DirectoryQuery): Promise<DirectoryPageResult>;
+	get(id: string | number): Promise<DirectoryResult<DirectoryUser>>;
 	/** Persists a new person. Fails with `already_active` on a duplicate. */
-	useCreate(user: Omit<DirectoryUser, "id">): Promise<DirectoryResult<DirectoryUser>>;
-	useUpdate(
+	create(user: Omit<DirectoryUser, "id">): Promise<DirectoryResult<DirectoryUser>>;
+	update(
 		id: string | number,
 		patch: Partial<Omit<DirectoryUser, "id">>,
 	): Promise<DirectoryResult<DirectoryUser>>;
-	/** Row removal. Soft-delete belongs in {@link useUpdate}, not here. */
-	useDelete(id: string | number): Promise<DirectoryResult<true>>;
+	/** Row removal. Soft-delete belongs in {@link update}, not here. */
+	delete(id: string | number): Promise<DirectoryResult<true>>;
 	/**
 	 * How many active users hold each role.
 	 *
@@ -45,7 +45,7 @@ export interface DirectoryRepository {
 	 * should cache it — the count is the only thing standing between a routine
 	 * role change and an unadministrable system.
 	 */
-	useCountByRole(role: AccessRole): Promise<number>;
+	countByRole(role: AccessRole): Promise<number>;
 }
 
 /* -------------------------------------------------------------------------- */
@@ -86,17 +86,17 @@ export interface DirectoryActor {
  * unknown role ranks after every known one — the conservative direction, since
  * it only ever makes the guard stricter.
  */
-function useRank(role: AccessRole): number {
+function rank(role: AccessRole): number {
 	const found = AccessService.getInstance()
-		.useRoles()
+		.roles()
 		.find((entry: { slug: string; rank: number }) => entry.slug === role);
 	return found?.rank ?? Number.MAX_SAFE_INTEGER;
 }
 
 /** The actor's most privileged rank, or `Infinity` when they hold nothing. */
-function useBestRank(actor: DirectoryActor): number {
+function bestRank(actor: DirectoryActor): number {
 	if (actor.roles.length === 0) return Number.POSITIVE_INFINITY;
-	return Math.min(...actor.roles.map(useRank));
+	return Math.min(...actor.roles.map(rank));
 }
 
 /**
@@ -106,8 +106,8 @@ function useBestRank(actor: DirectoryActor): number {
  * qualify. Equality of role is not enough: that is what stops two admins from
  * minting a third admin when only an owner should be able to widen the circle.
  */
-function useMayGrant(actor: DirectoryActor, role: AccessRole): boolean {
-	return useRank(role) >= useBestRank(actor);
+function mayGrant(actor: DirectoryActor, role: AccessRole): boolean {
+	return rank(role) >= bestRank(actor);
 }
 
 /**
@@ -119,7 +119,7 @@ function useMayGrant(actor: DirectoryActor, role: AccessRole): boolean {
  * can exercise. Promoting someone else first is the supported way out, and the
  * message says so: a refusal without a way forward is the worst kind.
  */
-async function useGuardLastRole(
+async function guardLastRole(
 	repository: DirectoryRepository,
 	user: DirectoryUser,
 	losing: AccessRole[],
@@ -127,7 +127,7 @@ async function useGuardLastRole(
 	if (user.status !== "active") return null;
 
 	for (const role of losing) {
-		const holders = await repository.useCountByRole(role);
+		const holders = await repository.countByRole(role);
 		if (holders <= 1) {
 			return refuse(
 				"last_owner",
@@ -143,10 +143,10 @@ async function useGuardLastRole(
 /**
  * Runs the guards that apply to removing a role from one user.
  *
- * Extracted so `useRemoveRole` and `useUpdate` cannot drift apart — two copies
+ * Extracted so `removeRole` and `update` cannot drift apart — two copies
  * of an authz check is how one of them ends up missing a case.
  */
-async function useGuardDemotion(
+async function guardDemotion(
 	repository: DirectoryRepository,
 	actor: DirectoryActor,
 	target: DirectoryUser,
@@ -165,7 +165,7 @@ async function useGuardDemotion(
 	// attacker moves in. Peers *can* demote each other, which is what an admin
 	// role is for.
 	for (const role of demoted) {
-		if (!useMayGrant(actor, role)) {
+		if (!mayGrant(actor, role)) {
 			return refuse(
 				"privilege_escalation",
 				`You cannot remove the "${role}" role: it outranks the roles you hold.`,
@@ -174,7 +174,7 @@ async function useGuardDemotion(
 		}
 	}
 
-	return useGuardLastRole(repository, target, demoted);
+	return guardLastRole(repository, target, demoted);
 }
 
 /* -------------------------------------------------------------------------- */
@@ -202,7 +202,7 @@ export interface DirectoryServiceOptions {
  * ```ts
  * const directory = new DirectoryService({ repository });
  *
- * const suspended = await directory.useSuspend(actor, 42, "left the company");
+ * const suspended = await directory.suspend(actor, 42, "left the company");
  * if (!suspended.ok && suspended.error.code === "last_owner") {
  *   // render the "promote someone else first" message
  * }
@@ -216,17 +216,17 @@ export class DirectoryService {
 	}
 
 	/** Lists users, filtered and paginated by the repository. */
-	async useList(query: Partial<DirectoryQuery> = {}): Promise<DirectoryPageResult> {
+	async list(query: Partial<DirectoryQuery> = {}): Promise<DirectoryPageResult> {
 		const parsed = DirectoryQuerySchema.safeParse(query);
 		if (!parsed.success) {
 			return refuse("invalid_input", "Invalid list query.");
 		}
-		return this.repository.useList(parsed.data);
+		return this.repository.list(parsed.data);
 	}
 
 	/** Fetches one user. */
-	async useGet(id: string | number): Promise<DirectoryResult<DirectoryUser>> {
-		return this.repository.useGet(id);
+	async get(id: string | number): Promise<DirectoryResult<DirectoryUser>> {
+		return this.repository.get(id);
 	}
 
 	/**
@@ -236,55 +236,55 @@ export class DirectoryService {
 	 * what lets a deployment decide later that creation is itself a capability,
 	 * without changing this signature.
 	 */
-	async useCreate(
+	async create(
 		actor: DirectoryActor,
 		user: Omit<DirectoryUser, "id">,
 	): Promise<DirectoryResult<DirectoryUser>> {
-		const guard = useGuardEscalation(actor, user.roles);
+		const guard = guardEscalation(actor, user.roles);
 		if (guard) return guard;
 
 		if (user.roles.includes("owner")) {
 			return refuse("privilege_escalation", "You cannot create an owner.", "owner");
 		}
-		return this.repository.useCreate(user);
+		return this.repository.create(user);
 	}
 
 	/**
 	 * Patches a user's fields.
 	 *
 	 * Roles go through the demotion guards even here, because an `update` that
-	 * silently accepts `{ roles: [] }` is a way around `useRemoveRole` entirely.
+	 * silently accepts `{ roles: [] }` is a way around `removeRole` entirely.
 	 */
-	async useUpdate(
+	async update(
 		actor: DirectoryActor,
 		id: string | number,
 		patch: Partial<Omit<DirectoryUser, "id">>,
 	): Promise<DirectoryResult<DirectoryUser>> {
-		const found = await this.repository.useGet(id);
+		const found = await this.repository.get(id);
 		if (!found.ok) return found;
 
 		// Privilege first: an actor who may not grant these roles may certainly
 		// not assign them, and checking demotion first would report a confusing
 		// "last owner" refusal for what is really an escalation attempt.
 		if (patch.roles) {
-			const escalation = useGuardEscalation(actor, patch.roles);
+			const escalation = guardEscalation(actor, patch.roles);
 			if (escalation) return escalation;
 		}
 
 		const nextRoles = patch.roles ?? found.data.roles;
-		const guard = await useGuardDemotion(this.repository, actor, found.data, nextRoles);
+		const guard = await guardDemotion(this.repository, actor, found.data, nextRoles);
 		if (guard) return guard;
 
-		return this.repository.useUpdate(id, patch);
+		return this.repository.update(id, patch);
 	}
 
 	/** Grants a role. Refuses when the actor does not already hold it. */
-	async useAddRole(
+	async addRole(
 		actor: DirectoryActor,
 		id: string | number,
 		role: AccessRole,
 	): Promise<DirectoryResult<DirectoryUser>> {
-		const found = await this.repository.useGet(id);
+		const found = await this.repository.get(id);
 		if (!found.ok) return found;
 
 		if (role === "owner") {
@@ -294,7 +294,7 @@ export class DirectoryService {
 				"owner",
 			);
 		}
-		if (!useMayGrant(actor, role)) {
+		if (!mayGrant(actor, role)) {
 			return refuse(
 				"privilege_escalation",
 				`You cannot grant "${role}": you do not hold a role at least as privileged.`,
@@ -303,18 +303,18 @@ export class DirectoryService {
 		}
 		if (found.data.roles.includes(role)) return { data: found.data, error: null, ok: true };
 
-		return this.repository.useUpdate(id, {
+		return this.repository.update(id, {
 			roles: [...found.data.roles, role],
 		});
 	}
 
 	/** Revokes a role, keeping the person active. */
-	async useRemoveRole(
+	async removeRole(
 		actor: DirectoryActor,
 		id: string | number,
 		role: AccessRole,
 	): Promise<DirectoryResult<DirectoryUser>> {
-		const found = await this.repository.useGet(id);
+		const found = await this.repository.get(id);
 		if (!found.ok) return found;
 
 		if (!found.data.roles.includes(role)) {
@@ -322,27 +322,27 @@ export class DirectoryService {
 		}
 
 		const nextRoles = found.data.roles.filter((held) => held !== role);
-		const guard = await useGuardDemotion(this.repository, actor, found.data, nextRoles);
+		const guard = await guardDemotion(this.repository, actor, found.data, nextRoles);
 		if (guard) return guard;
 
-		return this.repository.useUpdate(id, { roles: nextRoles });
+		return this.repository.update(id, { roles: nextRoles });
 	}
 
 	/**
 	 * Suspends access while keeping the record and its audit trail.
 	 *
 	 * This is the operation a real offboarding uses, and it is **not**
-	 * `useDelete`. Removing the row loses the evidence that the account existed;
+	 * `delete`. Removing the row loses the evidence that the account existed;
 	 * leaving the account merely "inactive" in a provider that has no such state
 	 * means someone can still sign in. Suspension is the reversible, auditable
-	 * middle ground, and {@link useDelete} is reserved for a genuine correction.
+	 * middle ground, and {@link delete} is reserved for a genuine correction.
 	 */
-	async useSuspend(
+	async suspend(
 		actor: DirectoryActor,
 		id: string | number,
 		reason?: string,
 	): Promise<DirectoryResult<DirectoryUser>> {
-		const found = await this.repository.useGet(id);
+		const found = await this.repository.get(id);
 		if (!found.ok) return found;
 
 		if (String(actor.id) === String(found.data.id)) {
@@ -359,21 +359,21 @@ export class DirectoryService {
 		}
 		// Suspending drops every role in practice, so the last-owner guard must
 		// run against the roles it is about to lose.
-		const guard = await useGuardDemotion(this.repository, actor, found.data, []);
+		const guard = await guardDemotion(this.repository, actor, found.data, []);
 		if (guard) return guard;
 
-		return this.repository.useUpdate(id, {
+		return this.repository.update(id, {
 			status: "suspended",
 			metadata: reason ? { ...found.data.metadata, suspensionReason: reason } : found.data.metadata,
 		});
 	}
 
 	/** Returns a suspended account to service. */
-	async useReactivate(
+	async reactivate(
 		actor: DirectoryActor,
 		id: string | number,
 	): Promise<DirectoryResult<DirectoryUser>> {
-		const found = await this.repository.useGet(id);
+		const found = await this.repository.get(id);
 		if (!found.ok) return found;
 
 		if (found.data.status === "deactivated") {
@@ -385,27 +385,27 @@ export class DirectoryService {
 		if (found.data.status === "active") {
 			return refuse("already_active", "This account is already active.");
 		}
-		return this.repository.useUpdate(id, { status: "active" });
+		return this.repository.update(id, { status: "active" });
 	}
 
 	/**
 	 * Removes the record permanently.
 	 *
-	 * Separate from {@link useSuspend} on purpose — and it does not touch the
+	 * Separate from {@link suspend} on purpose — and it does not touch the
 	 * provider account, so a caller who needs real revocation must do that too.
 	 */
-	async useDelete(actor: DirectoryActor, id: string | number): Promise<DirectoryResult<true>> {
-		const found = await this.repository.useGet(id);
+	async delete(actor: DirectoryActor, id: string | number): Promise<DirectoryResult<true>> {
+		const found = await this.repository.get(id);
 		if (!found.ok) return found;
 
 		if (String(actor.id) === String(found.data.id)) {
 			return refuse("self_demotion", "You cannot delete your own account.");
 		}
 
-		const guard = await useGuardLastRole(this.repository, found.data, found.data.roles);
+		const guard = await guardLastRole(this.repository, found.data, found.data.roles);
 		if (guard) return guard;
 
-		return this.repository.useDelete(id);
+		return this.repository.delete(id);
 	}
 }
 
@@ -415,7 +415,7 @@ export class DirectoryService {
  * Without this, an `admin` could promote someone to `owner` and take the system
  * over; with it, escalation has to go through someone who already has the role.
  */
-function useGuardEscalation(
+function guardEscalation(
 	actor: DirectoryActor,
 	nextRoles: AccessRole[],
 ): DirectoryResult<never> | null {
@@ -425,7 +425,7 @@ function useGuardEscalation(
 	for (const role of nextRoles) {
 		// `owner` is not something you may simply hand out: even an existing
 		// owner needs the explicit transfer flow. This is what stops an editor
-		// reaching `owner` through `useUpdate({ roles: ["owner"] })`.
+		// reaching `owner` through `update({ roles: ["owner"] })`.
 		if (role === "owner") {
 			return refuse(
 				"privilege_escalation",
@@ -433,7 +433,7 @@ function useGuardEscalation(
 				"owner",
 			);
 		}
-		if (!useMayGrant(actor, role)) {
+		if (!mayGrant(actor, role)) {
 			return refuse(
 				"privilege_escalation",
 				`You cannot grant "${role}": you do not hold a role at least as privileged.`,

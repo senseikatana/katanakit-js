@@ -5,10 +5,7 @@ import type {
 	WatchStopHandle as VueWatchStopHandle,
 } from "vue";
 
-/**
- * Watch source taken from the native Vue `watch` (`ref`, reactive object,
- * getter function or array of those).
- */
+/** Watch source taken from the native Vue `watch` (`ref`, reactive object, getter function or array of those). */
 export type WatchSource<T = unknown> = VueWatchSource<T>;
 
 /**
@@ -18,10 +15,7 @@ export type WatchSource<T = unknown> = VueWatchSource<T>;
  */
 export type WatchCallback<V = unknown, OV = unknown> = VueWatchCallback<V, OV>;
 
-/**
- * Watch options taken from the native Vue `watch`. `deep` defaults to
- * `true` in `useKatanaWatch`.
- */
+/** Watch options taken from the native Vue `watch`. `deep` defaults to `true` in `onKatanaWatch`. */
 export type WatchOptions = VueWatchOptions;
 
 /** Stop function taken from the native Vue `watch`. */

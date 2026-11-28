@@ -1,12 +1,12 @@
 import { type Request, type RequestHandler, type Response, Router } from "express";
 import rateLimit from "express-rate-limit";
 
-import { useExpressGetApp, useExpressStart } from "@/adapters/express/server.js";
+import { onExpressGetApp, onExpressStart } from "@/adapters/express/server.js";
 import {
-	useGetHistory,
-	useReply,
-	useResetSession,
-	useSessionExists,
+	onGetHistory,
+	onReply,
+	onResetSession,
+	onSessionExists,
 } from "@/core/services/assistant.service.js";
 
 /** Options for the assistant HTTP router. */
@@ -58,7 +58,7 @@ const defaultSessionRateLimit = rateLimit({
 });
 
 /** Builds a fresh Express router exposing the assistant over HTTP. */
-export function useCreateAssistantRouter(options: AssistantRouterOptions = {}): Router {
+export function onCreateAssistantRouter(options: AssistantRouterOptions = {}): Router {
 	const router = Router();
 
 	if (options.guard) {
@@ -74,7 +74,7 @@ export function useCreateAssistantRouter(options: AssistantRouterOptions = {}): 
 	const owners = new Map<string, string>();
 
 	/** Returns the request's subject, or sends `401` and returns `null`. */
-	const useRequireSubject = (request: Request, response: Response): string | null => {
+	const onRequireSubject = (request: Request, response: Response): string | null => {
 		const subject = options.resolveSubject?.(request);
 		if (!subject) {
 			response.status(401).json({
@@ -97,7 +97,7 @@ export function useCreateAssistantRouter(options: AssistantRouterOptions = {}): 
 	 * else's conversation. HTTP callers must create their sessions through
 	 * `POST /chat`, which claims them.
 	 */
-	const useRejectForeignSession = (
+	const onRejectForeignSession = (
 		response: Response,
 		sessionId: string,
 		subject: string,
@@ -129,19 +129,19 @@ export function useCreateAssistantRouter(options: AssistantRouterOptions = {}): 
 
 			// Authenticate before touching conversation state, then refuse to let
 			// a subject continue a session they do not own.
-			const subject = options.resolveSubject ? useRequireSubject(request, response) : null;
+			const subject = options.resolveSubject ? onRequireSubject(request, response) : null;
 			if (options.resolveSubject && subject === null) return;
 
 			// A session id supplied by the caller must already belong to this
 			// subject.
 			if (sessionId && subject !== null) {
-				if (useRejectForeignSession(response, sessionId, subject)) return;
+				if (onRejectForeignSession(response, sessionId, subject)) return;
 				owners.set(sessionId, subject);
 			}
 
-			const result = await useReply(sessionId, message);
+			const result = await onReply(sessionId, message);
 
-			// `useReply` mints the id when none was supplied, so it is only known
+			// `onReply` mints the id when none was supplied, so it is only known
 			// afterwards. That session is ours by construction — claim it outright
 			// rather than running the ownership check, which would reject it for
 			// having no recorded owner.
@@ -159,15 +159,15 @@ export function useCreateAssistantRouter(options: AssistantRouterOptions = {}): 
 		defaultSessionRateLimit,
 		async (request: Request, response: Response) => {
 			const id = String(request.params.id);
-			const subject = options.resolveSubject ? useRequireSubject(request, response) : null;
+			const subject = options.resolveSubject ? onRequireSubject(request, response) : null;
 			if (options.resolveSubject && subject === null) return;
-			if (subject !== null && useRejectForeignSession(response, id, subject)) return;
+			if (subject !== null && onRejectForeignSession(response, id, subject)) return;
 
-			if (!(await useSessionExists(id))) {
+			if (!(await onSessionExists(id))) {
 				response.status(404).json({ error: "Session not found" });
 				return;
 			}
-			const messages = await useGetHistory(id);
+			const messages = await onGetHistory(id);
 			response.json({ sessionId: id, messages });
 		},
 	);
@@ -177,15 +177,15 @@ export function useCreateAssistantRouter(options: AssistantRouterOptions = {}): 
 		defaultSessionRateLimit,
 		async (request: Request, response: Response) => {
 			const id = String(request.params.id);
-			const subject = options.resolveSubject ? useRequireSubject(request, response) : null;
+			const subject = options.resolveSubject ? onRequireSubject(request, response) : null;
 			if (options.resolveSubject && subject === null) return;
-			if (subject !== null && useRejectForeignSession(response, id, subject)) return;
+			if (subject !== null && onRejectForeignSession(response, id, subject)) return;
 
-			if (!(await useSessionExists(id))) {
+			if (!(await onSessionExists(id))) {
 				response.status(404).json({ error: "Session not found" });
 				return;
 			}
-			await useResetSession(id);
+			await onResetSession(id);
 			owners.delete(id);
 			response.status(204).end();
 		},
@@ -208,11 +208,11 @@ let mounted = false;
  *
  * @example
  * ```ts
- * useStartAssistant(3000, "localhost", "/assistant", { guard: requireAuth });
+ * onStartAssistant(3000, "localhost", "/assistant", { guard: requireAuth });
  * // POST /assistant/chat
  * ```
  */
-export function useStartAssistant(
+export function onStartAssistant(
 	port = 3000,
 	host = "localhost",
 	mountPath = "/assistant",
@@ -221,6 +221,6 @@ export function useStartAssistant(
 	if (mounted) return;
 	mounted = true;
 
-	useExpressGetApp().use(mountPath, useCreateAssistantRouter(options));
-	useExpressStart(port, host);
+	onExpressGetApp().use(mountPath, onCreateAssistantRouter(options));
+	onExpressStart(port, host);
 }

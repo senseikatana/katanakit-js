@@ -8,10 +8,7 @@ import type { FieldErrors } from "./validation.js";
 export type FormValidation<T> =
 	{ ok: true; values: T; errors: FieldErrors } | { ok: false; values: null; errors: FieldErrors };
 
-/**
- * Receives the parsed, typed values once validation passes. May be async;
- * the adapters keep the submit button busy until it settles.
- */
+/** Receives the parsed, typed values once validation passes. May be async; the adapters keep the submit button busy until it settles. */
 export type FormSubmitHandler<T> = (values: T) => void | Promise<void>;
 
 /**

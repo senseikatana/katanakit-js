@@ -1,14 +1,14 @@
 import {
-	useAddClass,
-	useGetRoot,
-	useOn,
-	useRemoveClass,
-	useSetAttribute,
+	onAddClass,
+	onGetRoot,
+	onOn,
+	onRemoveClass,
+	onSetAttribute,
 } from "@/infrastructure/dom/dom.service.js";
 import {
-	useGetStorage,
-	useRemoveStorage,
-	useSetStorage,
+	onGetStorage,
+	onRemoveStorage,
+	onSetStorage,
 } from "@/infrastructure/storage/storage.service.js";
 import type { ThemeMode, ThemeOptions } from "@/types/index.js";
 
@@ -49,31 +49,26 @@ let cleanMediaQueryListener: (() => void) | null = null;
  */
 function getResolved(): "light" | "dark" {
 	if (mode !== "system") return mode;
-	return usePrefersColorScheme() ? "dark" : "light";
+	return onPrefersColorScheme() ? "dark" : "light";
 }
 
-/**
- * Applies the current theme to the DOM target (attribute + CSS classes).
- */
+/** Applies the current theme to the DOM target (attribute + CSS classes). */
 function applyTheme(): void {
 	if (!target) return;
 
 	const resolved = getResolved();
 
 	// Set the attribute, e.g. data-theme="dark".
-	useSetAttribute(target, attribute, resolved);
+	onSetAttribute(target, attribute, resolved);
 
 	// Toggle CSS classes.
-	useRemoveClass(target, ["light", "dark"]);
-	useAddClass(target, resolved);
+	onRemoveClass(target, ["light", "dark"]);
+	onAddClass(target, resolved);
 
 	onChange?.(mode, resolved);
 }
 
-/**
- * Registers a `matchMedia` listener that re-applies the theme when the
- * system color scheme changes (only relevant in `"system"` mode).
- */
+/** Registers a `matchMedia` listener that re-applies the theme when the system color scheme changes (only relevant in `"system"` mode). */
 function setupMediaQueryListener(): void {
 	if (!isBrowser() || !window.matchMedia) return;
 
@@ -86,7 +81,7 @@ function setupMediaQueryListener(): void {
 	mediaQuery = window.matchMedia("(prefers-color-scheme: dark)");
 
 	// Register the listener using DomService.
-	cleanMediaQueryListener = useOn(mediaQuery, "change", () => {
+	cleanMediaQueryListener = onOn(mediaQuery, "change", () => {
 		if (mode === "system") {
 			applyTheme();
 		}
@@ -106,22 +101,22 @@ function setupMediaQueryListener(): void {
  *
  * @example
  * ```ts
- * useInitTheme({
+ * onInitTheme({
  *   defaultMode: "dark",
  *   storageKey: "app-theme",
  *   onChange: (mode, resolved) => console.log(mode, resolved),
  * });
  * ```
  */
-export const useInitTheme = (options: ThemeOptions = {}): void => {
+export const onInitTheme = (options: ThemeOptions = {}): void => {
 	if (!isBrowser()) return;
 
 	storageKey = options.storageKey ?? "theme";
 	attribute = options.attribute ?? "data-theme";
-	target = options.target ?? useGetRoot();
+	target = options.target ?? onGetRoot();
 	onChange = options.onChange;
 
-	const stored = useGetStorage(storageKey);
+	const stored = onGetStorage(storageKey);
 	const defaultMode = isThemeMode(options.defaultMode) ? options.defaultMode : "system";
 	mode = isThemeMode(stored) ? stored : defaultMode;
 
@@ -136,14 +131,14 @@ export const useInitTheme = (options: ThemeOptions = {}): void => {
  *
  * @example
  * ```ts
- * useSetThemeMode("dark");
+ * onSetThemeMode("dark");
  * ```
  */
-export const useSetThemeMode = (newMode: ThemeMode): void => {
+export const onSetThemeMode = (newMode: ThemeMode): void => {
 	if (!isBrowser()) return;
 
 	mode = isThemeMode(newMode) ? newMode : "system";
-	useSetStorage(storageKey, mode, "localStorage");
+	onSetStorage(storageKey, mode, "localStorage");
 	applyTheme();
 };
 
@@ -154,10 +149,10 @@ export const useSetThemeMode = (newMode: ThemeMode): void => {
  *
  * @example
  * ```ts
- * const current = useGetThemeMode(); // "light" | "dark" | "system"
+ * const current = onGetThemeMode(); // "light" | "dark" | "system"
  * ```
  */
-export const useGetThemeMode = (): ThemeMode => mode;
+export const onGetThemeMode = (): ThemeMode => mode;
 
 /**
  * Returns the resolved theme (`"light"` or `"dark"`), accounting for system
@@ -167,12 +162,12 @@ export const useGetThemeMode = (): ThemeMode => mode;
  *
  * @example
  * ```ts
- * const scheme = useGetResolved(); // "light" or "dark"
+ * const scheme = onGetResolved(); // "light" or "dark"
  * ```
  */
-export const useGetResolved = (): "light" | "dark" => {
+export const onGetResolved = (): "light" | "dark" => {
 	if (mode !== "system") return mode;
-	return usePrefersColorScheme() ? "dark" : "light";
+	return onPrefersColorScheme() ? "dark" : "light";
 };
 
 /**
@@ -182,12 +177,12 @@ export const useGetResolved = (): "light" | "dark" => {
  *
  * @example
  * ```ts
- * if (usePrefersColorScheme()) {
+ * if (onPrefersColorScheme()) {
  *   // user prefers dark
  * }
  * ```
  */
-export const usePrefersColorScheme = (): boolean => {
+export const onPrefersColorScheme = (): boolean => {
 	if (!isBrowser() || !window.matchMedia) return false;
 	return window.matchMedia("(prefers-color-scheme: dark)").matches;
 };
@@ -197,12 +192,12 @@ export const usePrefersColorScheme = (): boolean => {
  *
  * @example
  * ```ts
- * useToggleTheme(); // light -> dark, dark -> light
+ * onToggleTheme(); // light -> dark, dark -> light
  * ```
  */
-export const useToggleTheme = (): void => {
+export const onToggleTheme = (): void => {
 	const current = getResolved();
-	useSetThemeMode(current === "light" ? "dark" : "light");
+	onSetThemeMode(current === "light" ? "dark" : "light");
 };
 
 /**
@@ -210,12 +205,12 @@ export const useToggleTheme = (): void => {
  *
  * @example
  * ```ts
- * useResetTheme();
+ * onResetTheme();
  * ```
  */
-export const useResetTheme = (): void => {
+export const onResetTheme = (): void => {
 	if (!isBrowser()) return;
-	useRemoveStorage(storageKey);
+	onRemoveStorage(storageKey);
 	mode = "system";
 	applyTheme();
 };
@@ -226,10 +221,10 @@ export const useResetTheme = (): void => {
  *
  * @example
  * ```ts
- * useDestroyTheme();
+ * onDestroyTheme();
  * ```
  */
-export const useDestroyTheme = (): void => {
+export const onDestroyTheme = (): void => {
 	if (cleanMediaQueryListener) {
 		cleanMediaQueryListener();
 		cleanMediaQueryListener = null;

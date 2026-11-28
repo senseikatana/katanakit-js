@@ -1,9 +1,9 @@
 import { DestroyRef, inject, type Signal, signal } from "@angular/core";
 
-import { useFetch } from "@/core/services/http.service.js";
+import { onFetch } from "@/core/services/http.service.js";
 import type { ApiError, UrlOptions } from "@/types/index.js";
 
-/** Reactive state exposed by the {@link useRequest} factory (Angular signals). */
+/** Reactive state exposed by the {@link onRequest} factory (Angular signals). */
 export interface RequestState<T = unknown> {
 	data: Signal<T | null>;
 	error: Signal<ApiError | null>;
@@ -19,7 +19,7 @@ export interface RequestState<T = unknown> {
  * constructor, or service) so it can abort in-flight requests via `DestroyRef`.
  * Stale responses are ignored via a request version counter.
  *
- * @param apiName - Name of the registered API (see `useInitApis`).
+ * @param apiName - Name of the registered API (see `onInitApis`).
  * @param endpointName - Name of the endpoint inside that API.
  * @param options - Optional `UrlOptions` (path/query params).
  * @returns Signals `{ data, error, loading }` plus `refetch`.
@@ -27,17 +27,17 @@ export interface RequestState<T = unknown> {
  * @example
  * ```ts
  * import { Component } from "@angular/core";
- * import { useRequest } from "katanakit-js/adapters/angular";
+ * import { onRequest } from "katanakit-js/adapters/angular";
  *
  * @Component({ selector: "app-pokemon", template: `@if (loading()) { Loading… } @else { {{ data()?.name }} }` })
  * export class PokemonComponent {
- *   readonly result = useRequest<{ name: string }>("pokeapi", "pokemonById", { params: { id: 25 } });
+ *   readonly result = onRequest<{ name: string }>("pokeapi", "pokemonById", { params: { id: 25 } });
  *   readonly data = this.result.data;
  *   readonly loading = this.result.loading;
  * }
  * ```
  */
-export function useRequest<T>(
+export function onRequest<T>(
 	apiName: string,
 	endpointName: string,
 	options?: UrlOptions,
@@ -61,7 +61,7 @@ export function useRequest<T>(
 		loading.set(true);
 		error.set(null);
 
-		const result = await useFetch<T>(apiName, endpointName, {
+		const result = await onFetch<T>(apiName, endpointName, {
 			method: "GET",
 			...options,
 			signal: next.signal,

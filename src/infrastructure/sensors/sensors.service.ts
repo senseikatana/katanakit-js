@@ -1,4 +1,4 @@
-import { useLogger } from "@/core/services/logger.service.js";
+import { onLogger } from "@/core/services/logger.service.js";
 import type { BatteryManager, GeoPosition } from "@/types/index.js";
 
 // ============================================================
@@ -26,24 +26,24 @@ function isBrowser(): boolean {
  *
  * @example
  * ```ts
- * const stream = await useGetMediaStream({ video: true, audio: false });
+ * const stream = await onGetMediaStream({ video: true, audio: false });
  * if (stream) {
  *   videoElement.srcObject = stream;
  * }
  * ```
  */
-export async function useGetMediaStream(
+export async function onGetMediaStream(
 	constraints: MediaStreamConstraints = { video: true, audio: true },
 ): Promise<MediaStream | null> {
 	if (!isBrowser() || !navigator.mediaDevices?.getUserMedia) {
-		useLogger("[getMediaStream] API not supported in this environment.", undefined, "warn");
+		onLogger("[getMediaStream] API not supported in this environment.", undefined, "warn");
 		return null;
 	}
 
 	try {
 		return await navigator.mediaDevices.getUserMedia(constraints);
 	} catch (error) {
-		useLogger("[getMediaStream] Permission denied or error:", error, "error");
+		onLogger("[getMediaStream] Permission denied or error:", error, "error");
 		return null;
 	}
 }
@@ -55,12 +55,12 @@ export async function useGetMediaStream(
  *
  * @example
  * ```ts
- * const stream = await useGetMediaStream();
+ * const stream = await onGetMediaStream();
  * // ... use stream ...
- * useStopMediaStream(stream);
+ * onStopMediaStream(stream);
  * ```
  */
-export function useStopMediaStream(stream: MediaStream | null): void {
+export function onStopMediaStream(stream: MediaStream | null): void {
 	if (stream) {
 		for (const track of stream.getTracks()) {
 			track.stop();
@@ -75,11 +75,11 @@ export function useStopMediaStream(stream: MediaStream | null): void {
  *
  * @example
  * ```ts
- * const selfieStream = await useGetFrontCamera();
+ * const selfieStream = await onGetFrontCamera();
  * ```
  */
-export async function useGetFrontCamera(): Promise<MediaStream | null> {
-	return useGetMediaStream({ video: { facingMode: "user" }, audio: false });
+export async function onGetFrontCamera(): Promise<MediaStream | null> {
+	return onGetMediaStream({ video: { facingMode: "user" }, audio: false });
 }
 
 /**
@@ -89,11 +89,11 @@ export async function useGetFrontCamera(): Promise<MediaStream | null> {
  *
  * @example
  * ```ts
- * const rearStream = await useGetBackCamera();
+ * const rearStream = await onGetBackCamera();
  * ```
  */
-export async function useGetBackCamera(): Promise<MediaStream | null> {
-	return useGetMediaStream({ video: { facingMode: "environment" }, audio: false });
+export async function onGetBackCamera(): Promise<MediaStream | null> {
+	return onGetMediaStream({ video: { facingMode: "environment" }, audio: false });
 }
 
 // ============================================================
@@ -108,11 +108,11 @@ export async function useGetBackCamera(): Promise<MediaStream | null> {
  *
  * @example
  * ```ts
- * const pos = await useGetGeolocation({ enableHighAccuracy: true });
+ * const pos = await onGetGeolocation({ enableHighAccuracy: true });
  * if (pos) console.log(`${pos.lat}, ${pos.lng}`);
  * ```
  */
-export async function useGetGeolocation(options?: PositionOptions): Promise<GeoPosition | null> {
+export async function onGetGeolocation(options?: PositionOptions): Promise<GeoPosition | null> {
 	if (!isBrowser() || !navigator.geolocation) return null;
 
 	return new Promise((resolve) => {
@@ -125,7 +125,7 @@ export async function useGetGeolocation(options?: PositionOptions): Promise<GeoP
 				});
 			},
 			(error) => {
-				useLogger("[getGeolocation] Error:", error.message, "error");
+				onLogger("[getGeolocation] Error:", error.message, "error");
 				resolve(null);
 			},
 			{ enableHighAccuracy: true, timeout: 10000, ...options },
@@ -142,14 +142,14 @@ export async function useGetGeolocation(options?: PositionOptions): Promise<GeoP
  *
  * @example
  * ```ts
- * const stop = useWatchGeolocation((pos) => {
+ * const stop = onWatchGeolocation((pos) => {
  *   console.log("Moved to", pos.lat, pos.lng);
  * });
  * // later:
  * stop?.();
  * ```
  */
-export function useWatchGeolocation(
+export function onWatchGeolocation(
 	callback: (position: GeoPosition) => void,
 	options?: PositionOptions,
 ): (() => void) | null {
@@ -164,7 +164,7 @@ export function useWatchGeolocation(
 			});
 		},
 		(error) => {
-			useLogger("[watchGeolocation] Error:", error.message, "error");
+			onLogger("[watchGeolocation] Error:", error.message, "error");
 		},
 		{ enableHighAccuracy: true, ...options },
 	);
@@ -183,13 +183,13 @@ export function useWatchGeolocation(
  *
  * @example
  * ```ts
- * const granted = await useRequestMotionPermission();
+ * const granted = await onRequestMotionPermission();
  * if (granted) {
- *   useOnDeviceOrientation((e) => console.log(e.alpha, e.beta));
+ *   onOnDeviceOrientation((e) => console.log(e.alpha, e.beta));
  * }
  * ```
  */
-export async function useRequestMotionPermission(): Promise<boolean> {
+export async function onRequestMotionPermission(): Promise<boolean> {
 	if (!isBrowser()) return false;
 
 	if (typeof DeviceOrientationEvent === "undefined") {
@@ -205,7 +205,7 @@ export async function useRequestMotionPermission(): Promise<boolean> {
 			const response = await DeviceOrientationEventExtended.requestPermission();
 			return response === "granted";
 		} catch (error) {
-			useLogger("[requestMotionPermission] Error:", error, "error");
+			onLogger("[requestMotionPermission] Error:", error, "error");
 			return false;
 		}
 	}
@@ -221,12 +221,12 @@ export async function useRequestMotionPermission(): Promise<boolean> {
  *
  * @example
  * ```ts
- * const off = useOnDeviceOrientation((e) => {
+ * const off = onOnDeviceOrientation((e) => {
  *   console.log("Alpha:", e.alpha);
  * });
  * ```
  */
-export function useOnDeviceOrientation(
+export function onOnDeviceOrientation(
 	callback: (event: DeviceOrientationEvent) => void,
 ): (() => void) | null {
 	if (!isBrowser() || typeof DeviceOrientationEvent === "undefined") return null;
@@ -246,12 +246,12 @@ export function useOnDeviceOrientation(
  *
  * @example
  * ```ts
- * const off = useOnDeviceMotion((e) => {
+ * const off = onOnDeviceMotion((e) => {
  *   console.log("Acceleration:", e.acceleration);
  * });
  * ```
  */
-export function useOnDeviceMotion(
+export function onOnDeviceMotion(
 	callback: (event: DeviceMotionEvent) => void,
 ): (() => void) | null {
 	if (!isBrowser()) return null;
@@ -275,11 +275,11 @@ export function useOnDeviceMotion(
  *
  * @example
  * ```ts
- * useVibrate(200);           // vibrate 200 ms
- * useVibrate([100, 50, 100]); // vibrate, pause, vibrate
+ * onVibrate(200);           // vibrate 200 ms
+ * onVibrate([100, 50, 100]); // vibrate, pause, vibrate
  * ```
  */
-export function useVibrate(pattern: number | number[]): boolean {
+export function onVibrate(pattern: number | number[]): boolean {
 	if (isBrowser() && "vibrate" in navigator) {
 		return navigator.vibrate(pattern);
 	}
@@ -291,8 +291,8 @@ export function useVibrate(pattern: number | number[]): boolean {
  *
  * @returns `true` if the call succeeded.
  */
-export function useStopVibration(): boolean {
-	return useVibrate(0);
+export function onStopVibration(): boolean {
+	return onVibrate(0);
 }
 
 // ============================================================
@@ -306,13 +306,13 @@ export function useStopVibration(): boolean {
  *
  * @example
  * ```ts
- * const battery = await useGetBattery();
+ * const battery = await onGetBattery();
  * if (battery) {
  *   console.log(`${Math.round(battery.level * 100)}%`);
  * }
  * ```
  */
-export async function useGetBattery(): Promise<BatteryManager | null> {
+export async function onGetBattery(): Promise<BatteryManager | null> {
 	if (!isBrowser()) return null;
 
 	const nav = navigator as Navigator & {
@@ -324,7 +324,7 @@ export async function useGetBattery(): Promise<BatteryManager | null> {
 	try {
 		return await nav.getBattery();
 	} catch (error) {
-		useLogger("[getBattery] Error:", error, "error");
+		onLogger("[getBattery] Error:", error, "error");
 		return null;
 	}
 }

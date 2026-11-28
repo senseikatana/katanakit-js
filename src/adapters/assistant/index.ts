@@ -1,1 +1,1 @@
-export { useCreateAssistantRouter, useStartAssistant } from "./assistant.service.js";
+export { onCreateAssistantRouter, onStartAssistant } from "./assistant.service.js";

@@ -48,23 +48,23 @@ export type AuthResult<T> = SafeResult<T, AuthError>;
  *
  * @example Vue / Nuxt — `lib/auth-client.ts`
  * ```ts
- * import { useAuthClient } from "katanakit-js/adapters/better-auth";
+ * import { onAuthClient } from "katanakit-js/adapters/better-auth";
  *
- * export const authClient = await useAuthClient({ framework: "vue" });
- * export const { signIn, signUp, signOut, useSession } = authClient;
+ * export const authClient = await onAuthClient({ framework: "vue" });
+ * export const { signIn, signUp, signOut, onSession } = authClient;
  * ```
  *
  * @example React
  * ```ts
- * const authClient = await useAuthClient({ framework: "react", baseURL: "https://auth.example.com" });
+ * const authClient = await onAuthClient({ framework: "react", baseURL: "https://auth.example.com" });
  * ```
  *
  * @example Vanilla (Astro island-free pages, plain `<script>`)
  * ```ts
- * const authClient = await useAuthClient();
+ * const authClient = await onAuthClient();
  * ```
  */
-export async function useAuthClient<F extends AuthFramework = "vanilla">(
+export async function onAuthClient<F extends AuthFramework = "vanilla">(
 	options?: AuthClientOptions<F>,
 ): Promise<AuthResult<AuthClientFor<F>>> {
 	const { framework, ...clientOptions } = (options ?? {}) as AuthClientOptions<F> & {

@@ -36,10 +36,10 @@
  * ## Usage
  *
  * ```ts
- * import { usePrismaClient } from "katanakit-js/prisma";
+ * import { onPrismaClient } from "katanakit-js/prisma";
  *
  * // Get the singleton client
- * const db = usePrismaClient();
+ * const db = onPrismaClient();
  *
  * // Query using Prisma Next API
  * const accounts = await db.orm.public.Account.findMany();
@@ -70,20 +70,20 @@ let client: ReturnType<typeof postgres<Contract>> | null = null;
  * @example
  * ```ts
  * // Basic usage (reads DATABASE_URL from env)
- * const db = usePrismaClient();
+ * const db = onPrismaClient();
  * const accounts = await db.orm.public.Account.findMany();
 
  * // With custom URL
- * const db = usePrismaClient("postgresql://localhost:5432/test");
+ * const db = onPrismaClient("postgresql://localhost:5432/test");
  * const posts = await db.orm.public.Post.findMany();
  * ```
  */
-export function usePrismaClient(datasourceUrl?: string): ReturnType<typeof postgres<Contract>> {
+export function onPrismaClient(datasourceUrl?: string): ReturnType<typeof postgres<Contract>> {
 	if (!client) {
 		const url = datasourceUrl ?? process.env.DATABASE_URL;
 		if (!url) {
 			throw new Error(
-				"[usePrismaClient] DATABASE_URL is not set. Export it in the environment (Bun and `node --env-file=.env` read .env) or pass a URL.",
+				"[onPrismaClient] DATABASE_URL is not set. Export it in the environment (Bun and `node --env-file=.env` read .env) or pass a URL.",
 			);
 		}
 		client = postgres<Contract>({

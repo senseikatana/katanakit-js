@@ -51,7 +51,7 @@ export type AuthRequestLike = Request | Headers | { headers: Headers };
  * const nationalId: IAuthProvider = {
  *   provider: "dni",
  *   methods: ["password"],
- *   async useResolve(input) {
+ *   async resolve(input) {
  *     const token = bearer(input);
  *     if (!token) return { data: null, error: null, ok: true };
  *     const person = await registry.lookup(token);
@@ -72,7 +72,7 @@ export interface IAuthProvider {
 	 */
 	readonly methods?: readonly string[];
 	/** Resolves the caller. Returns `null` data for an anonymous request. */
-	useResolve(input: AuthRequestLike): Promise<AuthResult<Principal | null>>;
+	resolve(input: AuthRequestLike): Promise<AuthResult<Principal | null>>;
 }
 
 /* -------------------------------------------------------------------------- */
@@ -91,10 +91,10 @@ export interface IAuthProvider {
 export class AuthService {
 	private static instance: AuthService;
 
-	private providers: Map<string, IAuthProvider>;
+	private registry: Map<string, IAuthProvider>;
 
 	private constructor() {
-		this.providers = new Map();
+		this.registry = new Map();
 	}
 
 	/** The shared instance. */
@@ -109,23 +109,23 @@ export class AuthService {
 	}
 
 	/** Registers a provider, replacing any previous one with the same id. */
-	useRegister(provider: IAuthProvider): void {
-		this.providers.set(provider.provider, provider);
+	register(provider: IAuthProvider): void {
+		this.registry.set(provider.provider, provider);
 	}
 
 	/** Whether a provider id is registered. */
-	useHas(provider: string): boolean {
-		return this.providers.has(provider);
+	has(provider: string): boolean {
+		return this.registry.has(provider);
 	}
 
 	/** Registered provider ids, in registration order. */
-	useProviders(): string[] {
-		return [...this.providers.keys()];
+	providers(): string[] {
+		return [...this.registry.keys()];
 	}
 
 	/** Removes a provider. Returns whether it was there. */
-	useUnregister(provider: string): boolean {
-		return this.providers.delete(provider);
+	unregister(provider: string): boolean {
+		return this.registry.delete(provider);
 	}
 
 	/**
@@ -135,20 +135,20 @@ export class AuthService {
 	 * visitor — it returns `ok: false` so a typo cannot quietly turn a guarded
 	 * route into a public one.
 	 */
-	async useResolve(provider: string, input: AuthRequestLike): Promise<AuthResult<Principal | null>> {
-		const found = this.providers.get(provider);
+	async resolve(provider: string, input: AuthRequestLike): Promise<AuthResult<Principal | null>> {
+		const found = this.registry.get(provider);
 		if (!found) {
 			return {
 				data: null,
 				error: {
 					message: `[AuthService] unknown provider "${provider}" — registered: ${
-						this.useProviders().join(", ") || "none"
+						this.providers().join(", ") || "none"
 					}`,
 				},
 				ok: false,
 			};
 		}
-		return found.useResolve(input);
+		return found.resolve(input);
 	}
 }
 
@@ -168,7 +168,7 @@ export class AuthService {
  *
  * @example
  * ```ts
- * const subject = await useResolveSubject(
+ * const subject = await resolveSubject(
  *   "better-auth",
  *   request,
  *   (principal) => directory.rolesFor(principal.subject),
@@ -178,20 +178,20 @@ export class AuthService {
  * // subject.data is now an AccessSubject
  * ```
  */
-export async function useResolveSubject(
+export async function resolveSubject(
 	provider: string,
 	input: AuthRequestLike,
-	useRoles: (principal: Principal) => AccessRole[] | Promise<AccessRole[]>,
+	onRoles: (principal: Principal) => AccessRole[] | Promise<AccessRole[]>,
 	auth?: AuthService,
 ): Promise<AuthResult<AccessSubject | null>> {
 	const service = auth ?? AuthService.getInstance();
 
-	const resolved = await service.useResolve(provider, input);
+	const resolved = await service.resolve(provider, input);
 	if (!resolved.ok) return { data: null, error: resolved.error, ok: false };
 	if (resolved.data === null) return { data: null, error: null, ok: true };
 
 	try {
-		const roles = await useRoles(resolved.data);
+		const roles = await onRoles(resolved.data);
 		return {
 			data: {
 				id: resolved.data.subject,
@@ -227,7 +227,7 @@ export async function useResolveSubject(
  * Returns `null` for a missing *or malformed* header rather than an empty
  * string, so a caller cannot mistake "no credential" for "empty credential".
  */
-export function useBearerToken(input: AuthRequestLike): string | null {
+export function onBearerToken(input: AuthRequestLike): string | null {
 	const headers =
 		input instanceof Headers
 			? input
@@ -241,3 +241,5 @@ export function useBearerToken(input: AuthRequestLike): string | null {
 	const match = /^Bearer\s+(.+)$/i.exec(authorization.trim());
 	return match ? match[1]?.trim() || null : null;
 }
+
+export { resolveSubject as onResolveSubject };

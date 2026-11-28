@@ -3,16 +3,16 @@
  * Framework-agnostic — reuse in Vanilla, Astro, Vue/React SPAs, Express, etc.
  *
  * Prefer defining your own `siteConfig` in the consuming app.
- * This default is only a demo / fallback for {@link useSeoMeta}.
+ * This default is only a demo / fallback for {@link onSeoMeta}.
  *
- * Do not import `useSeoMeta` here — that creates a circular dependency
+ * Do not import `onSeoMeta` here — that creates a circular dependency
  * (`seo.service` imports `siteConfig` as defaults).
  */
 
 export interface SiteConfig {
 	/** Base URL of the site (no trailing slash). */
 	site: string;
-	/** Site brand title (not the page `<title>` — that is `title` on useSeoMeta). */
+	/** Site brand title (not the page `<title>` — that is `title` on onSeoMeta). */
 	title: string;
 	/** Default meta description. */
 	description: string;
@@ -35,7 +35,7 @@ export interface SiteConfig {
 		noindex: boolean;
 		canonical: boolean;
 		openGraph: boolean;
-		/** Enables Twitter/X card metadata in `useSeoMeta`. */
+		/** Enables Twitter/X card metadata in `onSeoMeta`. */
 		twitterCard: boolean;
 		jsonLd: boolean;
 	};

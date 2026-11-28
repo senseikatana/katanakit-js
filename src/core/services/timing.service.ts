@@ -1,6 +1,6 @@
 import type { IntervalControl, TimeoutControl } from "@/types/index.js";
 
-import { useLogger } from "./logger.service.js";
+import { onLogger } from "./logger.service.js";
 
 type TimerId = ReturnType<typeof setTimeout>;
 
@@ -28,9 +28,9 @@ interface IntervalState {
  *
  * @example
  * ```ts
- * import { useSetTimeout } from "katanakit-js";
+ * import { onSetTimeout } from "katanakit-js";
  *
- * const { promise, cancel } = useSetTimeout(() => 42, 1000);
+ * const { promise, cancel } = onSetTimeout(() => 42, 1000);
  * cancel(); // rejects the promise with "Timeout cancelled"
  * ```
  */
@@ -59,11 +59,11 @@ export class TimingService {
 	 *
 	 * @example
 	 * ```ts
-	 * const { promise, cancel } = useSetTimeout(() => 42, 1000);
+	 * const { promise, cancel } = onSetTimeout(() => 42, 1000);
 	 * cancel(); // rejects the promise with "Timeout cancelled"
 	 * ```
 	 */
-	useSetTimeout<T>(callback: () => T | Promise<T>, ms: number): TimeoutControl<T> {
+	onSetTimeout<T>(callback: () => T | Promise<T>, ms: number): TimeoutControl<T> {
 		let timerId: TimerId | undefined;
 		let isCancelled = false;
 		let rejectFn: ((reason?: unknown) => void) | undefined;
@@ -105,7 +105,7 @@ export class TimingService {
 		try {
 			await callback();
 		} catch (error) {
-			useLogger("[interval] Callback error:", error, "error");
+			onLogger("[interval] Callback error:", error, "error");
 		} finally {
 			state.isExecuting = false;
 		}
@@ -137,13 +137,13 @@ export class TimingService {
 	 *
 	 * @example
 	 * ```ts
-	 * const timer = useInterval(() => console.log("tick"), 1000);
+	 * const timer = onInterval(() => console.log("tick"), 1000);
 	 * setTimeout(() => timer.pause(), 3000);
 	 * setTimeout(() => timer.resume(), 5000);
 	 * setTimeout(() => timer.stop(), 10000);
 	 * ```
 	 */
-	useInterval(callback: () => void | Promise<void>, ms: number, immediate = false): IntervalControl {
+	onInterval(callback: () => void | Promise<void>, ms: number, immediate = false): IntervalControl {
 		const state: IntervalState = {
 			timerId: null,
 			isPaused: false,
@@ -197,11 +197,11 @@ export class TimingService {
 	 *
 	 * @example
 	 * ```ts
-	 * const debouncedSearch = useDebounce(fetchResults, 300);
+	 * const debouncedSearch = onDebounce(fetchResults, 300);
 	 * input.addEventListener("input", () => debouncedSearch(input.value));
 	 * ```
 	 */
-	useDebounce<T extends (...args: unknown[]) => unknown>(
+	onDebounce<T extends (...args: unknown[]) => unknown>(
 		func: T,
 		delayMs: number,
 	): (...args: Parameters<T>) => void {
@@ -216,7 +216,7 @@ export class TimingService {
 				try {
 					func(...args);
 				} catch (error) {
-					useLogger("[debounce] Callback error:", error, "error");
+					onLogger("[debounce] Callback error:", error, "error");
 				}
 				timeoutId = undefined;
 			}, delayMs);
@@ -235,14 +235,14 @@ export class TimingService {
 	 *
 	 * @example
 	 * ```ts
-	 * const save = useDebounceImmediate(submitForm, 500);
+	 * const save = onDebounceImmediate(submitForm, 500);
 	 * save("a"); // fires immediately
 	 * save("b"); // queued
 	 * save("c"); // queued (replaces "b")
 	 * // after 500ms of quiet: fires with "c"
 	 * ```
 	 */
-	useDebounceImmediate<T extends (...args: unknown[]) => unknown>(
+	onDebounceImmediate<T extends (...args: unknown[]) => unknown>(
 		func: T,
 		delayMs: number,
 	): (...args: Parameters<T>) => void {
@@ -259,7 +259,7 @@ export class TimingService {
 				try {
 					func(...args);
 				} catch (error) {
-					useLogger("[debounceImmediate] Callback error:", error, "error");
+					onLogger("[debounceImmediate] Callback error:", error, "error");
 				}
 			}
 
@@ -272,7 +272,7 @@ export class TimingService {
 					try {
 						func(...lastArgs);
 					} catch (error) {
-						useLogger("[debounceImmediate] Callback error:", error, "error");
+						onLogger("[debounceImmediate] Callback error:", error, "error");
 					}
 				}
 				invoked = false;
@@ -293,11 +293,11 @@ export class TimingService {
 	 *
 	 * @example
 	 * ```ts
-	 * const throttledScroll = useThrottle(onScroll, 100);
+	 * const throttledScroll = onThrottle(onScroll, 100);
 	 * window.addEventListener("scroll", throttledScroll);
 	 * ```
 	 */
-	useThrottle<T extends (...args: unknown[]) => unknown>(
+	onThrottle<T extends (...args: unknown[]) => unknown>(
 		func: T,
 		limitMs: number,
 	): (...args: Parameters<T>) => void {
@@ -308,7 +308,7 @@ export class TimingService {
 				try {
 					func(...args);
 				} catch (error) {
-					useLogger("[throttle] Callback error:", error, "error");
+					onLogger("[throttle] Callback error:", error, "error");
 				}
 				inThrottle = true;
 				setTimeout(() => {
@@ -329,11 +329,11 @@ export class TimingService {
 	 *
 	 * @example
 	 * ```ts
-	 * const throttledResize = useThrottleTrailing(onResize, 200);
+	 * const throttledResize = onThrottleTrailing(onResize, 200);
 	 * window.addEventListener("resize", throttledResize);
 	 * ```
 	 */
-	useThrottleTrailing<T extends (...args: unknown[]) => unknown>(
+	onThrottleTrailing<T extends (...args: unknown[]) => unknown>(
 		func: T,
 		limitMs: number,
 	): (...args: Parameters<T>) => void {
@@ -345,7 +345,7 @@ export class TimingService {
 				try {
 					func(...args);
 				} catch (error) {
-					useLogger("[throttleTrailing] Callback error:", error, "error");
+					onLogger("[throttleTrailing] Callback error:", error, "error");
 				}
 				inThrottle = true;
 				lastArgs = null;
@@ -356,7 +356,7 @@ export class TimingService {
 						try {
 							func(...lastArgs);
 						} catch (error) {
-							useLogger("[throttleTrailing] Callback error:", error, "error");
+							onLogger("[throttleTrailing] Callback error:", error, "error");
 						}
 					}
 				}, limitMs);
@@ -378,11 +378,11 @@ export class TimingService {
 	 *
 	 * @example
 	 * ```ts
-	 * await useRepeat((i) => console.log(`Attempt ${i + 1}`), 3, 1000);
+	 * await onRepeat((i) => console.log(`Attempt ${i + 1}`), 3, 1000);
 	 * // Attempt 1 ... (1s) ... Attempt 2 ... (1s) ... Attempt 3
 	 * ```
 	 */
-	async useRepeat(
+	async onRepeat(
 		callback: (iteration: number) => void | Promise<void>,
 		iterations: number,
 		delayMs = 0,
@@ -391,7 +391,7 @@ export class TimingService {
 			try {
 				await callback(i);
 			} catch (error) {
-				useLogger("[repeat] Callback error:", error, "error");
+				onLogger("[repeat] Callback error:", error, "error");
 			}
 
 			if (i < iterations - 1 && delayMs > 0) {
@@ -415,13 +415,13 @@ export class TimingService {
 	 * @example
 	 * ```ts
 	 * try {
-	 *   const data = await useRace(fetch("/api"), 5000);
+	 *   const data = await onRace(fetch("/api"), 5000);
 	 * } catch (e) {
 	 *   console.error(e); // "Operation timed out"
 	 * }
 	 * ```
 	 */
-	async useRace<T>(
+	async onRace<T>(
 		promise: Promise<T>,
 		timeoutMs: number,
 		errorMessage = "Operation timed out",
@@ -448,66 +448,66 @@ export class TimingService {
 	}
 }
 
-/** Cancellable delayed execution. See {@link TimingService.useSetTimeout}. */
-export function useSetTimeout<T>(callback: () => T | Promise<T>, ms: number): TimeoutControl<T> {
-	return TimingService.getInstance().useSetTimeout<T>(callback, ms);
+/** Cancellable delayed execution. See {@link TimingService.onSetTimeout}. */
+export function onSetTimeout<T>(callback: () => T | Promise<T>, ms: number): TimeoutControl<T> {
+	return TimingService.getInstance().onSetTimeout<T>(callback, ms);
 }
 
-/** Interval with pause/resume/stop controls. See {@link TimingService.useInterval}. */
-export function useInterval(
+/** Interval with pause/resume/stop controls. See {@link TimingService.onInterval}. */
+export function onInterval(
 	callback: () => void | Promise<void>,
 	ms: number,
 	immediate = false,
 ): IntervalControl {
-	return TimingService.getInstance().useInterval(callback, ms, immediate);
+	return TimingService.getInstance().onInterval(callback, ms, immediate);
 }
 
-/** Trailing-edge debounce. See {@link TimingService.useDebounce}. */
-export function useDebounce<T extends (...args: unknown[]) => unknown>(
+/** Trailing-edge debounce. See {@link TimingService.onDebounce}. */
+export function onDebounce<T extends (...args: unknown[]) => unknown>(
 	func: T,
 	delayMs: number,
 ): (...args: Parameters<T>) => void {
-	return TimingService.getInstance().useDebounce<T>(func, delayMs);
+	return TimingService.getInstance().onDebounce<T>(func, delayMs);
 }
 
-/** Leading-edge debounce. See {@link TimingService.useDebounceImmediate}. */
-export function useDebounceImmediate<T extends (...args: unknown[]) => unknown>(
+/** Leading-edge debounce. See {@link TimingService.onDebounceImmediate}. */
+export function onDebounceImmediate<T extends (...args: unknown[]) => unknown>(
 	func: T,
 	delayMs: number,
 ): (...args: Parameters<T>) => void {
-	return TimingService.getInstance().useDebounceImmediate<T>(func, delayMs);
+	return TimingService.getInstance().onDebounceImmediate<T>(func, delayMs);
 }
 
-/** Leading-edge throttle. See {@link TimingService.useThrottle}. */
-export function useThrottle<T extends (...args: unknown[]) => unknown>(
+/** Leading-edge throttle. See {@link TimingService.onThrottle}. */
+export function onThrottle<T extends (...args: unknown[]) => unknown>(
 	func: T,
 	limitMs: number,
 ): (...args: Parameters<T>) => void {
-	return TimingService.getInstance().useThrottle<T>(func, limitMs);
+	return TimingService.getInstance().onThrottle<T>(func, limitMs);
 }
 
-/** Throttle with a trailing invocation. See {@link TimingService.useThrottleTrailing}. */
-export function useThrottleTrailing<T extends (...args: unknown[]) => unknown>(
+/** Throttle with a trailing invocation. See {@link TimingService.onThrottleTrailing}. */
+export function onThrottleTrailing<T extends (...args: unknown[]) => unknown>(
 	func: T,
 	limitMs: number,
 ): (...args: Parameters<T>) => void {
-	return TimingService.getInstance().useThrottleTrailing<T>(func, limitMs);
+	return TimingService.getInstance().onThrottleTrailing<T>(func, limitMs);
 }
 
-/** Repeats a callback with an optional delay. See {@link TimingService.useRepeat}. */
-export async function useRepeat(
+/** Repeats a callback with an optional delay. See {@link TimingService.onRepeat}. */
+export async function onRepeat(
 	callback: (iteration: number) => void | Promise<void>,
 	iterations: number,
 	delayMs = 0,
 ): Promise<void> {
-	return TimingService.getInstance().useRepeat(callback, iterations, delayMs);
+	return TimingService.getInstance().onRepeat(callback, iterations, delayMs);
 }
 
-/** Races a promise against a timeout. See {@link TimingService.useRace}. */
-export async function useRace<T>(
+/** Races a promise against a timeout. See {@link TimingService.onRace}. */
+export async function onRace<T>(
 	promise: Promise<T>,
 	timeoutMs: number,
 	errorMessage = "Operation timed out",
 ): Promise<T> {
-	return TimingService.getInstance().useRace<T>(promise, timeoutMs, errorMessage);
+	return TimingService.getInstance().onRace<T>(promise, timeoutMs, errorMessage);
 }

@@ -1,7 +1,7 @@
 import { createAdminClient, createClient, type InsForgeClient } from "@insforge/sdk";
 
-import { useSplitConfig } from "@/core/services/utils.service.js";
-import { useValidate } from "@/core/services/validation.service.js";
+import { onSplitConfig } from "@/core/services/utils.service.js";
+import { onValidate } from "@/core/services/validation.service.js";
 import {
 	IfBucketSchema,
 	IfConfigSchema,
@@ -181,8 +181,8 @@ function scopedDatabase(database: unknown, schema?: string): IfDatabaseModule {
  * @example
  * ```ts
  * const insforge = InsForgeService.getInstance();
- * insforge.useInit({ baseUrl: "https://app.insforge.app", anonKey: "…" });
- * const result = await insforge.useSelect({ table: "posts" });
+ * insforge.onInit({ baseUrl: "https://app.insforge.app", anonKey: "…" });
+ * const result = await insforge.onSelect({ table: "posts" });
  * ```
  */
 export class InsForgeService {
@@ -191,9 +191,7 @@ export class InsForgeService {
 	/** InsForge client. InsForge is the database fallback, not the default. */
 	private client: InsForgeClient | null = null;
 
-	/**
-	 * Constructor privado - enforce singleton.
-	 */
+	/** Constructor privado - enforce singleton. */
 	private constructor() {}
 
 	/**
@@ -217,11 +215,11 @@ export class InsForgeService {
 	 *
 	 * @example
 	 * ```ts
-	 * InsForgeService.getInstance().useInit({ baseUrl: "https://app.insforge.app", anonKey: "…" });
+	 * InsForgeService.getInstance().onInit({ baseUrl: "https://app.insforge.app", anonKey: "…" });
 	 * ```
 	 */
-	useInit(config: IfConfig): void {
-		const parsed = useValidate(IfConfigSchema, config);
+	onInit(config: IfConfig): void {
+		const parsed = onValidate(IfConfigSchema, config);
 		if (!parsed.ok) {
 			throw new Error(`[InsForge] Invalid config: ${parsed.error.message}`);
 		}
@@ -237,12 +235,12 @@ export class InsForgeService {
 	}
 
 	/**
-	 * Returns the initialized client (or `null` before `useInit`).
+	 * Returns the initialized client (or `null` before `onInit`).
 	 * Exposed for advanced use - the wrappers cover the supported surface.
 	 *
 	 * @returns The InsForge client or `null`.
 	 */
-	useGetClient(): InsForgeClient | null {
+	onGetClient(): InsForgeClient | null {
 		return this.client;
 	}
 
@@ -252,8 +250,8 @@ export class InsForgeService {
 	 * @param query - Table, columns, filters, order, limit and offset.
 	 * @returns Safe Result with the rows.
 	 */
-	async useSelect<T = Record<string, unknown>>(query: IfTableQuery): Promise<FetchResult<T[]>> {
-		const parsed = useValidate(IfTableQuerySchema, query);
+	async onSelect<T = Record<string, unknown>>(query: IfTableQuery): Promise<FetchResult<T[]>> {
+		const parsed = onValidate(IfTableQuerySchema, query);
 		if (!parsed.ok) return invalidInput<T[]>(parsed);
 		if (!this.client) return notConfigured<T[]>();
 
@@ -286,14 +284,14 @@ export class InsForgeService {
 	 * @param schema - Optional schema override.
 	 * @returns Safe Result with the inserted rows.
 	 */
-	async useInsert<T = Record<string, unknown>>(
+	async onInsert<T = Record<string, unknown>>(
 		table: string,
 		rows: IfInsertRows,
 		schema?: string,
 	): Promise<FetchResult<T[]>> {
-		const tableParsed = useValidate(IfTableNameSchema, table);
+		const tableParsed = onValidate(IfTableNameSchema, table);
 		if (!tableParsed.ok) return invalidInput<T[]>(tableParsed);
-		const rowsParsed = useValidate(IfInsertRowsSchema, rows);
+		const rowsParsed = onValidate(IfInsertRowsSchema, rows);
 		if (!rowsParsed.ok) return invalidInput<T[]>(rowsParsed);
 		if (!this.client) return notConfigured<T[]>();
 
@@ -315,13 +313,13 @@ export class InsForgeService {
 	 * @param patch - Column patch (must not be empty).
 	 * @returns Safe Result with the updated rows.
 	 */
-	async useUpdate<T = Record<string, unknown>>(
+	async onUpdate<T = Record<string, unknown>>(
 		query: IfWriteQuery,
 		patch: IfUpdatePatch,
 	): Promise<FetchResult<T[]>> {
-		const queryParsed = useValidate(IfWriteQuerySchema, query);
+		const queryParsed = onValidate(IfWriteQuerySchema, query);
 		if (!queryParsed.ok) return invalidInput<T[]>(queryParsed);
-		const patchParsed = useValidate(IfUpdatePatchSchema, patch);
+		const patchParsed = onValidate(IfUpdatePatchSchema, patch);
 		if (!patchParsed.ok) return invalidInput<T[]>(patchParsed);
 		if (Object.keys(patchParsed.data).length === 0) {
 			return {
@@ -352,8 +350,8 @@ export class InsForgeService {
 	 * @param query - Table + mandatory filters (+ optional schema).
 	 * @returns Safe Result with the deleted rows.
 	 */
-	async useDelete<T = Record<string, unknown>>(query: IfWriteQuery): Promise<FetchResult<T[]>> {
-		const parsed = useValidate(IfWriteQuerySchema, query);
+	async onDelete<T = Record<string, unknown>>(query: IfWriteQuery): Promise<FetchResult<T[]>> {
+		const parsed = onValidate(IfWriteQuerySchema, query);
 		if (!parsed.ok) return invalidInput<T[]>(parsed);
 		if (!this.client) return notConfigured<T[]>();
 
@@ -374,8 +372,8 @@ export class InsForgeService {
 	 * @param call - Function name, params and optional schema.
 	 * @returns Safe Result with the function output.
 	 */
-	async useRpc<T = unknown>(call: IfRpcCall): Promise<FetchResult<T>> {
-		const parsed = useValidate(IfRpcCallSchema, call);
+	async onRpc<T = unknown>(call: IfRpcCall): Promise<FetchResult<T>> {
+		const parsed = onValidate(IfRpcCallSchema, call);
 		if (!parsed.ok) return invalidInput<T>(parsed);
 		if (!this.client) return notConfigured<T>();
 
@@ -395,11 +393,11 @@ export class InsForgeService {
 	 * @param file - File or Blob to upload.
 	 * @returns Safe Result with the stored file metadata.
 	 */
-	async useUpload(
+	async onUpload(
 		ref: IfStorageRef,
 		file: File | Blob,
 	): Promise<FetchResult<Record<string, unknown>>> {
-		const parsed = useValidate(IfStorageRefSchema, ref);
+		const parsed = onValidate(IfStorageRefSchema, ref);
 		if (!parsed.ok) return invalidInput<Record<string, unknown>>(parsed);
 		if (!this.client) return notConfigured<Record<string, unknown>>();
 
@@ -417,8 +415,8 @@ export class InsForgeService {
 	 * @param ref - Bucket + object key.
 	 * @returns Safe Result with the file as a Blob.
 	 */
-	async useDownload(ref: IfStorageRef): Promise<FetchResult<Blob>> {
-		const parsed = useValidate(IfStorageRefSchema, ref);
+	async onDownload(ref: IfStorageRef): Promise<FetchResult<Blob>> {
+		const parsed = onValidate(IfStorageRefSchema, ref);
 		if (!parsed.ok) return invalidInput<Blob>(parsed);
 		if (!this.client) return notConfigured<Blob>();
 
@@ -447,8 +445,8 @@ export class InsForgeService {
 	 * @param ref - Bucket + object key.
 	 * @returns Safe Result with the deletion response.
 	 */
-	async useRemove(ref: IfStorageRef): Promise<FetchResult<Record<string, unknown>>> {
-		const parsed = useValidate(IfStorageRefSchema, ref);
+	async onRemove(ref: IfStorageRef): Promise<FetchResult<Record<string, unknown>>> {
+		const parsed = onValidate(IfStorageRefSchema, ref);
 		if (!parsed.ok) return invalidInput<Record<string, unknown>>(parsed);
 		if (!this.client) return notConfigured<Record<string, unknown>>();
 
@@ -467,13 +465,13 @@ export class InsForgeService {
 	 * @param options - Prefix, search, limit and offset.
 	 * @returns Safe Result with the listing.
 	 */
-	async useListObjects(
+	async onListObjects(
 		bucket: string,
 		options?: IfListOptions,
 	): Promise<FetchResult<Record<string, unknown>>> {
-		const bucketParsed = useValidate(IfBucketSchema, bucket);
+		const bucketParsed = onValidate(IfBucketSchema, bucket);
 		if (!bucketParsed.ok) return invalidInput<Record<string, unknown>>(bucketParsed);
-		const optionsParsed = useValidate(IfListOptionsSchema, options ?? {});
+		const optionsParsed = onValidate(IfListOptionsSchema, options ?? {});
 		if (!optionsParsed.ok) return invalidInput<Record<string, unknown>>(optionsParsed);
 		if (!this.client) return notConfigured<Record<string, unknown>>();
 
@@ -491,8 +489,8 @@ export class InsForgeService {
 	 * @param ref - Bucket + object key.
 	 * @returns Safe Result with `{ publicUrl }`.
 	 */
-	useGetPublicUrl(ref: IfStorageRef): FetchResult<{ publicUrl: string }> {
-		const parsed = useValidate(IfStorageRefSchema, ref);
+	onGetPublicUrl(ref: IfStorageRef): FetchResult<{ publicUrl: string }> {
+		const parsed = onValidate(IfStorageRefSchema, ref);
 		if (!parsed.ok) return invalidInput<{ publicUrl: string }>(parsed);
 		if (!this.client) return notConfigured<{ publicUrl: string }>();
 
@@ -518,8 +516,8 @@ export class InsForgeService {
 	 * @param options - Function slug + optional JSON body.
 	 * @returns Safe Result with the function response.
 	 */
-	async useInvokeFunction<T = unknown>(options: IfInvokeOptions): Promise<FetchResult<T>> {
-		const parsed = useValidate(IfInvokeOptionsSchema, options);
+	async onInvokeFunction<T = unknown>(options: IfInvokeOptions): Promise<FetchResult<T>> {
+		const parsed = onValidate(IfInvokeOptionsSchema, options);
 		if (!parsed.ok) return invalidInput<T>(parsed);
 		if (!this.client) return notConfigured<T>();
 
@@ -541,7 +539,7 @@ export class InsForgeService {
 /**
  * Registers the InsForge client and returns your methods alongside it - the
  * config-file entry point. One call is the whole setup: no separate
- * `useInitInsforge(...)` step.
+ * `onInitInsforge(...)` step.
  *
  * Prefer `apiKey` (server-only, admin) or `anonKey` (browser-safe) depending
  * on the runtime. Declare methods with `function` (never arrows) so
@@ -560,7 +558,7 @@ export class InsForgeService {
  *   baseUrl: "https://app.insforge.app",
  *   anonKey: "…",
  *   listUsers: async function () {
- *     return useIfSelect("users");
+ *     return onIfSelect("users");
  *   },
  * });
  * ```
@@ -568,9 +566,9 @@ export class InsForgeService {
 export function defineInsforgeConfig<T extends IfConfig>(
 	input: T & ThisType<ConfigFacade<T>>,
 ): ConfigFacade<T> {
-	const { config, methods } = useSplitConfig(input);
+	const { config, methods } = onSplitConfig(input);
 	// Zod strips the method entries, so the whole literal is safe to validate.
-	InsForgeService.getInstance().useInit(input as never);
+	InsForgeService.getInstance().onInit(input as never);
 	return { config, ...methods } as ConfigFacade<T>;
 }
 
@@ -580,8 +578,8 @@ export function defineInsforgeConfig<T extends IfConfig>(
  *
  * @returns The InsForge client or `null`.
  */
-export function useGetInsforgeClient(): InsForgeClient | null {
-	return InsForgeService.getInstance().useGetClient();
+export function onGetInsforgeClient(): InsForgeClient | null {
+	return InsForgeService.getInstance().onGetClient();
 }
 
 /* -------------------------------------------------------------------------- */
@@ -596,13 +594,13 @@ export function useGetInsforgeClient(): InsForgeClient | null {
  *
  * @example
  * ```ts
- * const result = await useIfSelect<Post>({ table: "posts", filters: { author_id: 7 } });
+ * const result = await onIfSelect<Post>({ table: "posts", filters: { author_id: 7 } });
  * ```
  */
-export async function useIfSelect<T = Record<string, unknown>>(
+export async function onIfSelect<T = Record<string, unknown>>(
 	query: IfTableQuery,
 ): Promise<FetchResult<T[]>> {
-	return InsForgeService.getInstance().useSelect<T>(query);
+	return InsForgeService.getInstance().onSelect<T>(query);
 }
 
 /**
@@ -613,12 +611,12 @@ export async function useIfSelect<T = Record<string, unknown>>(
  * @param schema - Optional schema override.
  * @returns Safe Result with the inserted rows.
  */
-export async function useIfInsert<T = Record<string, unknown>>(
+export async function onIfInsert<T = Record<string, unknown>>(
 	table: string,
 	rows: IfInsertRows,
 	schema?: string,
 ): Promise<FetchResult<T[]>> {
-	return InsForgeService.getInstance().useInsert<T>(table, rows, schema);
+	return InsForgeService.getInstance().onInsert<T>(table, rows, schema);
 }
 
 /**
@@ -629,11 +627,11 @@ export async function useIfInsert<T = Record<string, unknown>>(
  * @param patch - Column patch (must not be empty).
  * @returns Safe Result with the updated rows.
  */
-export async function useIfUpdate<T = Record<string, unknown>>(
+export async function onIfUpdate<T = Record<string, unknown>>(
 	query: IfWriteQuery,
 	patch: IfUpdatePatch,
 ): Promise<FetchResult<T[]>> {
-	return InsForgeService.getInstance().useUpdate<T>(query, patch);
+	return InsForgeService.getInstance().onUpdate<T>(query, patch);
 }
 
 /**
@@ -643,10 +641,10 @@ export async function useIfUpdate<T = Record<string, unknown>>(
  * @param query - Table + mandatory filters (+ optional schema).
  * @returns Safe Result with the deleted rows.
  */
-export async function useIfDelete<T = Record<string, unknown>>(
+export async function onIfDelete<T = Record<string, unknown>>(
 	query: IfWriteQuery,
 ): Promise<FetchResult<T[]>> {
-	return InsForgeService.getInstance().useDelete<T>(query);
+	return InsForgeService.getInstance().onDelete<T>(query);
 }
 
 /**
@@ -655,8 +653,8 @@ export async function useIfDelete<T = Record<string, unknown>>(
  * @param call - Function name, params and optional schema.
  * @returns Safe Result with the function output.
  */
-export async function useIfRpc<T = unknown>(call: IfRpcCall): Promise<FetchResult<T>> {
-	return InsForgeService.getInstance().useRpc<T>(call);
+export async function onIfRpc<T = unknown>(call: IfRpcCall): Promise<FetchResult<T>> {
+	return InsForgeService.getInstance().onRpc<T>(call);
 }
 
 /**
@@ -666,11 +664,11 @@ export async function useIfRpc<T = unknown>(call: IfRpcCall): Promise<FetchResul
  * @param file - File or Blob to upload.
  * @returns Safe Result with the stored file metadata.
  */
-export async function useIfUpload(
+export async function onIfUpload(
 	ref: IfStorageRef,
 	file: File | Blob,
 ): Promise<FetchResult<Record<string, unknown>>> {
-	return InsForgeService.getInstance().useUpload(ref, file);
+	return InsForgeService.getInstance().onUpload(ref, file);
 }
 
 /**
@@ -679,8 +677,8 @@ export async function useIfUpload(
  * @param ref - Bucket + object key.
  * @returns Safe Result with the file as a Blob.
  */
-export async function useIfDownload(ref: IfStorageRef): Promise<FetchResult<Blob>> {
-	return InsForgeService.getInstance().useDownload(ref);
+export async function onIfDownload(ref: IfStorageRef): Promise<FetchResult<Blob>> {
+	return InsForgeService.getInstance().onDownload(ref);
 }
 
 /**
@@ -689,10 +687,10 @@ export async function useIfDownload(ref: IfStorageRef): Promise<FetchResult<Blob
  * @param ref - Bucket + object key.
  * @returns Safe Result with the deletion response.
  */
-export async function useIfRemove(
+export async function onIfRemove(
 	ref: IfStorageRef,
 ): Promise<FetchResult<Record<string, unknown>>> {
-	return InsForgeService.getInstance().useRemove(ref);
+	return InsForgeService.getInstance().onRemove(ref);
 }
 
 /**
@@ -702,11 +700,11 @@ export async function useIfRemove(
  * @param options - Prefix, search, limit and offset.
  * @returns Safe Result with the listing.
  */
-export async function useIfListObjects(
+export async function onIfListObjects(
 	bucket: string,
 	options?: IfListOptions,
 ): Promise<FetchResult<Record<string, unknown>>> {
-	return InsForgeService.getInstance().useListObjects(bucket, options);
+	return InsForgeService.getInstance().onListObjects(bucket, options);
 }
 
 /**
@@ -715,8 +713,8 @@ export async function useIfListObjects(
  * @param ref - Bucket + object key.
  * @returns Safe Result with `{ publicUrl }`.
  */
-export function useIfGetPublicUrl(ref: IfStorageRef): FetchResult<{ publicUrl: string }> {
-	return InsForgeService.getInstance().useGetPublicUrl(ref);
+export function onIfGetPublicUrl(ref: IfStorageRef): FetchResult<{ publicUrl: string }> {
+	return InsForgeService.getInstance().onGetPublicUrl(ref);
 }
 
 /**
@@ -725,8 +723,8 @@ export function useIfGetPublicUrl(ref: IfStorageRef): FetchResult<{ publicUrl: s
  * @param options - Function slug + optional JSON body.
  * @returns Safe Result with the function response.
  */
-export async function useIfInvokeFunction<T = unknown>(
+export async function onIfInvokeFunction<T = unknown>(
 	options: IfInvokeOptions,
 ): Promise<FetchResult<T>> {
-	return InsForgeService.getInstance().useInvokeFunction<T>(options);
+	return InsForgeService.getInstance().onInvokeFunction<T>(options);
 }

@@ -35,14 +35,14 @@ const MASK_BULLETS = "•".repeat(10);
  *
  * Security posture: a secret is only ever returned in full by an explicit
  * reveal call site (the CLI's `keys reveal`). Everything else — lists, logs,
- * config previews — goes through {@link KeyVaultService.useMaskSecret}.
+ * config previews — goes through {@link KeyVaultService.maskSecret}.
  *
  * @example
  * ```ts
- * import { useCreateKeyRecord, useMaskSecret } from "katanakit-js";
+ * import { createKeyRecord, maskSecret } from "katanakit-js";
  *
- * const result = useCreateKeyRecord({ provider: "openai", label: "ci", secret: "sk-…" });
- * if (result.ok) console.log(useMaskSecret(result.data.secret)); // sk-••••••••••••1234
+ * const result = createKeyRecord({ provider: "openai", label: "ci", secret: "sk-…" });
+ * if (result.ok) console.log(maskSecret(result.data.secret)); // sk-••••••••••••1234
  * ```
  */
 export class KeyVaultService {
@@ -65,7 +65,7 @@ export class KeyVaultService {
 	 * @param input - Provider, label and secret (plus an optional note).
 	 * @returns `{ data, error, ok }` — `error.status = 400` on validation failure.
 	 */
-	useCreateKeyRecord(input: KeyRecordInput): SafeResult<KeyRecord> {
+	createKeyRecord(input: KeyRecordInput): SafeResult<KeyRecord> {
 		const now = new Date().toISOString();
 		const parsed = KeyRecordSchema.safeParse({
 			id: globalThis.crypto.randomUUID(),
@@ -102,7 +102,7 @@ export class KeyVaultService {
 	 * @param secret - The replacement secret.
 	 * @returns `{ data, error, ok }` — `error.status = 409` when revoked.
 	 */
-	useRotateKeySecret(record: KeyRecord, secret: string): SafeResult<KeyRecord> {
+	rotateKeySecret(record: KeyRecord, secret: string): SafeResult<KeyRecord> {
 		if (record.status === "revoked") {
 			return {
 				data: null,
@@ -141,7 +141,7 @@ export class KeyVaultService {
 	 * @param record - The record to revoke.
 	 * @returns The revoked record.
 	 */
-	useRevokeKey(record: KeyRecord): KeyRecord {
+	revokeKey(record: KeyRecord): KeyRecord {
 		return { ...record, status: "revoked", updatedAt: new Date().toISOString() };
 	}
 
@@ -153,7 +153,7 @@ export class KeyVaultService {
 	 * @param secret - The secret to mask.
 	 * @returns The masked form.
 	 */
-	useMaskSecret(secret: string): string {
+	maskSecret(secret: string): string {
 		if (secret.length > 16) {
 			return `${secret.slice(0, 8)}${MASK_BULLETS}${secret.slice(-4)}`;
 		}
@@ -167,7 +167,7 @@ export class KeyVaultService {
 	 * @param id - The record id.
 	 * @returns The record, or `undefined`.
 	 */
-	useFindKey(data: VaultData, id: string): KeyRecord | undefined {
+	findKey(data: VaultData, id: string): KeyRecord | undefined {
 		return data.keys.find((record) => record.id === id);
 	}
 
@@ -178,7 +178,7 @@ export class KeyVaultService {
 	 * @param options - `includeRevoked` also returns revoked records.
 	 * @returns The matching records.
 	 */
-	useListKeys(data: VaultData, options: { includeRevoked?: boolean } = {}): KeyRecord[] {
+	listKeys(data: VaultData, options: { includeRevoked?: boolean } = {}): KeyRecord[] {
 		const records = options.includeRevoked
 			? data.keys
 			: data.keys.filter((r) => r.status === "active");
@@ -192,8 +192,8 @@ export class KeyVaultService {
 	 * @param record - The record to append.
 	 * @returns The updated payload.
 	 */
-	useAddKey(data: VaultData, record: KeyRecord): VaultData {
-		return this.useTouch({ ...data, keys: [...data.keys, record] });
+	addKey(data: VaultData, record: KeyRecord): VaultData {
+		return this.touch({ ...data, keys: [...data.keys, record] });
 	}
 
 	/**
@@ -204,11 +204,11 @@ export class KeyVaultService {
 	 * @param record - The replacement record.
 	 * @returns The updated payload.
 	 */
-	useReplaceKey(data: VaultData, record: KeyRecord): VaultData {
+	replaceKey(data: VaultData, record: KeyRecord): VaultData {
 		const keys = data.keys.some((entry) => entry.id === record.id)
 			? data.keys.map((entry) => (entry.id === record.id ? record : entry))
 			: [...data.keys, record];
-		return this.useTouch({ ...data, keys });
+		return this.touch({ ...data, keys });
 	}
 
 	/**
@@ -216,7 +216,7 @@ export class KeyVaultService {
 	 *
 	 * @returns A fresh vault payload.
 	 */
-	useEmptyVault(): VaultData {
+	emptyVault(): VaultData {
 		const now = new Date().toISOString();
 		return VaultDataSchema.parse({
 			version: 1,
@@ -235,7 +235,7 @@ export class KeyVaultService {
 	 * @param provider - The provider slug.
 	 * @returns The environment variable name.
 	 */
-	useProviderEnvName(provider: string): string {
+	providerEnvName(provider: string): string {
 		return (
 			PROVIDER_ENV_NAMES[provider] ??
 			`KATANAKIT_KEY_${provider.toUpperCase().replace(/[^A-Z0-9]/g, "_")}`
@@ -243,57 +243,50 @@ export class KeyVaultService {
 	}
 
 	/** Touches `updatedAt` on a payload after a mutation. */
-	private useTouch(data: VaultData): VaultData {
+	private touch(data: VaultData): VaultData {
 		return { ...data, updatedAt: new Date().toISOString() };
 	}
 }
 
-/** Creates a validated key record. See {@link KeyVaultService.useCreateKeyRecord}. */
-export function useCreateKeyRecord(input: KeyRecordInput): SafeResult<KeyRecord> {
-	return KeyVaultService.getInstance().useCreateKeyRecord(input);
+export function onCreateKeyRecord(input: KeyRecordInput): SafeResult<KeyRecord> {
+	return KeyVaultService.getInstance().createKeyRecord(input);
 }
 
-/** Rotates a key's secret. See {@link KeyVaultService.useRotateKeySecret}. */
-export function useRotateKeySecret(record: KeyRecord, secret: string): SafeResult<KeyRecord> {
-	return KeyVaultService.getInstance().useRotateKeySecret(record, secret);
+export function onRotateKeySecret(record: KeyRecord, secret: string): SafeResult<KeyRecord> {
+	return KeyVaultService.getInstance().rotateKeySecret(record, secret);
 }
 
-/** Marks a key as revoked. See {@link KeyVaultService.useRevokeKey}. */
-export function useRevokeKey(record: KeyRecord): KeyRecord {
-	return KeyVaultService.getInstance().useRevokeKey(record);
+export function onRevokeKey(record: KeyRecord): KeyRecord {
+	return KeyVaultService.getInstance().revokeKey(record);
 }
 
-/** Masks a secret for display. See {@link KeyVaultService.useMaskSecret}. */
-export function useMaskSecret(secret: string): string {
-	return KeyVaultService.getInstance().useMaskSecret(secret);
+export function onMaskSecret(secret: string): string {
+	return KeyVaultService.getInstance().maskSecret(secret);
 }
 
-/** Finds a key record by id. See {@link KeyVaultService.useFindKey}. */
-export function useFindKey(data: VaultData, id: string): KeyRecord | undefined {
-	return KeyVaultService.getInstance().useFindKey(data, id);
+export function onFindKey(data: VaultData, id: string): KeyRecord | undefined {
+	return KeyVaultService.getInstance().findKey(data, id);
 }
 
-/** Lists key records, newest first. See {@link KeyVaultService.useListKeys}. */
-export function useListKeys(data: VaultData, options?: { includeRevoked?: boolean }): KeyRecord[] {
-	return KeyVaultService.getInstance().useListKeys(data, options);
+export function onListKeys(
+	data: VaultData,
+	options: { includeRevoked?: boolean } = {},
+): KeyRecord[] {
+	return KeyVaultService.getInstance().listKeys(data, options);
 }
 
-/** Appends a record to the vault payload. See {@link KeyVaultService.useAddKey}. */
-export function useAddKey(data: VaultData, record: KeyRecord): VaultData {
-	return KeyVaultService.getInstance().useAddKey(data, record);
+export function onAddKey(data: VaultData, record: KeyRecord): VaultData {
+	return KeyVaultService.getInstance().addKey(data, record);
 }
 
-/** Replaces a record in the vault payload. See {@link KeyVaultService.useReplaceKey}. */
-export function useReplaceKey(data: VaultData, record: KeyRecord): VaultData {
-	return KeyVaultService.getInstance().useReplaceKey(data, record);
+export function onReplaceKey(data: VaultData, record: KeyRecord): VaultData {
+	return KeyVaultService.getInstance().replaceKey(data, record);
 }
 
-/** Returns an empty vault payload. See {@link KeyVaultService.useEmptyVault}. */
-export function useEmptyVault(): VaultData {
-	return KeyVaultService.getInstance().useEmptyVault();
+export function onEmptyVault(): VaultData {
+	return KeyVaultService.getInstance().emptyVault();
 }
 
-/** Resolves the env var name for a provider. See {@link KeyVaultService.useProviderEnvName}. */
-export function useProviderEnvName(provider: string): string {
-	return KeyVaultService.getInstance().useProviderEnvName(provider);
+export function onProviderEnvName(provider: string): string {
+	return KeyVaultService.getInstance().providerEnvName(provider);
 }

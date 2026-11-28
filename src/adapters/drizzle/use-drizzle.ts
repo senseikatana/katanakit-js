@@ -30,10 +30,10 @@
  * ## Usage
  *
  * ```ts
- * import { useDrizzleClient } from "katanakit-js/adapters/drizzle";
+ * import { onDrizzleClient } from "katanakit-js/adapters/drizzle";
  *
  * // Get the singleton client
- * const db = useDrizzleClient();
+ * const db = onDrizzleClient();
  *
  * // Query with the drizzle builder API
  * const rows = await db.select().from(conversations);
@@ -43,7 +43,7 @@
  */
 import { drizzle } from "drizzle-orm/node-postgres";
 
-/** Typed database client returned by {@link useDrizzleClient}. */
+/** Typed database client returned by {@link onDrizzleClient}. */
 export type DrizzleClient = ReturnType<typeof drizzle>;
 
 /** Module-level singleton instance. */
@@ -59,19 +59,19 @@ let client: DrizzleClient | null = null;
  * @example
  * ```ts
  * // Basic usage (reads DATABASE_URL from env)
- * const db = useDrizzleClient();
+ * const db = onDrizzleClient();
  * const rows = await db.select().from(conversations);
  *
  * // With a custom URL
- * const testDb = useDrizzleClient("postgresql://localhost:5432/test");
+ * const testDb = onDrizzleClient("postgresql://localhost:5432/test");
  * ```
  */
-export function useDrizzleClient(datasourceUrl?: string): DrizzleClient {
+export function onDrizzleClient(datasourceUrl?: string): DrizzleClient {
 	if (!client) {
 		const url = datasourceUrl ?? process.env.DATABASE_URL;
 		if (!url) {
 			throw new Error(
-				"[useDrizzleClient] DATABASE_URL is not set. Export it in the environment (Bun and `node --env-file=.env` read .env) or pass a URL.",
+				"[onDrizzleClient] DATABASE_URL is not set. Export it in the environment (Bun and `node --env-file=.env` read .env) or pass a URL.",
 			);
 		}
 		client = drizzle(url);

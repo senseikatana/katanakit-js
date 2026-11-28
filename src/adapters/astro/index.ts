@@ -2,7 +2,7 @@ export {
 	type AstroContextLike,
 	type AstroGuardOptions,
 	type AstroMiddlewareHandler,
-	useRequireCapability,
+	onRequireCapability,
 } from "./access.guard.js";
 export * from "./astro.service.js";
 export * from "./rss.service.js";

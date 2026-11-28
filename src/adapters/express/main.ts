@@ -1,3 +1,3 @@
-import { useExpressStart } from "./server.js";
+import { onExpressStart } from "./server.js";
 
-useExpressStart();
+onExpressStart();

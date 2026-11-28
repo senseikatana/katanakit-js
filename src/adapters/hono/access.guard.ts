@@ -1,11 +1,11 @@
 import type { Context, MiddlewareHandler } from "hono";
 
-import { useCan } from "@/core/services/access.service.js";
+import { onCan } from "@/core/services/access.service.js";
 import type { AccessCapability, AccessSubject } from "@/types/index.js";
 
 /**
  * Builds a Hono middleware that requires an access capability, mirroring the
- * Express `useRequireCapability()` and Nest guard behavior.
+ * Express `onRequireCapability()` and Nest guard behavior.
  *
  * The project ships no auth provider, so the subject is resolved by the caller
  * (JWT, session, API key…) from the request context. Return `null` for
@@ -19,10 +19,10 @@ import type { AccessCapability, AccessSubject } from "@/types/index.js";
  * @example
  * ```ts
  * import { Hono } from "hono";
- * import { useRequireCapability } from "katanakit-js/adapters/hono";
+ * import { onRequireCapability } from "katanakit-js/adapters/hono";
  *
  * const app = new Hono();
- * const canPublish = useRequireCapability("content:publish", (c) => {
+ * const canPublish = onRequireCapability("content:publish", (c) => {
  *   const header = c.req.header("authorization");
  *   return header ? { id: 1, roles: ["owner"] } : null; // your auth lookup
  * });
@@ -30,7 +30,7 @@ import type { AccessCapability, AccessSubject } from "@/types/index.js";
  * app.post("/articles/:id/publish", canPublish, (c) => c.json({ ok: true }));
  * ```
  */
-export function useRequireCapability(
+export function onRequireCapability(
 	capability: AccessCapability,
 	resolveSubject: (context: Context) => AccessSubject | null,
 ): MiddlewareHandler {
@@ -46,7 +46,7 @@ export function useRequireCapability(
 
 		let allowed: boolean;
 		try {
-			allowed = useCan(subject, capability);
+			allowed = onCan(subject, capability);
 		} catch {
 			// Malformed subject or unknown role: fail closed at the HTTP boundary.
 			allowed = false;
