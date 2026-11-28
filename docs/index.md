@@ -16,10 +16,13 @@ place instead of scattered across the code it explains.
 
 ## Examples
 
-- [Assistant demo](./examples/assistant.md) — a tool-calling assistant with a confined file reader.
-- [Dashboard](./examples/dashboard.md) — every UI component composed into one admin screen.
-- [Query examples](./examples/query.md) — the same cache through six framework adapters.
-- [Seed data](./examples/seed.md) — Faker-driven fixtures you can regenerate.
+Each example page is self-contained: the code is embedded in the page, there is
+no external demo project to clone or build.
+
+- **Assistant demo** — a tool-calling assistant with a confined file reader.
+- **Dashboard** — every UI component composed into one admin screen.
+- **Query examples** — the same cache through six framework adapters.
+- **Seed data** — Faker-driven fixtures you can regenerate.
 
 ## Packages
 
