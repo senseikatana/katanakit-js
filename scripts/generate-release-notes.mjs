@@ -40,7 +40,10 @@ const encodePath = (path) => path.split("/").map(encodeURIComponent).join("/");
 const commitUrl = (sha) => `${GITHUB}/commit/${sha}`;
 const fileUrl = (path) => `${GITHUB}/blob/main/${encodePath(path)}`;
 const commitLink = (sha) => `[\`${sha.slice(0, 7)}\`](${commitUrl(sha)})`;
-const fileLink = (path) => `[\`${path}\`](${fileUrl(path)})`;
+// Local-first: a path that still exists opens in the editor from the repo file;
+// historical paths that no longer exist fall back to the GitHub blob view.
+const fileLink = (path) =>
+	`[\`${path}\`](${existsSync(join(ROOT, path)) ? encodePath(path) : fileUrl(path)})`;
 
 const SECTIONS = [
 	{ type: "feat", title: "🚀 Features" },
