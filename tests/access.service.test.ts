@@ -1,12 +1,12 @@
 import { afterEach, describe, expect, it } from "vitest";
 
 import {
-	useCan,
-	useCapabilitiesFor,
-	useHasRole,
-	useRegisterRole,
-	useResetRoles,
-	useRoles,
+	onCan,
+	onCapabilitiesFor,
+	onHasRole,
+	onRegisterRole,
+	onResetRoles,
+	onRoles,
 } from "@/core/services/access.service";
 import type { AccessCapability, AccessSubject } from "@/types/index";
 
@@ -17,82 +17,82 @@ const guest: AccessSubject = { id: 4, roles: ["guest"] };
 const owner: AccessSubject = { id: 5, roles: ["owner"] };
 
 afterEach(() => {
-	useResetRoles();
+	onResetRoles();
 });
 
 describe("AccessService", () => {
-	describe("useCan", () => {
+	describe("onCan", () => {
 		it("lets authors manage only their own content", () => {
-			expect(useCan(author, "content:create")).toBe(true);
-			expect(useCan(author, "content:edit:own")).toBe(true);
-			expect(useCan(author, "content:publish")).toBe(false);
-			expect(useCan(author, "content:edit:any")).toBe(false);
+			expect(onCan(author, "content:create")).toBe(true);
+			expect(onCan(author, "content:edit:own")).toBe(true);
+			expect(onCan(author, "content:publish")).toBe(false);
+			expect(onCan(author, "content:edit:any")).toBe(false);
 		});
 
 		it("lets higher roles inherit lower-role capabilities", () => {
-			expect(useCan(editor, "content:create")).toBe(true);
-			expect(useCan(editor, "conversations:use")).toBe(true);
-			expect(useCan(owner, "content:publish")).toBe(true);
-			expect(useCan(owner, "system:admin")).toBe(true);
+			expect(onCan(editor, "content:create")).toBe(true);
+			expect(onCan(editor, "conversations:use")).toBe(true);
+			expect(onCan(owner, "content:publish")).toBe(true);
+			expect(onCan(owner, "system:admin")).toBe(true);
 		});
 
 		it("denies members any content management", () => {
-			expect(useCan(member, "content:create")).toBe(false);
-			expect(useCan(member, "conversations:use")).toBe(true);
+			expect(onCan(member, "content:create")).toBe(false);
+			expect(onCan(member, "conversations:use")).toBe(true);
 		});
 
 		it("denies guests everything (read access is public by default)", () => {
-			expect(useCan(guest, "content:create")).toBe(false);
-			expect(useCan(guest, "conversations:use")).toBe(false);
+			expect(onCan(guest, "content:create")).toBe(false);
+			expect(onCan(guest, "conversations:use")).toBe(false);
 		});
 
 		it("denies subjects without roles", () => {
-			expect(useCan({ id: 6, roles: [] }, "conversations:use")).toBe(false);
+			expect(onCan({ id: 6, roles: [] }, "conversations:use")).toBe(false);
 		});
 
 		it("grants when any of several roles allows it", () => {
 			const multi: AccessSubject = { id: 7, roles: ["member", "author"] };
-			expect(useCan(multi, "content:create")).toBe(true);
-			expect(useCan(multi, "content:publish")).toBe(false);
+			expect(onCan(multi, "content:create")).toBe(true);
+			expect(onCan(multi, "content:publish")).toBe(false);
 		});
 
 		it("returns false for capabilities granted to no role", () => {
 			const unknown = "content:translate" as AccessCapability;
-			expect(useCan(owner, unknown)).toBe(false);
+			expect(onCan(owner, unknown)).toBe(false);
 		});
 	});
 
-	describe("useHasRole", () => {
+	describe("onHasRole", () => {
 		it("checks exact membership without hierarchy", () => {
-			expect(useHasRole(author, "author")).toBe(true);
-			expect(useHasRole(owner, "admin")).toBe(false);
+			expect(onHasRole(author, "author")).toBe(true);
+			expect(onHasRole(owner, "admin")).toBe(false);
 		});
 	});
 
-	describe("useCapabilitiesFor", () => {
+	describe("onCapabilitiesFor", () => {
 		it("resolves inheritance across the hierarchy", () => {
-			expect(useCapabilitiesFor("guest")).toEqual([]);
-			expect(useCapabilitiesFor("member")).toEqual(["conversations:use"]);
-			expect(useCapabilitiesFor("author")).toContain("conversations:use");
-			expect(useCapabilitiesFor("owner")).toContain("content:create");
+			expect(onCapabilitiesFor("guest")).toEqual([]);
+			expect(onCapabilitiesFor("member")).toEqual(["conversations:use"]);
+			expect(onCapabilitiesFor("author")).toContain("conversations:use");
+			expect(onCapabilitiesFor("owner")).toContain("content:create");
 		});
 
 		it("throws on unknown roles", () => {
-			expect(() => useCapabilitiesFor("superuser" as never)).toThrow("Unknown access role");
+			expect(() => onCapabilitiesFor("superuser" as never)).toThrow("Unknown access role");
 		});
 	});
 
-	describe("useRegisterRole", () => {
+	describe("onRegisterRole", () => {
 		it("extends a built-in role with new capabilities", () => {
-			useRegisterRole({
+			onRegisterRole({
 				slug: "member",
 				label: "Member",
 				rank: 5,
 				capabilities: ["conversations:use", "content:create"],
 			});
 
-			expect(useCan(member, "content:create")).toBe(true);
-			expect(useCan(author, "content:create")).toBe(true);
+			expect(onCan(member, "content:create")).toBe(true);
+			expect(onCan(author, "content:create")).toBe(true);
 		});
 
 		it("copies the definition so later mutations cannot escalate", () => {
@@ -102,15 +102,15 @@ describe("AccessService", () => {
 				rank: 5,
 				capabilities: ["conversations:use" as const],
 			};
-			useRegisterRole(definition);
+			onRegisterRole(definition);
 
 			definition.capabilities.push("system:admin");
 
-			expect(useCan(member, "system:admin")).toBe(false);
+			expect(onCan(member, "system:admin")).toBe(false);
 		});
 
 		it("registers a deployment-specific role that inherits by rank", () => {
-			useRegisterRole({
+			onRegisterRole({
 				slug: "rrhh",
 				label: "RRHH",
 				rank: 4,
@@ -118,14 +118,14 @@ describe("AccessService", () => {
 			});
 
 			// rank 4 sits at `member`'s level, so it inherits nothing above it.
-			expect(useCan({ id: 4, roles: ["rrhh"] }, "conversations:use")).toBe(true);
-			expect(useCan({ id: 4, roles: ["rrhh"] }, "nomina:aprobar")).toBe(true);
-			expect(useCan({ id: 4, roles: ["rrhh"] }, "content:create")).toBe(false);
+			expect(onCan({ id: 4, roles: ["rrhh"] }, "conversations:use")).toBe(true);
+			expect(onCan({ id: 4, roles: ["rrhh"] }, "nomina:aprobar")).toBe(true);
+			expect(onCan({ id: 4, roles: ["rrhh"] }, "content:create")).toBe(false);
 		});
 
 		it("rejects a malformed definition instead of poisoning the registry", () => {
 			expect(() =>
-				useRegisterRole({
+				onRegisterRole({
 					slug: "broken",
 					label: "Broken",
 					rank: 4,
@@ -134,12 +134,12 @@ describe("AccessService", () => {
 				}),
 			).toThrow(/rejected role definition "broken"/);
 
-			expect(useRoles().some((role) => role.slug === "broken")).toBe(false);
+			expect(onRoles().some((role) => role.slug === "broken")).toBe(false);
 		});
 
 		it("rejects a definition whose slug is not a slug", () => {
 			expect(() =>
-				useRegisterRole({
+				onRegisterRole({
 					slug: "Not A Role" as AccessRole,
 					label: "Bad",
 					rank: 4,
@@ -150,32 +150,32 @@ describe("AccessService", () => {
 	});
 
 	describe("registry isolation", () => {
-		it("returns copies from useRoles so callers cannot mutate state", () => {
-			const listed = useRoles();
+		it("returns copies from onRoles so callers cannot mutate state", () => {
+			const listed = onRoles();
 			const adminRole = listed.find((role) => role.slug === "admin");
 			adminRole?.capabilities.push("system:admin");
 
-			expect(useCan({ id: 9, roles: ["admin"] }, "system:admin")).toBe(false);
+			expect(onCan({ id: 9, roles: ["admin"] }, "system:admin")).toBe(false);
 		});
 
-		it("restores defaults after useResetRoles", () => {
-			useRegisterRole({
+		it("restores defaults after onResetRoles", () => {
+			onRegisterRole({
 				slug: "guest",
 				label: "Guest",
 				rank: 6,
 				capabilities: ["content:create"],
 			});
-			expect(useCan(guest, "content:create")).toBe(true);
+			expect(onCan(guest, "content:create")).toBe(true);
 
-			useResetRoles();
+			onResetRoles();
 
-			expect(useCan(guest, "content:create")).toBe(false);
+			expect(onCan(guest, "content:create")).toBe(false);
 		});
 	});
 
-	describe("useRoles", () => {
+	describe("onRoles", () => {
 		it("lists roles ordered from most to least privileged", () => {
-			expect(useRoles().map((role) => role.slug)).toEqual([
+			expect(onRoles().map((role) => role.slug)).toEqual([
 				"owner",
 				"admin",
 				"editor",

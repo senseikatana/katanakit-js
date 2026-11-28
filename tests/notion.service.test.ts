@@ -2,8 +2,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
 	defineNotionConfig,
-	useNotionGetPage,
-	useNotionSearchContent,
+	onNotionGetPage,
+	onNotionSearchContent,
 } from "@/adapters/notion/notion.service";
 
 function jsonResponse(payload: unknown): Response {
@@ -18,7 +18,7 @@ afterEach(() => {
 });
 
 describe("notion.service", () => {
-	describe("useNotionGetPage", () => {
+	describe("onNotionGetPage", () => {
 		it("returns the page on success", async () => {
 			defineNotionConfig({ token: "secret_test" });
 			vi.stubGlobal(
@@ -38,7 +38,7 @@ describe("notion.service", () => {
 					}),
 				),
 			);
-			const result = await useNotionGetPage("page-id");
+			const result = await onNotionGetPage("page-id");
 			expect(result.ok).toBe(true);
 			if (result.ok) expect(result.data.id).toBe("page-id");
 		});
@@ -46,7 +46,7 @@ describe("notion.service", () => {
 		it("returns 502 for a malformed page payload", async () => {
 			defineNotionConfig({ token: "secret_test" });
 			vi.stubGlobal("fetch", vi.fn().mockResolvedValue(jsonResponse({ object: "page", id: 42 })));
-			const result = await useNotionGetPage("page-id");
+			const result = await onNotionGetPage("page-id");
 			expect(result.ok).toBe(false);
 			if (!result.ok) {
 				expect(result.status).toBe(502);
@@ -55,12 +55,12 @@ describe("notion.service", () => {
 		});
 	});
 
-	describe("useNotionSearchContent", () => {
+	describe("onNotionSearchContent", () => {
 		it("returns 400 without fetch for an invalid filter value", async () => {
 			defineNotionConfig({ token: "secret_test" });
 			const fetchMock = vi.fn().mockResolvedValue(jsonResponse({}));
 			vi.stubGlobal("fetch", fetchMock);
-			const result = await useNotionSearchContent({
+			const result = await onNotionSearchContent({
 				filter: { value: "nope", property: "object" },
 			});
 			expect(result.ok).toBe(false);

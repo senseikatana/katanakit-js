@@ -1,8 +1,8 @@
 import type { NextFunction, Request, Response } from "express";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { useRequireCapability } from "@/adapters/express/access.guard";
-import { useRegisterRole, useResetRoles } from "@/core/services/access.service";
+import { onRequireCapability } from "@/adapters/express/access.guard";
+import { onRegisterRole, onResetRoles } from "@/core/services/access.service";
 import type { AccessSubject } from "@/types/index";
 
 function createResponse() {
@@ -21,14 +21,14 @@ const request = {} as Request;
 const next = vi.fn() as unknown as NextFunction;
 
 afterEach(() => {
-	useResetRoles();
+	onResetRoles();
 	vi.clearAllMocks();
 });
 
-describe("useRequireCapability", () => {
+describe("onRequireCapability", () => {
 	it("rejects anonymous requests with 401", () => {
 		const response = createResponse();
-		const guard = useRequireCapability("conversations:use", () => null);
+		const guard = onRequireCapability("conversations:use", () => null);
 
 		guard(request, response, next);
 
@@ -39,7 +39,7 @@ describe("useRequireCapability", () => {
 
 	it("rejects authenticated subjects without the capability with 403", () => {
 		const response = createResponse();
-		const guard = useRequireCapability("content:publish", () => ({
+		const guard = onRequireCapability("content:publish", () => ({
 			id: 1,
 			roles: ["author"],
 		}));
@@ -52,7 +52,7 @@ describe("useRequireCapability", () => {
 
 	it("allows subjects whose role grants the capability", () => {
 		const response = createResponse();
-		const guard = useRequireCapability("content:create", () => ({ id: 1, roles: ["author"] }));
+		const guard = onRequireCapability("content:create", () => ({ id: 1, roles: ["author"] }));
 
 		guard(request, response, next);
 
@@ -62,7 +62,7 @@ describe("useRequireCapability", () => {
 
 	it("inherits capabilities from lower-privileged roles", () => {
 		const response = createResponse();
-		const guard = useRequireCapability("content:create", () => ({ id: 1, roles: ["editor"] }));
+		const guard = onRequireCapability("content:create", () => ({ id: 1, roles: ["editor"] }));
 
 		guard(request, response, next);
 
@@ -71,7 +71,7 @@ describe("useRequireCapability", () => {
 
 	it("fails closed when the subject carries an unknown role", () => {
 		const response = createResponse();
-		const guard = useRequireCapability("conversations:use", () => ({
+		const guard = onRequireCapability("conversations:use", () => ({
 			id: 1,
 			roles: ["superuser"] as unknown as AccessSubject["roles"],
 		}));
@@ -84,7 +84,7 @@ describe("useRequireCapability", () => {
 
 	it("fails closed when the subject is malformed", () => {
 		const response = createResponse();
-		const guard = useRequireCapability("conversations:use", () => ({ id: 1 }) as AccessSubject);
+		const guard = onRequireCapability("conversations:use", () => ({ id: 1 }) as AccessSubject);
 
 		guard(request, response, next);
 
@@ -93,14 +93,14 @@ describe("useRequireCapability", () => {
 	});
 
 	it("reflects role registry updates", () => {
-		useRegisterRole({
+		onRegisterRole({
 			slug: "member",
 			label: "Member",
 			rank: 5,
 			capabilities: ["conversations:use", "content:create"],
 		});
 		const response = createResponse();
-		const guard = useRequireCapability("content:create", () => ({ id: 2, roles: ["member"] }));
+		const guard = onRequireCapability("content:create", () => ({ id: 2, roles: ["member"] }));
 
 		guard(request, response, next);
 

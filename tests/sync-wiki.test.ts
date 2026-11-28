@@ -50,7 +50,7 @@ describe("cleanPage", () => {
 				'\tname="Toast"',
 				'\troot="toast"',
 				'\tpure="toastClass"',
-				'\tfactory="useToast"',
+				'\tfactory="onToast"',
 				"/>",
 			].join("\n"),
 			NO_PAGES,
@@ -59,9 +59,9 @@ describe("cleanPage", () => {
 		expect(wiki).not.toContain("<ComponentContract");
 		expect(wiki).toContain("## Contract");
 		expect(wiki).toContain("| Pure class builder | `toastClass` | No — safe during SSR |");
-		expect(wiki).toContain("| Element factory | `useToast` |");
+		expect(wiki).toContain("| Element factory | `onToast` |");
 		expect(wiki).toContain("<div class={toastClass({ /* … */ })}></div>");
-		expect(wiki).toContain("document.body.append(useToast({ /* … */ }));");
+		expect(wiki).toContain("document.body.append(onToast({ /* … */ }));");
 		expect(wiki).toContain("The root class is `toast`, not `kk-toast`");
 	});
 });

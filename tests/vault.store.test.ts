@@ -4,25 +4,25 @@ import { join } from "node:path";
 
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
-import { useAddKey, useCreateKeyRecord, useEmptyVault } from "@/core/services/keyvault.service.js";
+import { onAddKey, onCreateKeyRecord, onEmptyVault } from "@/core/services/keyvault.service.js";
 import {
-	useDecryptVault,
-	useEncryptVault,
-	useLoadVaultFile,
-	useSaveVaultFile,
+	onDecryptVault,
+	onEncryptVault,
+	onLoadVaultFile,
+	onSaveVaultFile,
 } from "@/infrastructure/vault/vault.store.js";
 import type { VaultData } from "@/types/index.js";
 
 const PASSPHRASE = "correct horse battery staple";
 
 function makeVault(): VaultData {
-	const record = useCreateKeyRecord({
+	const record = onCreateKeyRecord({
 		provider: "openai",
 		label: "ci",
 		secret: "sk-1234567890abcdef1234",
 	});
 	if (!record.ok) throw new Error("fixture failed");
-	return useAddKey(useEmptyVault(), record.data);
+	return onAddKey(onEmptyVault(), record.data);
 }
 
 describe("VaultStore", () => {
@@ -41,8 +41,8 @@ describe("VaultStore", () => {
 		const data = makeVault();
 
 		// Act
-		const encrypted = await useEncryptVault(data, PASSPHRASE);
-		const decrypted = encrypted.ok ? await useDecryptVault(encrypted.data, PASSPHRASE) : encrypted;
+		const encrypted = await onEncryptVault(data, PASSPHRASE);
+		const decrypted = encrypted.ok ? await onDecryptVault(encrypted.data, PASSPHRASE) : encrypted;
 
 		// Assert
 		expect(encrypted.ok).toBe(true);
@@ -57,7 +57,7 @@ describe("VaultStore", () => {
 		const data = makeVault();
 
 		// Act
-		const encrypted = await useEncryptVault(data, PASSPHRASE);
+		const encrypted = await onEncryptVault(data, PASSPHRASE);
 
 		// Assert
 		expect(encrypted.ok).toBe(true);
@@ -67,11 +67,11 @@ describe("VaultStore", () => {
 
 	it("should return unauthorized when the passphrase is wrong", async () => {
 		// Arrange
-		const encrypted = await useEncryptVault(makeVault(), PASSPHRASE);
+		const encrypted = await onEncryptVault(makeVault(), PASSPHRASE);
 		if (!encrypted.ok) throw new Error("fixture failed");
 
 		// Act
-		const decrypted = await useDecryptVault(encrypted.data, "wrong passphrase");
+		const decrypted = await onDecryptVault(encrypted.data, "wrong passphrase");
 
 		// Assert
 		expect(decrypted.ok).toBe(false);
@@ -80,7 +80,7 @@ describe("VaultStore", () => {
 
 	it("should return unauthorized when the ciphertext is tampered", async () => {
 		// Arrange
-		const encrypted = await useEncryptVault(makeVault(), PASSPHRASE);
+		const encrypted = await onEncryptVault(makeVault(), PASSPHRASE);
 		if (!encrypted.ok) throw new Error("fixture failed");
 		const envelope = JSON.parse(encrypted.data) as {
 			cipher: { data: string };
@@ -90,7 +90,7 @@ describe("VaultStore", () => {
 		envelope.cipher.data = bytes.toString("base64");
 
 		// Act
-		const decrypted = await useDecryptVault(JSON.stringify(envelope), PASSPHRASE);
+		const decrypted = await onDecryptVault(JSON.stringify(envelope), PASSPHRASE);
 
 		// Assert
 		expect(decrypted.ok).toBe(false);
@@ -102,7 +102,7 @@ describe("VaultStore", () => {
 		const path = join(dir, "missing.enc.json");
 
 		// Act
-		const loaded = await useLoadVaultFile(path, PASSPHRASE);
+		const loaded = await onLoadVaultFile(path, PASSPHRASE);
 
 		// Assert
 		expect(loaded.ok).toBe(false);
@@ -115,8 +115,8 @@ describe("VaultStore", () => {
 		const data = makeVault();
 
 		// Act
-		const saved = await useSaveVaultFile(path, data, PASSPHRASE);
-		const loaded = await useLoadVaultFile(path, PASSPHRASE);
+		const saved = await onSaveVaultFile(path, data, PASSPHRASE);
+		const loaded = await onLoadVaultFile(path, PASSPHRASE);
 
 		// Assert
 		expect(saved.ok).toBe(true);
@@ -130,7 +130,7 @@ describe("VaultStore", () => {
 		const path = join(dir, "vault.enc.json");
 
 		// Act
-		const saved = await useSaveVaultFile(path, makeVault(), PASSPHRASE);
+		const saved = await onSaveVaultFile(path, makeVault(), PASSPHRASE);
 		const stats = saved.ok ? await stat(path) : undefined;
 
 		// Assert
@@ -143,7 +143,7 @@ describe("VaultStore", () => {
 		const invalid = { version: 1 } as unknown as VaultData;
 
 		// Act
-		const encrypted = await useEncryptVault(invalid, PASSPHRASE);
+		const encrypted = await onEncryptVault(invalid, PASSPHRASE);
 
 		// Assert
 		expect(encrypted.ok).toBe(false);
@@ -155,7 +155,7 @@ describe("VaultStore", () => {
 		const data = makeVault();
 
 		// Act
-		const encrypted = await useEncryptVault(data, "");
+		const encrypted = await onEncryptVault(data, "");
 
 		// Assert
 		expect(encrypted.ok).toBe(false);
@@ -167,7 +167,7 @@ describe("VaultStore", () => {
 		const garbage = "not json at all";
 
 		// Act
-		const decrypted = await useDecryptVault(garbage, PASSPHRASE);
+		const decrypted = await onDecryptVault(garbage, PASSPHRASE);
 
 		// Assert
 		expect(decrypted.ok).toBe(false);

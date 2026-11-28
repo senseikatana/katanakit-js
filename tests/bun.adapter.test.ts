@@ -2,15 +2,15 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
 	dummyJsonApiConfig,
-	useDummyJsonPostById,
-	useDummyJsonProductById,
-	useDummyJsonProducts,
-	useDummyJsonProductsByCategory,
-	useDummyJsonProductSearch,
-	useDummyJsonUserById,
+	onDummyJsonPostById,
+	onDummyJsonProductById,
+	onDummyJsonProducts,
+	onDummyJsonProductsByCategory,
+	onDummyJsonProductSearch,
+	onDummyJsonUserById,
 } from "@/adapters/bun/dummyjson.service.js";
-import { useBuildDummyJsonRoutes } from "@/adapters/bun/routes.js";
-import { dummyJsonSeed, useGetDummyJsonSeed } from "@/adapters/bun/seed.js";
+import { onBuildDummyJsonRoutes } from "@/adapters/bun/routes.js";
+import { dummyJsonSeed, onGetDummyJsonSeed } from "@/adapters/bun/seed.js";
 import { defineApiConfig } from "@/core/services/http.service.js";
 
 afterEach(() => {
@@ -32,7 +32,7 @@ describe("bun/dummyjson.service", () => {
 			vi.fn().mockResolvedValue(jsonResponse({ products: [{ id: 1, title: "iPhone X" }] })),
 		);
 
-		const response = await useDummyJsonProducts();
+		const response = await onDummyJsonProducts();
 
 		expect(response.status).toBe(200);
 		expect(await response.json()).toEqual({ products: [{ id: 1, title: "iPhone X" }] });
@@ -43,7 +43,7 @@ describe("bun/dummyjson.service", () => {
 		const fetchMock = vi.fn().mockResolvedValue(jsonResponse({ id: 42, title: "Widget" }));
 		vi.stubGlobal("fetch", fetchMock);
 
-		const response = await useDummyJsonProductById("42");
+		const response = await onDummyJsonProductById("42");
 
 		expect(response.status).toBe(200);
 		expect(await response.json()).toEqual({ id: 42, title: "Widget" });
@@ -54,7 +54,7 @@ describe("bun/dummyjson.service", () => {
 		defineApiConfig(dummyJsonApiConfig);
 		vi.stubGlobal("fetch", vi.fn().mockResolvedValue(jsonResponse({ message: "nope" }, 404)));
 
-		const response = await useDummyJsonProductById("999");
+		const response = await onDummyJsonProductById("999");
 
 		expect(response.status).toBe(404);
 		expect(((await response.json()) as { message: string }).message).toContain("HTTP Error");
@@ -63,7 +63,7 @@ describe("bun/dummyjson.service", () => {
 
 describe("bun/seed", () => {
 	it("returns the seed data", () => {
-		expect(useGetDummyJsonSeed()).toEqual(dummyJsonSeed);
+		expect(onGetDummyJsonSeed()).toEqual(dummyJsonSeed);
 		expect(dummyJsonSeed.products.length).toBeGreaterThan(0);
 		expect(dummyJsonSeed.products[0]).toHaveProperty("title");
 		expect(dummyJsonSeed.users[0]).toHaveProperty("username");
@@ -72,7 +72,7 @@ describe("bun/seed", () => {
 
 describe("bun/routes", () => {
 	it("builds the dummyjson route table", () => {
-		const routes = useBuildDummyJsonRoutes();
+		const routes = onBuildDummyJsonRoutes();
 
 		expect(routes).toHaveProperty("/api/status");
 		expect(routes).toHaveProperty("/api/products");
@@ -92,21 +92,21 @@ describe("bun/dummyjson URL building", () => {
 	const cases: Array<
 		[name: string, call: (arg: string) => Promise<Response>, arg: string, expected: string]
 	> = [
-		["productById", useDummyJsonProductById, "42", "https://dummyjson.com/products/42"],
+		["productById", onDummyJsonProductById, "42", "https://dummyjson.com/products/42"],
 		[
 			"productSearch",
-			useDummyJsonProductSearch,
+			onDummyJsonProductSearch,
 			"iphone",
 			"https://dummyjson.com/products/search?q=iphone",
 		],
 		[
 			"productByCategory",
-			useDummyJsonProductsByCategory,
+			onDummyJsonProductsByCategory,
 			"smartphones",
 			"https://dummyjson.com/products/category/smartphones",
 		],
-		["userById", useDummyJsonUserById, "7", "https://dummyjson.com/users/7"],
-		["postById", useDummyJsonPostById, "3", "https://dummyjson.com/posts/3"],
+		["userById", onDummyJsonUserById, "7", "https://dummyjson.com/users/7"],
+		["postById", onDummyJsonPostById, "3", "https://dummyjson.com/posts/3"],
 	];
 
 	for (const [name, call, arg, expected] of cases) {

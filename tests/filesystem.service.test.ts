@@ -7,34 +7,34 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { z } from "zod";
 
 import {
-	useAppendFile,
-	useCopyFile,
-	useEnsureDir,
-	useFileExists,
-	useGetFileStats,
-	useHashFile,
-	useMoveFile,
-	useReadDir,
-	useReadFile,
-	useReadFileBuffer,
-	useReadJsonFile,
-	useReadModuleFile,
-	useReadModuleJson,
-	useRemoveDir,
-	useRemoveFile,
-	useVerifyFileHash,
-	useWriteFile,
-	useWriteJsonFile,
+	onAppendFile,
+	onCopyFile,
+	onEnsureDir,
+	onFileExists,
+	onGetFileStats,
+	onHashFile,
+	onMoveFile,
+	onReadDir,
+	onReadFile,
+	onReadFileBuffer,
+	onReadJsonFile,
+	onReadModuleFile,
+	onReadModuleJson,
+	onRemoveDir,
+	onRemoveFile,
+	onVerifyFileHash,
+	onWriteFile,
+	onWriteJsonFile,
 } from "@/infrastructure/filesystem/filesystem.service";
 import {
-	useGetBasename,
-	useGetCwd,
-	useGetDirname,
-	useGetFileExtension,
-	useGetRelativePath,
-	useIsNode,
-	useJoinPath,
-	useResolvePath,
+	onGetBasename,
+	onGetCwd,
+	onGetDirname,
+	onGetFileExtension,
+	onGetRelativePath,
+	onIsNode,
+	onJoinPath,
+	onResolvePath,
 } from "@/infrastructure/filesystem/path.service";
 
 let workspace: string;
@@ -60,8 +60,8 @@ describe("filesystem.service", () => {
 		const dir = await scopedDir("text");
 		const file = join(dir, "hello.txt");
 
-		const written = await useWriteFile(file, "hola");
-		const read = await useReadFile(file);
+		const written = await onWriteFile(file, "hola");
+		const read = await onReadFile(file);
 
 		expect(written).toMatchObject({ data: file, ok: true });
 		expect(read).toMatchObject({ data: "hola", ok: true });
@@ -70,9 +70,9 @@ describe("filesystem.service", () => {
 	it("reads a file as raw bytes", async () => {
 		const dir = await scopedDir("bytes");
 		const file = join(dir, "raw.bin");
-		await useWriteFile(file, new Uint8Array([1, 2, 3]));
+		await onWriteFile(file, new Uint8Array([1, 2, 3]));
 
-		const result = await useReadFileBuffer(file);
+		const result = await onReadFileBuffer(file);
 
 		expect(result.ok).toBe(true);
 		expect(Array.from(result.data as Uint8Array)).toEqual([1, 2, 3]);
@@ -82,9 +82,9 @@ describe("filesystem.service", () => {
 		const dir = await scopedDir("append");
 		const file = join(dir, "log.txt");
 
-		await useWriteFile(file, "line 1\n");
-		await useAppendFile(file, "line 2\n");
-		const result = await useReadFile(file);
+		await onWriteFile(file, "line 1\n");
+		await onAppendFile(file, "line 2\n");
+		const result = await onReadFile(file);
 
 		expect(result).toMatchObject({ data: "line 1\nline 2\n", ok: true });
 	});
@@ -92,15 +92,15 @@ describe("filesystem.service", () => {
 	it("hashes files and verifies checksums", async () => {
 		const dir = await scopedDir("hash");
 		const file = join(dir, "hello.txt");
-		await useWriteFile(file, "hello");
+		await onWriteFile(file, "hello");
 
-		const sha256 = await useHashFile(file);
-		const md5 = await useHashFile(file, "md5");
-		const valid = await useVerifyFileHash(
+		const sha256 = await onHashFile(file);
+		const md5 = await onHashFile(file, "md5");
+		const valid = await onVerifyFileHash(
 			file,
 			"2CF24DBA5FB0A30E26E83B2AC5B9E29E1B161E5C1FA7425E73043362938B9824",
 		);
-		const invalid = await useVerifyFileHash(file, "deadbeef");
+		const invalid = await onVerifyFileHash(file, "deadbeef");
 
 		expect(sha256).toMatchObject({
 			data: "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824",
@@ -112,7 +112,7 @@ describe("filesystem.service", () => {
 	});
 
 	it("returns an ENOENT Safe Result for a missing file", async () => {
-		const result = await useReadFile(join(workspace, "missing", "nope.txt"));
+		const result = await onReadFile(join(workspace, "missing", "nope.txt"));
 
 		expect(result).toMatchObject({ error: { code: "ENOENT" }, ok: false });
 	});
@@ -122,13 +122,13 @@ describe("filesystem.service", () => {
 		const file = join(dir, "book.json");
 		const schema = z.object({ title: z.string() });
 
-		await useWriteJsonFile(file, { title: "Kata" });
-		const valid = await useReadJsonFile(file, schema);
+		await onWriteJsonFile(file, { title: "Kata" });
+		const valid = await onReadJsonFile(file, schema);
 
 		expect(valid).toMatchObject({ data: { title: "Kata" }, ok: true });
 
-		await useWriteJsonFile(file, { title: 42 });
-		const invalid = await useReadJsonFile(file, schema);
+		await onWriteJsonFile(file, { title: 42 });
+		const invalid = await onReadJsonFile(file, schema);
 
 		expect(invalid).toMatchObject({ error: { code: "ERR_VALIDATION" }, ok: false });
 	});
@@ -136,20 +136,20 @@ describe("filesystem.service", () => {
 	it("reports invalid JSON with ERR_INVALID_JSON", async () => {
 		const dir = await scopedDir("invalid-json");
 		const file = join(dir, "broken.json");
-		await useWriteFile(file, "{ not json");
+		await onWriteFile(file, "{ not json");
 
-		const result = await useReadJsonFile(file);
+		const result = await onReadJsonFile(file);
 
 		expect(result).toMatchObject({ error: { code: "ERR_INVALID_JSON" }, ok: false });
 	});
 
 	it("lists directory entries with type flags", async () => {
 		const dir = await scopedDir("readdir");
-		await useWriteFile(join(dir, "a.txt"), "a");
-		await useEnsureDir(join(dir, "sub"));
-		await useWriteFile(join(dir, "sub", "b.txt"), "b");
+		await onWriteFile(join(dir, "a.txt"), "a");
+		await onEnsureDir(join(dir, "sub"));
+		await onWriteFile(join(dir, "sub", "b.txt"), "b");
 
-		const flat = await useReadDir(dir);
+		const flat = await onReadDir(dir);
 
 		expect(flat.ok).toBe(true);
 		if (!flat.ok) return;
@@ -157,7 +157,7 @@ describe("filesystem.service", () => {
 		expect(flat.data.find((entry) => entry.name === "a.txt")?.isFile).toBe(true);
 		expect(flat.data.find((entry) => entry.name === "sub")?.isDirectory).toBe(true);
 
-		const recursive = await useReadDir(dir, { recursive: true });
+		const recursive = await onReadDir(dir, { recursive: true });
 
 		expect(recursive.ok).toBe(true);
 		if (!recursive.ok) return;
@@ -169,11 +169,11 @@ describe("filesystem.service", () => {
 		const dir = await scopedDir("ensure");
 		const nested = join(dir, "a", "b", "c");
 
-		const ensured = await useEnsureDir(nested);
+		const ensured = await onEnsureDir(nested);
 
 		expect(ensured).toMatchObject({ data: nested, ok: true });
-		expect(await useFileExists(nested)).toBe(true);
-		expect(await useFileExists(join(dir, "a", "missing"))).toBe(false);
+		expect(await onFileExists(nested)).toBe(true);
+		expect(await onFileExists(join(dir, "a", "missing"))).toBe(false);
 	});
 
 	it("copies and moves files", async () => {
@@ -181,37 +181,37 @@ describe("filesystem.service", () => {
 		const source = join(dir, "source.txt");
 		const copy = join(dir, "copy.txt");
 		const moved = join(dir, "moved.txt");
-		await useWriteFile(source, "payload");
+		await onWriteFile(source, "payload");
 
-		const copied = await useCopyFile(source, copy);
-		const movedResult = await useMoveFile(copy, moved);
+		const copied = await onCopyFile(source, copy);
+		const movedResult = await onMoveFile(copy, moved);
 
 		expect(copied).toMatchObject({ data: copy, ok: true });
 		expect(movedResult).toMatchObject({ data: moved, ok: true });
-		expect(await useFileExists(source)).toBe(true);
-		expect(await useFileExists(copy)).toBe(false);
-		expect(await useReadFile(moved)).toMatchObject({ data: "payload", ok: true });
+		expect(await onFileExists(source)).toBe(true);
+		expect(await onFileExists(copy)).toBe(false);
+		expect(await onReadFile(moved)).toMatchObject({ data: "payload", ok: true });
 	});
 
 	it("refuses to overwrite when overwrite is false", async () => {
 		const dir = await scopedDir("copy-excl");
 		const source = join(dir, "source.txt");
 		const target = join(dir, "target.txt");
-		await useWriteFile(source, "new");
-		await useWriteFile(target, "old");
+		await onWriteFile(source, "new");
+		await onWriteFile(target, "old");
 
-		const result = await useCopyFile(source, target, { overwrite: false });
+		const result = await onCopyFile(source, target, { overwrite: false });
 
 		expect(result).toMatchObject({ error: { code: "EEXIST" }, ok: false });
-		expect(await useReadFile(target)).toMatchObject({ data: "old", ok: true });
+		expect(await onReadFile(target)).toMatchObject({ data: "old", ok: true });
 	});
 
 	it("returns portable file stats", async () => {
 		const dir = await scopedDir("stats");
 		const file = join(dir, "stats.txt");
-		await useWriteFile(file, "12345");
+		await onWriteFile(file, "12345");
 
-		const result = await useGetFileStats(file);
+		const result = await onGetFileStats(file);
 
 		expect(result.ok).toBe(true);
 		if (!result.ok) return;
@@ -225,26 +225,26 @@ describe("filesystem.service", () => {
 		const dir = await scopedDir("remove");
 		const file = join(dir, "bye.txt");
 		const tree = join(dir, "tree");
-		await useWriteFile(file, "bye");
-		await useEnsureDir(join(tree, "deep"));
+		await onWriteFile(file, "bye");
+		await onEnsureDir(join(tree, "deep"));
 
-		const removedFile = await useRemoveFile(file);
-		const removedDir = await useRemoveDir(tree);
+		const removedFile = await onRemoveFile(file);
+		const removedDir = await onRemoveDir(tree);
 
 		expect(removedFile).toMatchObject({ data: file, ok: true });
 		expect(removedDir).toMatchObject({ data: tree, ok: true });
-		expect(await useFileExists(file)).toBe(false);
-		expect(await useFileExists(tree)).toBe(false);
+		expect(await onFileExists(file)).toBe(false);
+		expect(await onFileExists(tree)).toBe(false);
 	});
 
 	it("reads module-relative files and JSON", async () => {
 		const dir = await scopedDir("module");
 		const moduleUrl = pathToFileURL(join(dir, "reader.mjs")).href;
-		await useWriteFile(join(dir, "notes.txt"), "module data");
-		await useWriteJsonFile(join(dir, "books.json"), [{ title: "Kata" }]);
+		await onWriteFile(join(dir, "notes.txt"), "module data");
+		await onWriteJsonFile(join(dir, "books.json"), [{ title: "Kata" }]);
 
-		const text = await useReadModuleFile(moduleUrl, "./notes.txt");
-		const json = await useReadModuleJson<{ title: string }[]>(moduleUrl, "./books.json");
+		const text = await onReadModuleFile(moduleUrl, "./notes.txt");
+		const json = await onReadModuleJson<{ title: string }[]>(moduleUrl, "./books.json");
 
 		expect(text).toMatchObject({ data: "module data", ok: true });
 		expect(json).toMatchObject({ data: [{ title: "Kata" }], ok: true });
@@ -256,12 +256,12 @@ describe("filesystem.service", () => {
 		try {
 			delete versions.node;
 
-			const file = await useReadFile("whatever.txt");
+			const file = await onReadFile("whatever.txt");
 
 			expect(file).toMatchObject({ error: { code: "ERR_FS_UNAVAILABLE" }, ok: false });
-			expect(await useFileExists("whatever.txt")).toBe(false);
-			expect(useGetCwd()).toBeNull();
-			expect(useIsNode()).toBe(false);
+			expect(await onFileExists("whatever.txt")).toBe(false);
+			expect(onGetCwd()).toBeNull();
+			expect(onIsNode()).toBe(false);
 		} finally {
 			versions.node = original;
 		}
@@ -273,29 +273,29 @@ describe("path.service", () => {
 		const dir = await scopedDir("path-dirname");
 		const moduleUrl = pathToFileURL(join(dir, "module.mjs")).href;
 
-		await expect(useGetDirname(moduleUrl)).resolves.toBe(dir);
+		await expect(onGetDirname(moduleUrl)).resolves.toBe(dir);
 	});
 
 	it("resolves, joins and relativizes paths", async () => {
 		const base = join(workspace, "path-base");
 
-		await expect(useResolvePath(base, "../data/books.json")).resolves.toBe(
+		await expect(onResolvePath(base, "../data/books.json")).resolves.toBe(
 			join(workspace, "data", "books.json"),
 		);
-		await expect(useJoinPath("data", "books.json")).resolves.toBe(join("data", "books.json"));
-		await expect(useGetRelativePath(workspace, join(workspace, "data", "books.json"))).resolves.toBe(
+		await expect(onJoinPath("data", "books.json")).resolves.toBe(join("data", "books.json"));
+		await expect(onGetRelativePath(workspace, join(workspace, "data", "books.json"))).resolves.toBe(
 			join("data", "books.json"),
 		);
 	});
 
 	it("exposes basename and extension helpers", async () => {
-		await expect(useGetBasename("/data/books.json")).resolves.toBe("books.json");
-		await expect(useGetBasename("/data/books.json", ".json")).resolves.toBe("books");
-		await expect(useGetFileExtension("/data/books.json")).resolves.toBe(".json");
+		await expect(onGetBasename("/data/books.json")).resolves.toBe("books.json");
+		await expect(onGetBasename("/data/books.json", ".json")).resolves.toBe("books");
+		await expect(onGetFileExtension("/data/books.json")).resolves.toBe(".json");
 	});
 
 	it("reports the current working directory in Node", () => {
-		expect(useGetCwd()).toBe(process.cwd());
-		expect(useIsNode()).toBe(true);
+		expect(onGetCwd()).toBe(process.cwd());
+		expect(onIsNode()).toBe(true);
 	});
 });

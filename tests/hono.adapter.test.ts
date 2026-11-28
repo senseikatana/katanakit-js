@@ -1,47 +1,47 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { useCreateApp, useRequireCapability, useSafeJson } from "@/adapters/hono/index";
-import { useResetRoles } from "@/core/services/access.service";
+import { onCreateApp, onRequireCapability, onSafeJson } from "@/adapters/hono/index";
+import { onResetRoles } from "@/core/services/access.service";
 import type { AccessSubject, FetchResult } from "@/types/index";
 
 /** App with a guarded route; the subject is fixed per test. */
 function appWithGuard(subject: AccessSubject | null) {
-	const app = useCreateApp();
+	const app = onCreateApp();
 	app.get(
 		"/admin",
-		useRequireCapability("content:publish", () => subject),
+		onRequireCapability("content:publish", () => subject),
 		(context) => context.json({ ok: true }),
 	);
 	return app;
 }
 
-/** App whose only route returns the given Safe Result through `useSafeJson`. */
+/** App whose only route returns the given Safe Result through `onSafeJson`. */
 function appWithResult(result: FetchResult<unknown>, fallbackStatus = 500) {
-	const app = useCreateApp();
-	app.get("/data", (context) => useSafeJson(context, result, fallbackStatus));
+	const app = onCreateApp();
+	app.get("/data", (context) => onSafeJson(context, result, fallbackStatus));
 	return app;
 }
 
 afterEach(() => {
-	useResetRoles();
+	onResetRoles();
 	vi.unstubAllEnvs();
 });
 
-describe("useCreateApp", () => {
+describe("onCreateApp", () => {
 	it("serves /health with the toolkit JSON shape", async () => {
-		const response = await useCreateApp().request("/health");
+		const response = await onCreateApp().request("/health");
 
 		expect(response.status).toBe(200);
 		expect(await response.json()).toMatchObject({ status: "ok" });
 	});
 
 	it("can disable the health route", async () => {
-		const response = await useCreateApp({ health: false }).request("/health");
+		const response = await onCreateApp({ health: false }).request("/health");
 		expect(response.status).toBe(404);
 	});
 
 	it("answers unknown routes with the safe-result 404 body", async () => {
-		const response = await useCreateApp().request("/nope");
+		const response = await onCreateApp().request("/nope");
 
 		expect(response.status).toBe(404);
 		expect(await response.json()).toEqual({
@@ -52,7 +52,7 @@ describe("useCreateApp", () => {
 	});
 
 	it("applies CORS for the configured origins", async () => {
-		const response = await useCreateApp({ corsOrigins: ["https://example.com"] }).request("/health", {
+		const response = await onCreateApp({ corsOrigins: ["https://example.com"] }).request("/health", {
 			headers: { Origin: "https://example.com" },
 		});
 
@@ -62,7 +62,7 @@ describe("useCreateApp", () => {
 	it("reads CORS origins from the environment when no options are given", async () => {
 		vi.stubEnv("CORS_ORIGINS", "https://one.dev, https://two.dev");
 
-		const response = await useCreateApp().request("/health", {
+		const response = await onCreateApp().request("/health", {
 			headers: { Origin: "https://two.dev" },
 		});
 
@@ -70,7 +70,7 @@ describe("useCreateApp", () => {
 	});
 
 	it("mounts user routes", async () => {
-		const app = useCreateApp();
+		const app = onCreateApp();
 		app.get("/custom", (context) => context.json({ ok: true }));
 
 		const response = await app.request("/custom");
@@ -80,7 +80,7 @@ describe("useCreateApp", () => {
 	});
 });
 
-describe("useRequireCapability", () => {
+describe("onRequireCapability", () => {
 	it("rejects anonymous requests with 401", async () => {
 		const response = await appWithGuard(null).request("/admin");
 
@@ -115,7 +115,7 @@ describe("useRequireCapability", () => {
 	});
 });
 
-describe("useSafeJson", () => {
+describe("onSafeJson", () => {
 	const okResult: FetchResult<{ name: string }> = {
 		ok: true,
 		data: { name: "pikachu" },

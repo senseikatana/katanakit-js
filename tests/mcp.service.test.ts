@@ -1,14 +1,14 @@
 import { describe, expect, it } from "vitest";
 
-import { useEmptyVault } from "@/core/services/keyvault.service.js";
+import { onEmptyVault } from "@/core/services/keyvault.service.js";
 import {
-	useAddMcpServer,
-	useCreateMcpServer,
-	useEmitOpenCodeServers,
-	useFindMcpServer,
-	useListMcpServers,
-	useOpenCodeServersObject,
-	useRemoveMcpServer,
+	onAddMcpServer,
+	onCreateMcpServer,
+	onEmitOpenCodeServers,
+	onFindMcpServer,
+	onListMcpServers,
+	onOpenCodeServersObject,
+	onRemoveMcpServer,
 } from "@/core/services/mcp.service.js";
 import type { VaultData } from "@/types/index.js";
 
@@ -18,7 +18,7 @@ describe("McpService", () => {
 		const input = { name: "context7", type: "remote", url: "https://mcp.context7.com/mcp" };
 
 		// Act
-		const result = useCreateMcpServer(input);
+		const result = onCreateMcpServer(input);
 
 		// Assert
 		expect(result.ok).toBe(true);
@@ -32,7 +32,7 @@ describe("McpService", () => {
 		const input = { name: "everything", type: "local", command: ["npx", "-y", "server-everything"] };
 
 		// Act
-		const result = useCreateMcpServer(input);
+		const result = onCreateMcpServer(input);
 
 		// Assert
 		expect(result.ok).toBe(true);
@@ -45,7 +45,7 @@ describe("McpService", () => {
 		const input = { name: "broken", type: "local" };
 
 		// Act
-		const result = useCreateMcpServer(input);
+		const result = onCreateMcpServer(input);
 
 		// Assert
 		expect(result.ok).toBe(false);
@@ -57,7 +57,7 @@ describe("McpService", () => {
 		const input = { name: "broken", type: "remote" };
 
 		// Act
-		const result = useCreateMcpServer(input);
+		const result = onCreateMcpServer(input);
 
 		// Assert
 		expect(result.ok).toBe(false);
@@ -69,7 +69,7 @@ describe("McpService", () => {
 		const input = { name: "Context 7!", type: "remote", url: "https://example.com/mcp" };
 
 		// Act
-		const result = useCreateMcpServer(input);
+		const result = onCreateMcpServer(input);
 
 		// Assert
 		expect(result.ok).toBe(false);
@@ -78,21 +78,21 @@ describe("McpService", () => {
 
 	it("should replace an existing server with the same name", () => {
 		// Arrange
-		const first = useCreateMcpServer({
+		const first = onCreateMcpServer({
 			name: "docs",
 			type: "remote",
 			url: "https://a.example.com/mcp",
 		});
-		const second = useCreateMcpServer({
+		const second = onCreateMcpServer({
 			name: "docs",
 			type: "remote",
 			url: "https://b.example.com/mcp",
 		});
 		if (!first.ok || !second.ok) throw new Error("fixture failed");
-		const data = useAddMcpServer(useEmptyVault(), first.data);
+		const data = onAddMcpServer(onEmptyVault(), first.data);
 
 		// Act
-		const replaced = useAddMcpServer(data, second.data);
+		const replaced = onAddMcpServer(data, second.data);
 
 		// Assert
 		expect(replaced.mcpServers).toHaveLength(1);
@@ -101,33 +101,33 @@ describe("McpService", () => {
 
 	it("should remove a server by name", () => {
 		// Arrange
-		const entry = useCreateMcpServer({
+		const entry = onCreateMcpServer({
 			name: "docs",
 			type: "remote",
 			url: "https://example.com/mcp",
 		});
 		if (!entry.ok) throw new Error("fixture failed");
-		const data = useAddMcpServer(useEmptyVault(), entry.data);
+		const data = onAddMcpServer(onEmptyVault(), entry.data);
 
 		// Act
-		const removed = useRemoveMcpServer(data, "docs");
+		const removed = onRemoveMcpServer(data, "docs");
 
 		// Assert
-		expect(useListMcpServers(removed)).toHaveLength(0);
+		expect(onListMcpServers(removed)).toHaveLength(0);
 	});
 
 	it("should keep the registry unchanged when removing an unknown name", () => {
 		// Arrange
-		const entry = useCreateMcpServer({
+		const entry = onCreateMcpServer({
 			name: "docs",
 			type: "remote",
 			url: "https://example.com/mcp",
 		});
 		if (!entry.ok) throw new Error("fixture failed");
-		const data = useAddMcpServer(useEmptyVault(), entry.data);
+		const data = onAddMcpServer(onEmptyVault(), entry.data);
 
 		// Act
-		const ignored = useRemoveMcpServer(data, "missing");
+		const ignored = onRemoveMcpServer(data, "missing");
 
 		// Assert
 		expect(ignored.mcpServers.map((server) => server.name)).toEqual(["docs"]);
@@ -135,22 +135,22 @@ describe("McpService", () => {
 
 	it("should find a server by name", () => {
 		// Arrange
-		const entry = useCreateMcpServer({
+		const entry = onCreateMcpServer({
 			name: "docs",
 			type: "remote",
 			url: "https://example.com/mcp",
 		});
 		if (!entry.ok) throw new Error("fixture failed");
-		const data: VaultData = useAddMcpServer(useEmptyVault(), entry.data);
+		const data: VaultData = onAddMcpServer(onEmptyVault(), entry.data);
 
 		// Act & Assert
-		expect(useFindMcpServer(data, "docs")).toBe(entry.data);
-		expect(useFindMcpServer(data, "missing")).toBeUndefined();
+		expect(onFindMcpServer(data, "docs")).toBe(entry.data);
+		expect(onFindMcpServer(data, "missing")).toBeUndefined();
 	});
 
 	it("should emit the OpenCode object preserving env references", () => {
 		// Arrange
-		const entry = useCreateMcpServer({
+		const entry = onCreateMcpServer({
 			name: "private",
 			type: "remote",
 			url: "https://example.com/mcp",
@@ -159,7 +159,7 @@ describe("McpService", () => {
 		if (!entry.ok) throw new Error("fixture failed");
 
 		// Act
-		const result = useOpenCodeServersObject([entry.data]);
+		const result = onOpenCodeServersObject([entry.data]);
 
 		// Assert
 		expect(result.ok).toBe(true);
@@ -173,7 +173,7 @@ describe("McpService", () => {
 
 	it("should omit the disabled flag when the server is enabled", () => {
 		// Arrange
-		const entry = useCreateMcpServer({
+		const entry = onCreateMcpServer({
 			name: "docs",
 			type: "remote",
 			url: "https://example.com/mcp",
@@ -181,7 +181,7 @@ describe("McpService", () => {
 		if (!entry.ok) throw new Error("fixture failed");
 
 		// Act
-		const result = useOpenCodeServersObject([entry.data]);
+		const result = onOpenCodeServersObject([entry.data]);
 
 		// Assert
 		expect(result.ok).toBe(true);
@@ -191,7 +191,7 @@ describe("McpService", () => {
 
 	it("should emit a JSON fragment ready for opencode.jsonc", () => {
 		// Arrange
-		const entry = useCreateMcpServer({
+		const entry = onCreateMcpServer({
 			name: "docs",
 			type: "remote",
 			url: "https://example.com/mcp",
@@ -199,7 +199,7 @@ describe("McpService", () => {
 		if (!entry.ok) throw new Error("fixture failed");
 
 		// Act
-		const result = useEmitOpenCodeServers([entry.data]);
+		const result = onEmitOpenCodeServers([entry.data]);
 
 		// Assert
 		expect(result.ok).toBe(true);
@@ -214,7 +214,7 @@ describe("McpService", () => {
 		const invalid = { name: "broken", type: "local" } as never;
 
 		// Act
-		const result = useOpenCodeServersObject([invalid]);
+		const result = onOpenCodeServersObject([invalid]);
 
 		// Assert
 		expect(result.ok).toBe(false);

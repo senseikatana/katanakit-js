@@ -1,27 +1,27 @@
 import { QueryClient } from "@tanstack/query-core";
 import { describe, expect, it } from "vitest";
 
-import { useInitQueryClient, useQueryClient, useSafeQueryFn } from "@/core/services/query.service";
+import { onInitQueryClient, onQueryClient, onSafeQueryFn } from "@/core/services/query.service";
 import type { FetchResult } from "@/types/index";
 
 describe("query.service", () => {
 	it("returns a shared QueryClient singleton", () => {
-		const a = useQueryClient();
-		const b = useQueryClient();
+		const a = onQueryClient();
+		const b = onQueryClient();
 
 		expect(a).toBe(b);
 		expect(a).toBeInstanceOf(QueryClient);
 	});
 
-	it("replaces the singleton with useInitQueryClient", () => {
-		const created = useInitQueryClient({ defaultOptions: { queries: { staleTime: 1234 } } });
+	it("replaces the singleton with onInitQueryClient", () => {
+		const created = onInitQueryClient({ defaultOptions: { queries: { staleTime: 1234 } } });
 
-		expect(useQueryClient()).toBe(created);
+		expect(onQueryClient()).toBe(created);
 		expect(created.getDefaultOptions().queries?.staleTime).toBe(1234);
 	});
 
-	it("useSafeQueryFn unwraps a successful Safe Result", async () => {
-		const queryFn = useSafeQueryFn(async () => {
+	it("onSafeQueryFn unwraps a successful Safe Result", async () => {
+		const queryFn = onSafeQueryFn(async () => {
 			return { data: { id: 1 }, error: null, url: "", status: 200, ok: true } as FetchResult<{
 				id: number;
 			}>;
@@ -30,8 +30,8 @@ describe("query.service", () => {
 		await expect(queryFn({} as never)).resolves.toEqual({ id: 1 });
 	});
 
-	it("useSafeQueryFn throws an Error carrying the status on failure", async () => {
-		const queryFn = useSafeQueryFn(async () => {
+	it("onSafeQueryFn throws an Error carrying the status on failure", async () => {
+		const queryFn = onSafeQueryFn(async () => {
 			return {
 				data: null,
 				error: { message: "Not found", status: 404 },
@@ -47,9 +47,9 @@ describe("query.service", () => {
 		});
 	});
 
-	it("useSafeQueryFn forwards the TanStack query context", async () => {
+	it("onSafeQueryFn forwards the TanStack query context", async () => {
 		const controller = new AbortController();
-		const queryFn = useSafeQueryFn(async (context) => {
+		const queryFn = onSafeQueryFn(async (context) => {
 			expect(context.signal).toBe(controller.signal);
 			return { data: "ok", error: null, url: "", status: 200, ok: true } as FetchResult<string>;
 		});

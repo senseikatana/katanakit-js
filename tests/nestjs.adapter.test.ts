@@ -8,9 +8,9 @@ import {
 	KatanaKitModule,
 	KatanaKitService,
 	KatanaLogger,
-	useRequireCapability,
+	onRequireCapability,
 } from "@/adapters/nestjs/index";
-import { useResetRoles } from "@/core/services/access.service";
+import { onResetRoles } from "@/core/services/access.service";
 import type { AccessSubject } from "@/types/index";
 
 /** Minimal ExecutionContext: only `switchToHttp().getRequest()` is used. */
@@ -22,7 +22,7 @@ function contextFor(request: unknown): ExecutionContext {
 
 afterEach(() => {
 	vi.restoreAllMocks();
-	useResetRoles();
+	onResetRoles();
 });
 
 describe("KatanaKitModule", () => {
@@ -63,8 +63,8 @@ describe("KatanaKitService", () => {
 
 		kit.onModuleInit();
 
-		expect(Object.keys(kit.useGetApis())).toContain("dummyjson");
-		expect(kit.useBuildUrl("dummyjson", "productById", { params: { id: 7 } })).toBe(
+		expect(Object.keys(kit.onGetApis())).toContain("dummyjson");
+		expect(kit.onBuildUrl("dummyjson", "productById", { params: { id: 7 } })).toBe(
 			"https://dummyjson.com/products/7",
 		);
 	});
@@ -84,8 +84,8 @@ describe("KatanaKitService", () => {
 	});
 });
 
-describe("useRequireCapability", () => {
-	const Guard = useRequireCapability<{ account?: AccessSubject }>(
+describe("onRequireCapability", () => {
+	const Guard = onRequireCapability<{ account?: AccessSubject }>(
 		"content:publish",
 		(request) => request.account ?? null,
 	);

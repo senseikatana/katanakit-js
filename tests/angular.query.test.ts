@@ -2,17 +2,17 @@ import { DestroyRef, Injector, runInInjectionContext } from "@angular/core";
 import { QueryClient } from "@tanstack/query-core";
 import { describe, expect, it, vi } from "vitest";
 
-import { useMutation, useQuery } from "@/adapters/angular/query.js";
+import { onMutation, onQuery } from "@/adapters/angular/query.js";
 
 const injector = Injector.create({
 	providers: [{ provide: DestroyRef, useValue: { onDestroy: () => {} } }],
 });
 
-describe("angular/useQuery", () => {
+describe("angular/onQuery", () => {
 	it("resolves data and exposes TanStack flags", async () => {
 		const client = new QueryClient();
 		const query = runInInjectionContext(injector, () =>
-			useQuery(
+			onQuery(
 				{
 					queryKey: ["pokemon", 1],
 					queryFn: async () => ({ name: "bulbasaur" }),
@@ -30,7 +30,7 @@ describe("angular/useQuery", () => {
 	it("exposes the error state on failure", async () => {
 		const client = new QueryClient();
 		const query = runInInjectionContext(injector, () =>
-			useQuery(
+			onQuery(
 				{
 					queryKey: ["pokemon", "missing"],
 					queryFn: async (): Promise<{ name: string }> => {
@@ -47,11 +47,11 @@ describe("angular/useQuery", () => {
 	});
 });
 
-describe("angular/useMutation", () => {
+describe("angular/onMutation", () => {
 	it("runs the mutation and exposes TanStack flags", async () => {
 		const client = new QueryClient();
 		const mutation = runInInjectionContext(injector, () =>
-			useMutation({ mutationFn: async (name: string) => ({ id: 1, name }) }, client),
+			onMutation({ mutationFn: async (name: string) => ({ id: 1, name }) }, client),
 		);
 
 		await mutation.mutate("pikachu");

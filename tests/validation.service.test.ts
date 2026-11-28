@@ -1,9 +1,9 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 
-import { useParseSmartVideoOptions } from "@/core/services/media.service";
-import { useValidate } from "@/core/services/validation.service";
-import { useGetUploadsPlaylistId, useInitYoutube } from "@/core/services/youtube.service";
+import { onParseSmartVideoOptions } from "@/core/services/media.service";
+import { onValidate } from "@/core/services/validation.service";
+import { onGetUploadsPlaylistId, onInitYoutube } from "@/core/services/youtube.service";
 import {
 	AiMessageSchema,
 	AiRoleSchema,
@@ -21,15 +21,15 @@ afterEach(() => {
 	vi.unstubAllGlobals();
 });
 
-describe("useValidate", () => {
+describe("onValidate", () => {
 	it("returns typed data on success", () => {
-		const result = useValidate(z.object({ name: z.string() }), { name: "katana" });
+		const result = onValidate(z.object({ name: z.string() }), { name: "katana" });
 		expect(result.ok).toBe(true);
 		if (result.ok) expect(result.data).toEqual({ name: "katana" });
 	});
 
 	it("returns a Validation Error Safe Result on failure", () => {
-		const result = useValidate(z.object({ age: z.number() }), { age: "old" });
+		const result = onValidate(z.object({ age: z.number() }), { age: "old" });
 		expect(result.ok).toBe(false);
 		if (!result.ok) {
 			expect(result.error.message).toMatch(/Validation Error/);
@@ -43,23 +43,23 @@ describe("useValidate", () => {
 describe("schemas", () => {
 	it("accepts valid SmartVideoOptions and rejects missing src/title", () => {
 		expect(
-			useValidate(SmartVideoOptionsSchema, {
+			onValidate(SmartVideoOptionsSchema, {
 				src: "https://youtu.be/dQw4w9WgXcQ",
 				title: "Talk",
 			}).ok,
 		).toBe(true);
-		const bad = useParseSmartVideoOptions({ src: "", title: "" });
+		const bad = onParseSmartVideoOptions({ src: "", title: "" });
 		expect(bad.ok).toBe(false);
 		if (!bad.ok) expect(bad.error.message).toContain("src");
 	});
 
 	it("accepts RSS items with string or Date pubDate", () => {
 		const base = { title: "Post", link: "/blog/post/", description: "Excerpt" };
-		expect(useValidate(RssItemSchema, { ...base, pubDate: "2024-01-15" }).ok).toBe(true);
-		expect(useValidate(RssItemSchema, { ...base, pubDate: new Date() }).ok).toBe(true);
-		expect(useValidate(RssItemSchema, { ...base }).ok).toBe(false);
+		expect(onValidate(RssItemSchema, { ...base, pubDate: "2024-01-15" }).ok).toBe(true);
+		expect(onValidate(RssItemSchema, { ...base, pubDate: new Date() }).ok).toBe(true);
+		expect(onValidate(RssItemSchema, { ...base }).ok).toBe(false);
 		expect(
-			useValidate(RssConfigSchema, {
+			onValidate(RssConfigSchema, {
 				title: "Blog",
 				description: "Feed",
 				site: "https://example.com",
@@ -72,20 +72,20 @@ describe("schemas", () => {
 		expect(AiRoleSchema.safeParse("assistant").success).toBe(true);
 		expect(AiRoleSchema.safeParse("robot").success).toBe(false);
 		expect(
-			useValidate(AiMessageSchema, {
+			onValidate(AiMessageSchema, {
 				role: "assistant",
 				content: "hi",
 				tool_calls: [{ id: "1", type: "function", function: { name: "f", arguments: "{}" } }],
 			}).ok,
 		).toBe(true);
-		expect(useValidate(AiToolCallSchema, { id: "1", type: "other" }).ok).toBe(false);
+		expect(onValidate(AiToolCallSchema, { id: "1", type: "other" }).ok).toBe(false);
 	});
 
 	it("rejects out-of-range YouTube page sizes and validates normalized videos", () => {
-		expect(useValidate(YoutubeListParamsSchema, { maxResults: 51 }).ok).toBe(false);
-		expect(useValidate(YoutubeListParamsSchema, { maxResults: 12 }).ok).toBe(true);
+		expect(onValidate(YoutubeListParamsSchema, { maxResults: 51 }).ok).toBe(false);
+		expect(onValidate(YoutubeListParamsSchema, { maxResults: 12 }).ok).toBe(true);
 		expect(
-			useValidate(YoutubeVideoNormalizedSchema, {
+			onValidate(YoutubeVideoNormalizedSchema, {
 				id: "dQw4w9WgXcQ",
 				title: "T",
 				description: "D",
@@ -103,14 +103,14 @@ describe("schemas", () => {
 	});
 
 	it("validates error and level unions", () => {
-		expect(useValidate(ApiErrorSchema, { message: "x", status: 500 }).ok).toBe(true);
-		expect(useValidate(LogLevelSchema, "verbose").ok).toBe(false);
+		expect(onValidate(ApiErrorSchema, { message: "x", status: 500 }).ok).toBe(true);
+		expect(onValidate(LogLevelSchema, "verbose").ok).toBe(false);
 	});
 });
 
 describe("youtube.service runtime validation", () => {
 	it("rejects malformed channels.list payloads with a 502", async () => {
-		useInitYoutube({ apiKey: "key-123", channelId: "UCxxxxxxxxxxxxxxxxxxxxxx" });
+		onInitYoutube({ apiKey: "key-123", channelId: "UCxxxxxxxxxxxxxxxxxxxxxx" });
 		vi.stubGlobal(
 			"fetch",
 			vi.fn().mockResolvedValue(
@@ -120,7 +120,7 @@ describe("youtube.service runtime validation", () => {
 				}),
 			),
 		);
-		const result = await useGetUploadsPlaylistId();
+		const result = await onGetUploadsPlaylistId();
 		expect(result.ok).toBe(false);
 		if (!result.ok) {
 			expect(result.status).toBe(502);

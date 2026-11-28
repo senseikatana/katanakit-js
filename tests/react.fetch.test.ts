@@ -3,8 +3,8 @@ import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import { createElement, type ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { useRequest } from "@/adapters/react/fetch.js";
-import { useWatch } from "@/adapters/react/watch.js";
+import { onRequest } from "@/adapters/react/fetch.js";
+import { onWatch } from "@/adapters/react/watch.js";
 import { defineApiConfig } from "@/core/services/http.service.js";
 
 afterEach(() => {
@@ -19,13 +19,13 @@ function jsonResponse(body: unknown, status = 200): Response {
 	});
 }
 
-describe("react/useRequest", () => {
+describe("react/onRequest", () => {
 	it("resolves data into state on success", async () => {
 		defineApiConfig({ api: { baseUri: "https://example.com", endpoints: { list: "/list" } } });
 		vi.stubGlobal("fetch", vi.fn().mockResolvedValue(jsonResponse({ name: "pikachu" })));
 
 		function Pokemon(): ReactNode {
-			const { data, loading } = useRequest<{ name: string }>("api", "list");
+			const { data, loading } = onRequest<{ name: string }>("api", "list");
 			return createElement(
 				"div",
 				{ "data-testid": "name" },
@@ -43,7 +43,7 @@ describe("react/useRequest", () => {
 		vi.stubGlobal("fetch", fetchMock);
 
 		function Item(): ReactNode {
-			const { data } = useRequest<{ id: number }>("api", "item", { params: { id: 7 } });
+			const { data } = onRequest<{ id: number }>("api", "item", { params: { id: 7 } });
 			return createElement("div", { "data-testid": "item" }, data?.id ?? "none");
 		}
 
@@ -54,12 +54,12 @@ describe("react/useRequest", () => {
 	});
 });
 
-describe("react/useWatch", () => {
+describe("react/onWatch", () => {
 	it("invokes the callback on mount and on change with previous value", async () => {
 		const captured: Array<[string, string | undefined]> = [];
 
 		function Comp({ value }: { value: string }): ReactNode {
-			useWatch(
+			onWatch(
 				() => value,
 				(next, prev) => captured.push([next, prev]),
 			);

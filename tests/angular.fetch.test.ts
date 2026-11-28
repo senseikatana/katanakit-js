@@ -1,7 +1,7 @@
 import { DestroyRef, Injector, runInInjectionContext } from "@angular/core";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { useRequest } from "@/adapters/angular/fetch.js";
+import { onRequest } from "@/adapters/angular/fetch.js";
 import { defineApiConfig } from "@/core/services/http.service.js";
 
 afterEach(() => {
@@ -19,13 +19,13 @@ const injector = Injector.create({
 	providers: [{ provide: DestroyRef, useValue: { onDestroy: () => {} } }],
 });
 
-describe("angular/useRequest", () => {
+describe("angular/onRequest", () => {
 	it("resolves data into a signal on success", async () => {
 		defineApiConfig({ api: { baseUri: "https://example.com", endpoints: { list: "/list" } } });
 		vi.stubGlobal("fetch", vi.fn().mockResolvedValue(jsonResponse({ name: "pikachu" })));
 
 		const { data } = runInInjectionContext(injector, () =>
-			useRequest<{ name: string }>("api", "list"),
+			onRequest<{ name: string }>("api", "list"),
 		);
 
 		await vi.waitFor(() => expect(data()).toEqual({ name: "pikachu" }));
@@ -36,7 +36,7 @@ describe("angular/useRequest", () => {
 		vi.stubGlobal("fetch", fetchMock);
 
 		const { data } = runInInjectionContext(injector, () =>
-			useRequest<{ id: number }>("api", "item", { params: { id: 7 } }),
+			onRequest<{ id: number }>("api", "item", { params: { id: 7 } }),
 		);
 
 		await vi.waitFor(() => expect(data()).toEqual({ id: 7 }));

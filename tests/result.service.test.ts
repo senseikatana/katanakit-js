@@ -1,16 +1,16 @@
 import { describe, expect, it } from "vitest";
 
-import { useAttempt, useTryJsonParse } from "@/core/services/result.service";
+import { onAttempt, onTryJsonParse } from "@/core/services/result.service";
 
-describe("useAttempt", () => {
+describe("onAttempt", () => {
 	it("wraps a resolved value", async () => {
-		const result = await useAttempt(async () => 21 * 2);
+		const result = await onAttempt(async () => 21 * 2);
 
 		expect(result).toEqual({ data: 42, error: null, ok: true });
 	});
 
 	it("normalizes thrown SDK-style errors", async () => {
-		const result = await useAttempt(() => {
+		const result = await onAttempt(() => {
 			throw Object.assign(new Error("boom"), { statusCode: 503, details: { retry: true } });
 		});
 
@@ -21,7 +21,7 @@ describe("useAttempt", () => {
 	});
 
 	it("supports custom error mappers", async () => {
-		const result = await useAttempt(
+		const result = await onAttempt(
 			() => {
 				throw new Error("nope");
 			},
@@ -32,9 +32,9 @@ describe("useAttempt", () => {
 	});
 });
 
-describe("useTryJsonParse", () => {
+describe("onTryJsonParse", () => {
 	it("parses valid JSON", () => {
-		expect(useTryJsonParse<{ a: number }>('{"a":1}')).toEqual({
+		expect(onTryJsonParse<{ a: number }>('{"a":1}')).toEqual({
 			data: { a: 1 },
 			error: null,
 			ok: true,
@@ -42,7 +42,7 @@ describe("useTryJsonParse", () => {
 	});
 
 	it("returns a Safe Result for invalid JSON", () => {
-		const result = useTryJsonParse("{ broken");
+		const result = onTryJsonParse("{ broken");
 
 		expect(result.ok).toBe(false);
 		expect(result.error.status).toBe(0);

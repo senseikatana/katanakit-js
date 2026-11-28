@@ -1,71 +1,71 @@
 import { describe, expect, it } from "vitest";
 
 import {
-	useBuildVideoEmbed,
-	useBuildVimeoEmbedUrl,
-	useBuildYoutubeEmbedUrl,
-	useBuildYoutubeThumbnail,
-	useGetVimeoVideoId,
-	useGetYoutubeVideoId,
-	useParseMediaSource,
+	onBuildVideoEmbed,
+	onBuildVimeoEmbedUrl,
+	onBuildYoutubeEmbedUrl,
+	onBuildYoutubeThumbnail,
+	onGetVimeoVideoId,
+	onGetYoutubeVideoId,
+	onParseMediaSource,
 } from "@/core/services/media.service";
 
 describe("media.service", () => {
-	describe("useGetYoutubeVideoId", () => {
+	describe("onGetYoutubeVideoId", () => {
 		it("parses watch URLs", () => {
-			expect(useGetYoutubeVideoId("https://www.youtube.com/watch?v=dQw4w9WgXcQ")).toBe("dQw4w9WgXcQ");
+			expect(onGetYoutubeVideoId("https://www.youtube.com/watch?v=dQw4w9WgXcQ")).toBe("dQw4w9WgXcQ");
 		});
 
 		it("parses youtu.be, shorts, embed and live URLs", () => {
-			expect(useGetYoutubeVideoId("https://youtu.be/dQw4w9WgXcQ")).toBe("dQw4w9WgXcQ");
-			expect(useGetYoutubeVideoId("https://www.youtube.com/shorts/dQw4w9WgXcQ")).toBe("dQw4w9WgXcQ");
-			expect(useGetYoutubeVideoId("https://www.youtube.com/embed/dQw4w9WgXcQ")).toBe("dQw4w9WgXcQ");
-			expect(useGetYoutubeVideoId("https://www.youtube.com/live/dQw4w9WgXcQ")).toBe("dQw4w9WgXcQ");
+			expect(onGetYoutubeVideoId("https://youtu.be/dQw4w9WgXcQ")).toBe("dQw4w9WgXcQ");
+			expect(onGetYoutubeVideoId("https://www.youtube.com/shorts/dQw4w9WgXcQ")).toBe("dQw4w9WgXcQ");
+			expect(onGetYoutubeVideoId("https://www.youtube.com/embed/dQw4w9WgXcQ")).toBe("dQw4w9WgXcQ");
+			expect(onGetYoutubeVideoId("https://www.youtube.com/live/dQw4w9WgXcQ")).toBe("dQw4w9WgXcQ");
 		});
 
 		it("accepts bare ids and rejects garbage", () => {
-			expect(useGetYoutubeVideoId("dQw4w9WgXcQ")).toBe("dQw4w9WgXcQ");
-			expect(useGetYoutubeVideoId("not a video!!")).toBeNull();
-			expect(useGetYoutubeVideoId("")).toBeNull();
+			expect(onGetYoutubeVideoId("dQw4w9WgXcQ")).toBe("dQw4w9WgXcQ");
+			expect(onGetYoutubeVideoId("not a video!!")).toBeNull();
+			expect(onGetYoutubeVideoId("")).toBeNull();
 		});
 	});
 
-	describe("useParseMediaSource", () => {
+	describe("onParseMediaSource", () => {
 		it("detects youtube, vimeo, file and unknown", () => {
-			expect(useParseMediaSource("https://youtu.be/dQw4w9WgXcQ").provider).toBe("youtube");
-			expect(useParseMediaSource("https://vimeo.com/123456789").provider).toBe("vimeo");
-			expect(useParseMediaSource("https://cdn.example.com/talk.mp4").provider).toBe("file");
-			expect(useParseMediaSource("https://example.com/page").provider).toBe("unknown");
+			expect(onParseMediaSource("https://youtu.be/dQw4w9WgXcQ").provider).toBe("youtube");
+			expect(onParseMediaSource("https://vimeo.com/123456789").provider).toBe("vimeo");
+			expect(onParseMediaSource("https://cdn.example.com/talk.mp4").provider).toBe("file");
+			expect(onParseMediaSource("https://example.com/page").provider).toBe("unknown");
 		});
 
 		it("keeps vimeo numeric ids", () => {
-			expect(useGetVimeoVideoId("123456789")).toBe("123456789");
-			expect(useGetVimeoVideoId("https://vimeo.com/abc")).toBeNull();
+			expect(onGetVimeoVideoId("123456789")).toBe("123456789");
+			expect(onGetVimeoVideoId("https://vimeo.com/abc")).toBeNull();
 		});
 	});
 
 	describe("builders", () => {
 		it("builds nocookie embeds with params", () => {
-			const url = useBuildYoutubeEmbedUrl("dQw4w9WgXcQ", { start: 42, autoplay: true });
+			const url = onBuildYoutubeEmbedUrl("dQw4w9WgXcQ", { start: 42, autoplay: true });
 			expect(url).toContain("https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ");
 			expect(url).toContain("start=42");
 			expect(url).toContain("autoplay=1");
 		});
 
 		it("builds vimeo embeds with dnt", () => {
-			expect(useBuildVimeoEmbedUrl("123456789")).toContain("https://player.vimeo.com/video/123456789");
+			expect(onBuildVimeoEmbedUrl("123456789")).toContain("https://player.vimeo.com/video/123456789");
 		});
 
 		it("builds thumbnails without an API key", () => {
-			expect(useBuildYoutubeThumbnail("dQw4w9WgXcQ")).toBe(
+			expect(onBuildYoutubeThumbnail("dQw4w9WgXcQ")).toBe(
 				"https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg",
 			);
 		});
 	});
 
-	describe("useBuildVideoEmbed", () => {
+	describe("onBuildVideoEmbed", () => {
 		it("renders native video for direct files", () => {
-			const { provider, html } = useBuildVideoEmbed({
+			const { provider, html } = onBuildVideoEmbed({
 				src: "https://cdn.example.com/talk.mp4",
 				title: "My talk",
 				caption: "Recorded live",
@@ -78,7 +78,7 @@ describe("media.service", () => {
 		});
 
 		it("renders a facade button for youtube by default", () => {
-			const { provider, html } = useBuildVideoEmbed({
+			const { provider, html } = onBuildVideoEmbed({
 				src: "https://youtu.be/dQw4w9WgXcQ",
 				title: "My talk",
 			});
@@ -90,7 +90,7 @@ describe("media.service", () => {
 		});
 
 		it("renders a direct iframe when facade is disabled", () => {
-			const { html } = useBuildVideoEmbed({
+			const { html } = onBuildVideoEmbed({
 				src: "https://youtu.be/dQw4w9WgXcQ",
 				title: "My talk",
 				facade: false,
@@ -101,7 +101,7 @@ describe("media.service", () => {
 		});
 
 		it("escapes titles to prevent XSS", () => {
-			const { html } = useBuildVideoEmbed({
+			const { html } = onBuildVideoEmbed({
 				src: "https://youtu.be/dQw4w9WgXcQ",
 				title: 'Talk "><script>alert(1)</script>',
 				facade: false,
@@ -111,7 +111,7 @@ describe("media.service", () => {
 		});
 
 		it("does not create links for unsafe unknown-source protocols", () => {
-			const { html } = useBuildVideoEmbed({
+			const { html } = onBuildVideoEmbed({
 				src: "javascript:alert(document.domain)",
 				title: "Unknown video",
 			});
@@ -122,7 +122,7 @@ describe("media.service", () => {
 		});
 
 		it("keeps safe links for unknown sources", () => {
-			const { html } = useBuildVideoEmbed({
+			const { html } = onBuildVideoEmbed({
 				src: "https://example.com/watch",
 				title: "Watch video",
 			});

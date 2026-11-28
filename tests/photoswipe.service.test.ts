@@ -2,10 +2,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
-	usePhotoSwipe,
-	usePhotoSwipeDestroy,
-	usePhotoSwipeOpen,
-	usePhotoSwipeSupported,
+	onPhotoSwipe,
+	onPhotoSwipeDestroy,
+	onPhotoSwipeOpen,
+	onPhotoSwipeSupported,
 } from "@/adapters/photoswipe/photoswipe.service";
 
 const mocks = vi.hoisted(() => ({
@@ -37,22 +37,22 @@ function gallery(id: string, slides = 1): string {
 
 describe("PhotoSwipe adapter", () => {
 	beforeEach(() => {
-		usePhotoSwipeDestroy();
+		onPhotoSwipeDestroy();
 		vi.clearAllMocks();
 		mocks.created = 0;
 		mocks.loadAndOpen.mockReturnValue(true);
 		document.body.innerHTML = "";
 	});
 
-	describe("usePhotoSwipeSupported", () => {
+	describe("onPhotoSwipeSupported", () => {
 		it("is true in a browser environment", () => {
-			expect(usePhotoSwipeSupported()).toBe(true);
+			expect(onPhotoSwipeSupported()).toBe(true);
 		});
 	});
 
-	describe("usePhotoSwipe", () => {
+	describe("onPhotoSwipe", () => {
 		it("returns an error when no gallery matches the selector", async () => {
-			const result = await usePhotoSwipe({ gallery: "#missing" });
+			const result = await onPhotoSwipe({ gallery: "#missing" });
 
 			expect(result.ok).toBe(false);
 			if (!result.ok) {
@@ -65,7 +65,7 @@ describe("PhotoSwipe adapter", () => {
 		it("scopes the selector to the given root", async () => {
 			document.body.innerHTML = `<div id="widget">${gallery("inside")}</div>${gallery("outside")}`;
 
-			const result = await usePhotoSwipe({ root: "#widget" });
+			const result = await onPhotoSwipe({ root: "#widget" });
 
 			expect(result.ok).toBe(true);
 			expect(mocks.created).toBe(1);
@@ -77,7 +77,7 @@ describe("PhotoSwipe adapter", () => {
 		it("binds the default selectors", async () => {
 			document.body.innerHTML = gallery("hero", 3);
 
-			const result = await usePhotoSwipe();
+			const result = await onPhotoSwipe();
 
 			expect(result.ok).toBe(true);
 			expect(mocks.options.children).toBe("a");
@@ -87,10 +87,10 @@ describe("PhotoSwipe adapter", () => {
 
 		it("rebinds late DOM without constructing a second lightbox", async () => {
 			document.body.innerHTML = gallery("first");
-			await usePhotoSwipe();
+			await onPhotoSwipe();
 
 			document.body.insertAdjacentHTML("beforeend", gallery("second"));
-			const again = await usePhotoSwipe();
+			const again = await onPhotoSwipe();
 
 			expect(again.ok).toBe(true);
 			expect(mocks.created).toBe(1);
@@ -101,7 +101,7 @@ describe("PhotoSwipe adapter", () => {
 		it("passes lightbox options through", async () => {
 			document.body.innerHTML = gallery("hero");
 
-			await usePhotoSwipe({ lightbox: { bgOpacity: 0.8, index: 1 } });
+			await onPhotoSwipe({ lightbox: { bgOpacity: 0.8, index: 1 } });
 
 			expect(mocks.options.bgOpacity).toBe(0.8);
 			expect(mocks.options.index).toBe(1);
@@ -109,11 +109,11 @@ describe("PhotoSwipe adapter", () => {
 		});
 	});
 
-	describe("usePhotoSwipeOpen", () => {
+	describe("onPhotoSwipeOpen", () => {
 		it("binds on demand when nothing is bound yet", async () => {
 			document.body.innerHTML = gallery("hero");
 
-			const result = await usePhotoSwipeOpen(1);
+			const result = await onPhotoSwipeOpen(1);
 
 			expect(result.ok).toBe(true);
 			expect(mocks.loadAndOpen).toHaveBeenCalledWith(1, undefined);
@@ -121,10 +121,10 @@ describe("PhotoSwipe adapter", () => {
 
 		it("forwards a data source for galleries without DOM markup", async () => {
 			document.body.innerHTML = gallery("hero");
-			await usePhotoSwipe();
+			await onPhotoSwipe();
 			const slides = [{ src: "/a.jpg", width: 1600, height: 1067, alt: "A" }];
 
-			const result = await usePhotoSwipeOpen(0, slides);
+			const result = await onPhotoSwipeOpen(0, slides);
 
 			expect(result.ok).toBe(true);
 			expect(mocks.loadAndOpen).toHaveBeenCalledWith(0, slides);
@@ -132,27 +132,27 @@ describe("PhotoSwipe adapter", () => {
 
 		it("surfaces a failed open instead of throwing", async () => {
 			document.body.innerHTML = gallery("hero");
-			await usePhotoSwipe();
+			await onPhotoSwipe();
 			mocks.loadAndOpen.mockReturnValue(false);
 
-			const result = await usePhotoSwipeOpen(9);
+			const result = await onPhotoSwipeOpen(9);
 
 			expect(result.ok).toBe(false);
 			if (!result.ok) expect(result.error.message).toContain("slide 9");
 		});
 	});
 
-	describe("usePhotoSwipeDestroy", () => {
+	describe("onPhotoSwipeDestroy", () => {
 		it("destroys the lightbox and unbinds the cache", async () => {
 			document.body.innerHTML = gallery("hero");
-			await usePhotoSwipe();
+			await onPhotoSwipe();
 
-			const destroyed = usePhotoSwipeDestroy();
+			const destroyed = onPhotoSwipeDestroy();
 
 			expect(destroyed.ok).toBe(true);
 			expect(mocks.destroy).toHaveBeenCalledTimes(1);
 
-			const again = usePhotoSwipeDestroy();
+			const again = onPhotoSwipeDestroy();
 			expect(again.ok).toBe(false);
 			if (!again.ok) expect(again.error.message).toContain("no lightbox");
 		});

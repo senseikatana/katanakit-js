@@ -1,67 +1,67 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { useToMiles } from "@/core/services/converter.service";
-import { useErrorCustom } from "@/core/services/error.service";
+import { onToMiles } from "@/core/services/converter.service";
+import { onErrorCustom } from "@/core/services/error.service";
 import { GeometryUtils } from "@/core/services/geometry.service";
 import {
-	useCreateBatch,
-	useCreateEffect,
-	useCreateMemo,
-	useCreateSignal,
+	onCreateBatch,
+	onCreateEffect,
+	onCreateMemo,
+	onCreateSignal,
 } from "@/core/services/reactive.service";
-import { useDebounceImmediate, useRace, useSetTimeout } from "@/core/services/timing.service";
-import { useDeepMerge } from "@/core/services/utils.service";
-import { useRunStorageScope, useSetStorage } from "@/infrastructure/storage/storage.service";
+import { onDebounceImmediate, onRace, onSetTimeout } from "@/core/services/timing.service";
+import { onDeepMerge } from "@/core/services/utils.service";
+import { onRunStorageScope, onSetStorage } from "@/infrastructure/storage/storage.service";
 import {
-	useGetThemeMode,
-	useInitTheme,
-	useSetThemeMode,
+	onGetThemeMode,
+	onInitTheme,
+	onSetThemeMode,
 } from "@/infrastructure/theme/theme.service";
 
 describe("GeometryUtils", () => {
 	it("computes the rectangle area", () => {
-		expect(GeometryUtils.area.useRectangle(5, 10)).toBe("50.00");
+		expect(GeometryUtils.area.rectangle(5, 10)).toBe("50.00");
 	});
 
 	it("keeps working when a shape method is destructured", () => {
 		// Public call style: the namespace methods must not depend on `this`.
-		const { useRectangle, useCircle } = GeometryUtils.area;
-		expect(useRectangle(5, 10)).toBe("50.00");
-		expect(useCircle(3)).toBe("28.27");
+		const { rectangle, circle } = GeometryUtils.area;
+		expect(rectangle(5, 10)).toBe("50.00");
+		expect(circle(3)).toBe("28.27");
 	});
 
 	it("computes the circle area", () => {
-		expect(GeometryUtils.area.useCircle(3)).toBe("28.27");
+		expect(GeometryUtils.area.circle(3)).toBe("28.27");
 	});
 
 	it("appends a unit when provided", () => {
-		expect(GeometryUtils.perimeter.useCircle(3, { unit: "cm" })).toBe("18.85 cm");
+		expect(GeometryUtils.perimeter.circle(3, { unit: "cm" })).toBe("18.85 cm");
 	});
 
 	it("returns zero for a degenerate ellipse perimeter", () => {
-		expect(GeometryUtils.perimeter.useEllipse(0, 0)).toBe("0.00");
+		expect(GeometryUtils.perimeter.ellipse(0, 0)).toBe("0.00");
 	});
 
 	it("matches circle perimeter when ellipse axes are equal", () => {
-		expect(GeometryUtils.perimeter.useEllipse(3, 3)).toBe(GeometryUtils.perimeter.useCircle(3));
+		expect(GeometryUtils.perimeter.ellipse(3, 3)).toBe(GeometryUtils.perimeter.circle(3));
 	});
 });
 
 describe("ErrorService", () => {
 	it("creates errors with status codes", () => {
-		expect(useErrorCustom("Missing", 404).code).toBe(404);
-		expect(useErrorCustom("Server Error", 500).code).toBe(500);
+		expect(onErrorCustom("Missing", 404).code).toBe(404);
+		expect(onErrorCustom("Server Error", 500).code).toBe(500);
 	});
 
 	it("serializes an error with message and code", () => {
-		expect(useErrorCustom("Teapot", 418)).toEqual({
+		expect(onErrorCustom("Teapot", 418)).toEqual({
 			message: "Teapot",
 			code: 418,
 		});
 	});
 
 	it("uses default message when empty", () => {
-		expect(useErrorCustom("", 404)).toEqual({
+		expect(onErrorCustom("", 404)).toEqual({
 			message: "Not Found",
 			code: 404,
 		});
@@ -70,10 +70,10 @@ describe("ErrorService", () => {
 
 describe("ReactiveService", () => {
 	it("updates a signal and notifies effects", () => {
-		const [count, setCount] = useCreateSignal(0);
+		const [count, setCount] = onCreateSignal(0);
 		let last = 0;
 
-		useCreateEffect(() => {
+		onCreateEffect(() => {
 			last = count();
 		}, [count]);
 
@@ -84,9 +84,9 @@ describe("ReactiveService", () => {
 	});
 
 	it("tracks effect reads and runs cleanup before reruns and disposal", () => {
-		const [count, setCount] = useCreateSignal(0);
+		const [count, setCount] = onCreateSignal(0);
 		const events: string[] = [];
-		const dispose = useCreateEffect(() => {
+		const dispose = onCreateEffect(() => {
 			events.push(`effect:${count()}`);
 			return () => events.push(`cleanup:${count()}`);
 		});
@@ -99,12 +99,12 @@ describe("ReactiveService", () => {
 	});
 
 	it("updates automatically tracked effect dependencies when reads change", () => {
-		const [useLeft, setUseLeft] = useCreateSignal(true);
-		const [left, setLeft] = useCreateSignal("left");
-		const [right, setRight] = useCreateSignal("right");
+		const [onLeft, setUseLeft] = onCreateSignal(true);
+		const [left, setLeft] = onCreateSignal("left");
+		const [right, setRight] = onCreateSignal("right");
 		const seen: string[] = [];
-		const dispose = useCreateEffect(() => {
-			seen.push(useLeft() ? left() : right());
+		const dispose = onCreateEffect(() => {
+			seen.push(onLeft() ? left() : right());
 		});
 
 		setUseLeft(false);
@@ -116,8 +116,8 @@ describe("ReactiveService", () => {
 	});
 
 	it("recomputes a memo when its dependency changes", () => {
-		const [count, setCount] = useCreateSignal(1);
-		const doubled = useCreateMemo(() => count() * 2, [count]);
+		const [count, setCount] = onCreateSignal(1);
+		const doubled = onCreateMemo(() => count() * 2, [count]);
 
 		expect(doubled()).toBe(2);
 		setCount(3);
@@ -125,10 +125,10 @@ describe("ReactiveService", () => {
 	});
 
 	it("automatically tracks memo reads and drops dependencies no longer read", () => {
-		const [useLeft, setUseLeft] = useCreateSignal(true);
-		const [left, setLeft] = useCreateSignal("left");
-		const [right, setRight] = useCreateSignal("right");
-		const selected = useCreateMemo(() => (useLeft() ? left() : right()));
+		const [onLeft, setUseLeft] = onCreateSignal(true);
+		const [left, setLeft] = onCreateSignal("left");
+		const [right, setRight] = onCreateSignal("right");
+		const selected = onCreateMemo(() => (onLeft() ? left() : right()));
 
 		expect(selected()).toBe("left");
 		setUseLeft(false);
@@ -140,9 +140,9 @@ describe("ReactiveService", () => {
 	});
 
 	it("retains explicitly subscribed effect dependencies", () => {
-		const [trigger, setTrigger] = useCreateSignal(0);
+		const [trigger, setTrigger] = onCreateSignal(0);
 		let runs = 0;
-		const dispose = useCreateEffect(() => {
+		const dispose = onCreateEffect(() => {
 			runs += 1;
 		}, [trigger]);
 
@@ -153,14 +153,14 @@ describe("ReactiveService", () => {
 	});
 
 	it("supports nested batches without flushing early", () => {
-		const [count, setCount] = useCreateSignal(0);
+		const [count, setCount] = onCreateSignal(0);
 		const seen: number[] = [];
-		useCreateEffect(() => {
+		onCreateEffect(() => {
 			seen.push(count());
 		}, [count]);
 		seen.length = 0;
 
-		const batch = useCreateBatch();
+		const batch = onCreateBatch();
 		batch(() => {
 			setCount(1);
 			expect(seen).toEqual([]);
@@ -179,26 +179,26 @@ describe("ReactiveService", () => {
 
 describe("ConverterService", () => {
 	it("converts kilometers to miles (km / 1.60934)", () => {
-		expect(useToMiles(1.60934, "en", 5)).toBe("1.00000");
-		expect(Number.parseFloat(useToMiles(10, "en", 2))).toBeCloseTo(6.21, 1);
+		expect(onToMiles(1.60934, "en", 5)).toBe("1.00000");
+		expect(Number.parseFloat(onToMiles(10, "en", 2))).toBeCloseTo(6.21, 1);
 	});
 
 	it("round-trips miles ↔ kilometers with a shared constant", async () => {
-		const { useToKilometers } = await import("@/core/services/converter.service");
-		const miles = Number.parseFloat(useToMiles(16.0934, "en", 5));
-		const backKm = Number.parseFloat(useToKilometers(miles, "en", 5));
+		const { onToKilometers } = await import("@/core/services/converter.service");
+		const miles = Number.parseFloat(onToMiles(16.0934, "en", 5));
+		const backKm = Number.parseFloat(onToKilometers(miles, "en", 5));
 		expect(backKm).toBeCloseTo(16.0934, 4);
 	});
 
 	it("formats currency taxes as percent or fraction", async () => {
-		const { useFormatCurrency } = await import("@/core/services/formatter.service");
-		const withPercent = useFormatCurrency({
+		const { onFormatCurrency } = await import("@/core/services/formatter.service");
+		const withPercent = onFormatCurrency({
 			amount: 100,
 			currency: "USD",
 			taxes: 21,
 			locale: "en-US",
 		});
-		const withFraction = useFormatCurrency({
+		const withFraction = onFormatCurrency({
 			amount: 100,
 			currency: "USD",
 			taxes: 0.21,
@@ -209,9 +209,9 @@ describe("ConverterService", () => {
 	});
 
 	it("applies a sale discount as percent or fraction", async () => {
-		const { useSalePrice } = await import("@/core/services/formatter.service");
-		const withPercent = useSalePrice({ price: 29.99, discount: 40 });
-		const withFraction = useSalePrice({ price: 29.99, discount: 0.4 });
+		const { onSalePrice } = await import("@/core/services/formatter.service");
+		const withPercent = onSalePrice({ price: 29.99, discount: 40 });
+		const withFraction = onSalePrice({ price: 29.99, discount: 0.4 });
 
 		expect(withPercent).toEqual(withFraction);
 		expect(withPercent.price).toBe(29.99);
@@ -220,15 +220,15 @@ describe("ConverterService", () => {
 	});
 
 	it("keeps the sale price unrounded and rounds only percentOff", async () => {
-		const { useSalePrice } = await import("@/core/services/formatter.service");
+		const { onSalePrice } = await import("@/core/services/formatter.service");
 		// 12.5% of 80 is exactly 10 — a rate that does not land on whole cents.
-		const sale = useSalePrice({ price: 80, discount: 0.125 });
+		const sale = onSalePrice({ price: 80, discount: 0.125 });
 
 		expect(sale.salePrice).toBe(70);
 		expect(sale.percentOff).toBe(12.5);
 
 		// A price that multiplies into binary noise must not leak into display.
-		const noisy = useSalePrice({ price: 19.99, discount: 15 });
+		const noisy = onSalePrice({ price: 19.99, discount: 15 });
 		expect(noisy.salePrice).toBeCloseTo(16.9915, 10);
 		expect(noisy.percentOff).toBe(15);
 	});
@@ -250,7 +250,7 @@ describe("TimingService", () => {
 		const slow = new Promise<string>((resolve) => {
 			setTimeout(() => resolve("ok"), 10);
 		});
-		const raced = useRace(slow, 1000);
+		const raced = onRace(slow, 1000);
 		await vi.advanceTimersByTimeAsync(10);
 		await expect(raced).resolves.toBe("ok");
 		await vi.advanceTimersByTimeAsync(2000);
@@ -258,10 +258,10 @@ describe("TimingService", () => {
 		expect(unhandled).toHaveLength(0);
 	});
 
-	it("does not double-fire useDebounceImmediate on the first call", () => {
+	it("does not double-fire onDebounceImmediate on the first call", () => {
 		vi.useFakeTimers();
 		const spy = vi.fn();
-		const debounced = useDebounceImmediate(spy, 100);
+		const debounced = onDebounceImmediate(spy, 100);
 
 		debounced("first");
 		expect(spy).toHaveBeenCalledTimes(1);
@@ -270,19 +270,19 @@ describe("TimingService", () => {
 		expect(spy).toHaveBeenCalledTimes(1);
 	});
 
-	it("rejects useSetTimeout promise on cancel", async () => {
+	it("rejects onSetTimeout promise on cancel", async () => {
 		vi.useFakeTimers();
-		const { promise, cancel } = useSetTimeout(() => "done", 1000);
+		const { promise, cancel } = onSetTimeout(() => "done", 1000);
 		cancel();
 		await expect(promise).rejects.toThrow(/cancelled/i);
 	});
 });
 
 describe("DataUtils", () => {
-	it("ignores prototype-pollution keys in useDeepMerge", () => {
+	it("ignores prototype-pollution keys in onDeepMerge", () => {
 		const target: Record<string, unknown> = { a: 1 };
 		const polluted = JSON.parse('{"__proto__":{"polluted":true},"constructor":{"x":1},"b":2}');
-		const merged = useDeepMerge(target, polluted);
+		const merged = onDeepMerge(target, polluted);
 
 		expect(merged.b).toBe(2);
 		expect(Object.hasOwn(merged, "__proto__")).toBe(false);
@@ -290,10 +290,10 @@ describe("DataUtils", () => {
 	});
 
 	it("shallow-omits keys without deep-cloning", async () => {
-		const { useOmit } = await import("@/core/services/utils.service");
+		const { onOmit } = await import("@/core/services/utils.service");
 		const fn = () => 1;
 		const source = { a: 1, b: 2, fn };
-		const omitted = useOmit(source, ["b"]);
+		const omitted = onOmit(source, ["b"]);
 		expect(omitted).toEqual({ a: 1, fn });
 		expect(omitted.fn).toBe(fn);
 	});
@@ -319,17 +319,17 @@ describe("ThemeService", () => {
 			documentElement: root,
 		});
 
-		await useRunStorageScope(() => {
-			useSetStorage("theme", "hacker-mode");
-			useInitTheme({
+		await onRunStorageScope(() => {
+			onSetStorage("theme", "hacker-mode");
+			onInitTheme({
 				storageKey: "theme",
 				defaultMode: "light",
 				target: root as unknown as HTMLElement,
 			});
-			expect(useGetThemeMode()).toBe("light");
+			expect(onGetThemeMode()).toBe("light");
 
-			useSetThemeMode("dark");
-			expect(useGetThemeMode()).toBe("dark");
+			onSetThemeMode("dark");
+			expect(onGetThemeMode()).toBe("dark");
 		});
 
 		vi.unstubAllGlobals();

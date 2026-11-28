@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { useBetterAuthProvider } from "@/adapters/better-auth/better-auth.provider";
+import { onBetterAuthProvider } from "@/adapters/better-auth/better-auth.provider";
 
 /**
  * A stand-in for the Better Auth server instance. Only `api.getSession` is
@@ -16,15 +16,15 @@ function serverResolving(session: unknown | (() => never)) {
 
 const user = { id: "u_1", email: "a@b.c", emailVerified: true };
 
-describe("useBetterAuthProvider", () => {
+describe("onBetterAuthProvider", () => {
 	it("declares the provider id it is registered under", () => {
 		const { server } = serverResolving(null);
-		expect(useBetterAuthProvider(server).provider).toBe("better-auth");
+		expect(onBetterAuthProvider(server).provider).toBe("better-auth");
 	});
 
 	it("resolves a session into a principal", async () => {
 		const { server } = serverResolving({ user });
-		const result = await useBetterAuthProvider(server).useResolve(new Request("https://app.test"));
+		const result = await onBetterAuthProvider(server).resolve(new Request("https://app.test"));
 
 		expect(result).toEqual({
 			data: {
@@ -41,7 +41,7 @@ describe("useBetterAuthProvider", () => {
 
 	it("treats no session as an anonymous visitor", async () => {
 		const { server } = serverResolving(null);
-		const result = await useBetterAuthProvider(server).useResolve(new Request("https://app.test"));
+		const result = await onBetterAuthProvider(server).resolve(new Request("https://app.test"));
 
 		expect(result).toEqual({ data: null, error: null, ok: true });
 	});
@@ -52,7 +52,7 @@ describe("useBetterAuthProvider", () => {
 			headers: { authorization: "Bearer tok" },
 		});
 
-		expect((await useBetterAuthProvider(server).useResolve(request)).data?.method).toBe("bearer");
+		expect((await onBetterAuthProvider(server).resolve(request)).data?.method).toBe("bearer");
 	});
 
 	it("derives the method from a cookie session", async () => {
@@ -61,39 +61,39 @@ describe("useBetterAuthProvider", () => {
 			headers: { cookie: "better-auth.session=abc" },
 		});
 
-		expect((await useBetterAuthProvider(server).useResolve(request)).data?.method).toBe("cookie");
+		expect((await onBetterAuthProvider(server).resolve(request)).data?.method).toBe("cookie");
 	});
 
 	it("honours the fallback method when the request carries no credential", async () => {
 		const { server } = serverResolving({ user });
-		const provider = useBetterAuthProvider(server, { method: "custom" });
+		const provider = onBetterAuthProvider(server, { method: "custom" });
 
-		expect((await provider.useResolve(new Request("https://app.test"))).data?.method).toBe("custom");
+		expect((await provider.resolve(new Request("https://app.test"))).data?.method).toBe("custom");
 	});
 
 	it("lets the deployment read a different subject claim", async () => {
 		const { server } = serverResolving({
 			user: { ...user, employeeNumber: "emp-77" },
 		});
-		const provider = useBetterAuthProvider(server, {
+		const provider = onBetterAuthProvider(server, {
 			// A directory keyed by employee number, not by the provider's user id.
-			useSubject: (session) =>
+			onSubject: (session) =>
 				(session as { user?: { employeeNumber?: string } }).user?.employeeNumber,
 		});
 
-		expect((await provider.useResolve(new Request("https://app.test"))).data?.subject).toBe("emp-77");
+		expect((await provider.resolve(new Request("https://app.test"))).data?.subject).toBe("emp-77");
 	});
 
 	it("falls back to the user id when the override yields nothing", async () => {
 		const { server } = serverResolving({ user });
-		const provider = useBetterAuthProvider(server, { useSubject: () => null });
+		const provider = onBetterAuthProvider(server, { onSubject: () => null });
 
-		expect((await provider.useResolve(new Request("https://app.test"))).data?.subject).toBe("u_1");
+		expect((await provider.resolve(new Request("https://app.test"))).data?.subject).toBe("u_1");
 	});
 
 	it("reports a session that resolved without a user id", async () => {
 		const { server } = serverResolving({ user: {} });
-		const result = await useBetterAuthProvider(server).useResolve(new Request("https://app.test"));
+		const result = await onBetterAuthProvider(server).resolve(new Request("https://app.test"));
 
 		expect(result.ok).toBe(false);
 		expect(result.error?.message).toContain("without a user id");
@@ -103,7 +103,7 @@ describe("useBetterAuthProvider", () => {
 		const { server } = serverResolving(() => {
 			throw new Error("better-auth is down");
 		});
-		const result = await useBetterAuthProvider(server).useResolve(new Request("https://app.test"));
+		const result = await onBetterAuthProvider(server).resolve(new Request("https://app.test"));
 
 		expect(result.ok).toBe(false);
 		expect(result.error?.message).toContain("could not resolve the session");
@@ -111,7 +111,7 @@ describe("useBetterAuthProvider", () => {
 
 	it("omits email fields when the session has none", async () => {
 		const { server } = serverResolving({ user: { id: "u_1" } });
-		const data = (await useBetterAuthProvider(server).useResolve(new Request("https://app.test")))
+		const data = (await onBetterAuthProvider(server).resolve(new Request("https://app.test")))
 			.data;
 
 		expect(data).not.toHaveProperty("email");
@@ -120,6 +120,6 @@ describe("useBetterAuthProvider", () => {
 	it("accepts a bare Headers object as well as a Request", async () => {
 		const { server } = serverResolving({ user });
 
-		expect((await useBetterAuthProvider(server).useResolve(new Headers())).ok).toBe(true);
+		expect((await onBetterAuthProvider(server).resolve(new Headers())).ok).toBe(true);
 	});
 });

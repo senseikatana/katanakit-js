@@ -2,22 +2,22 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
 	defineWordPressConfig,
-	useWpAssignRole,
-	useWpAsSubject,
-	useWpAuditRole,
-	useWpDefineRoles,
-	useWpGetRole,
-	useWpGetUsersByRole,
-	useWpRegisterRole,
-	useWpResetRoles,
-	useWpRoles,
-	useWpSyncRoles,
-	useWpUnassignRole,
+	onWpAssignRole,
+	onWpAsSubject,
+	onWpAuditRole,
+	onWpDefineRoles,
+	onWpGetRole,
+	onWpGetUsersByRole,
+	onWpRegisterRole,
+	onWpResetRoles,
+	onWpRoles,
+	onWpSyncRoles,
+	onWpUnassignRole,
 } from "@/adapters/wordpress/wordpress.service";
 import {
-	useCan,
-	useResetRoles as useResetAccessRoles,
-	useRoles as useAccessRoles,
+	onCan,
+	onResetRoles as onResetAccessRoles,
+	onRoles as onAccessRoles,
 } from "@/core/services/access.service";
 import type { WpRoleDefinition, WpUser } from "@/types/index";
 
@@ -52,77 +52,77 @@ function user(id: number, roles: string[], capabilities: Record<string, boolean>
 
 beforeEach(() => {
 	defineWordPressConfig({ baseUrl: "https://example.com" });
-	useWpResetRoles();
-	useResetAccessRoles();
+	onWpResetRoles();
+	onResetAccessRoles();
 });
 
 afterEach(() => {
 	vi.unstubAllGlobals();
-	useWpResetRoles();
-	useResetAccessRoles();
+	onWpResetRoles();
+	onResetAccessRoles();
 });
 
 describe("wordpress roles — declaration", () => {
 	it("registers roles and returns copies ordered by rank", () => {
-		useWpDefineRoles([customer, manager]);
+		onWpDefineRoles([customer, manager]);
 
-		const roles = useWpRoles();
+		const roles = onWpRoles();
 		expect(roles.map((role) => role.slug)).toEqual(["store_manager", "store_customer"]);
 
 		// Mutating what a caller holds must not reach the registry.
 		roles[0].capabilities.push("orders:delete:any");
-		expect(useWpGetRole("store_manager")?.capabilities).toEqual([
+		expect(onWpGetRole("store_manager")?.capabilities).toEqual([
 			"orders:read:any",
 			"orders:update:any",
 		]);
 	});
 
 	it("replaces a role when the same slug is declared twice", () => {
-		useWpRegisterRole(customer);
-		useWpRegisterRole({ ...customer, label: "Renamed" });
+		onWpRegisterRole(customer);
+		onWpRegisterRole({ ...customer, label: "Renamed" });
 
-		expect(useWpRoles()).toHaveLength(1);
-		expect(useWpGetRole("store_customer")?.label).toBe("Renamed");
+		expect(onWpRoles()).toHaveLength(1);
+		expect(onWpGetRole("store_customer")?.label).toBe("Renamed");
 	});
 
 	it("throws on an invalid definition instead of storing it", () => {
-		expect(() => useWpRegisterRole(customer)).not.toThrow();
+		expect(() => onWpRegisterRole(customer)).not.toThrow();
 		expect(() =>
-			useWpDefineRoles([{ ...customer, capabilities: ["not_namespaced"] as never }]),
+			onWpDefineRoles([{ ...customer, capabilities: ["not_namespaced"] as never }]),
 		).toThrow(/Invalid role definitions/);
 	});
 
 	it("leaves the registry untouched when one definition in the batch is invalid", () => {
 		expect(() =>
-			useWpDefineRoles([customer, { ...manager, rank: -1 } as never, { ...manager, rank: 2 }]),
+			onWpDefineRoles([customer, { ...manager, rank: -1 } as never, { ...manager, rank: 2 }]),
 		).toThrow(/Invalid role definitions/);
 
-		expect(useWpRoles()).toEqual([]);
+		expect(onWpRoles()).toEqual([]);
 	});
 });
 
 describe("wordpress roles — access service bridge", () => {
-	it("publishes declarations so useCan understands WordPress role slugs", () => {
-		useWpDefineRoles([customer, manager]);
-		useWpSyncRoles();
+	it("publishes declarations so onCan understands WordPress role slugs", () => {
+		onWpDefineRoles([customer, manager]);
+		onWpSyncRoles();
 
-		expect(useCan({ id: 7, roles: ["store_customer"] }, "orders:read:own")).toBe(true);
-		expect(useCan({ id: 7, roles: ["store_customer"] }, "orders:read:any")).toBe(false);
+		expect(onCan({ id: 7, roles: ["store_customer"] }, "orders:read:own")).toBe(true);
+		expect(onCan({ id: 7, roles: ["store_customer"] }, "orders:read:any")).toBe(false);
 		// rank 5 also inherits guest; rank 1 inherits everything less privileged.
-		expect(useCan({ id: 8, roles: ["store_manager"] }, "orders:read:own")).toBe(true);
-		expect(useWpGetRole("store_customer")).toBeDefined();
-		expect(useAccessRoles().some((role) => role.slug === "store_customer")).toBe(true);
+		expect(onCan({ id: 8, roles: ["store_manager"] }, "orders:read:own")).toBe(true);
+		expect(onWpGetRole("store_customer")).toBeDefined();
+		expect(onAccessRoles().some((role) => role.slug === "store_customer")).toBe(true);
 	});
 
 	it("throws on an unsynced role instead of silently denying", () => {
-		useWpDefineRoles([customer]);
-		expect(() => useCan({ id: 7, roles: ["store_customer"] }, "orders:read:own")).toThrow(
+		onWpDefineRoles([customer]);
+		expect(() => onCan({ id: 7, roles: ["store_customer"] }, "orders:read:own")).toThrow(
 			/Unknown access role/,
 		);
 	});
 
 	it("mirrors a WordPress user's roles into an access subject", () => {
-		const subject = useWpAsSubject(user(42, ["store_customer", "subscriber"]));
+		const subject = onWpAsSubject(user(42, ["store_customer", "subscriber"]));
 
 		expect(subject).toEqual({ id: 42, roles: ["store_customer", "subscriber"] });
 		// A copy, so the caller cannot rewrite the user object through it.
@@ -139,7 +139,7 @@ describe("wordpress roles — assignment", () => {
 		});
 		vi.stubGlobal("fetch", fetchMock);
 
-		const result = await useWpAssignRole(42, "store_customer");
+		const result = await onWpAssignRole(42, "store_customer");
 
 		expect(result.ok).toBe(true);
 		if (result.ok) expect(result.data.roles).toEqual(["subscriber", "store_customer"]);
@@ -157,7 +157,7 @@ describe("wordpress roles — assignment", () => {
 			vi.fn().mockImplementation(() => Promise.resolve(jsonResponse(user(42, ["subscriber"])))),
 		);
 
-		const result = await useWpAssignRole(42, "store_customer");
+		const result = await onWpAssignRole(42, "store_customer");
 
 		expect(result.ok).toBe(false);
 		if (!result.ok) {
@@ -173,7 +173,7 @@ describe("wordpress roles — assignment", () => {
 			.mockImplementation(() => Promise.resolve(jsonResponse(user(42, ["store_customer"]))));
 		vi.stubGlobal("fetch", fetchMock);
 
-		const result = await useWpAssignRole(42, "store_customer");
+		const result = await onWpAssignRole(42, "store_customer");
 
 		expect(result.ok).toBe(true);
 		expect(fetchMock).toHaveBeenCalledTimes(1);
@@ -183,7 +183,7 @@ describe("wordpress roles — assignment", () => {
 		const fetchMock = vi.fn();
 		vi.stubGlobal("fetch", fetchMock);
 
-		const result = await useWpAssignRole(42, "Store Customer");
+		const result = await onWpAssignRole(42, "Store Customer");
 
 		expect(result.ok).toBe(false);
 		if (!result.ok) expect(result.status).toBe(400);
@@ -199,7 +199,7 @@ describe("wordpress roles — assignment", () => {
 		});
 		vi.stubGlobal("fetch", fetchMock);
 
-		const result = await useWpUnassignRole(42, "store_customer");
+		const result = await onWpUnassignRole(42, "store_customer");
 
 		expect(result.ok).toBe(true);
 		const [, updateInit] = fetchMock.mock.calls[1];
@@ -212,7 +212,7 @@ describe("wordpress roles — assignment", () => {
 			.mockImplementation(() => Promise.resolve(jsonResponse(user(42, ["subscriber"]))));
 		vi.stubGlobal("fetch", fetchMock);
 
-		const result = await useWpUnassignRole(42, "store_customer");
+		const result = await onWpUnassignRole(42, "store_customer");
 
 		expect(result.ok).toBe(true);
 		expect(fetchMock).toHaveBeenCalledTimes(1);
@@ -226,7 +226,7 @@ describe("wordpress roles — lookup and audit", () => {
 			.mockImplementation(() => Promise.resolve(jsonResponse([user(42, ["store_customer"])])));
 		vi.stubGlobal("fetch", fetchMock);
 
-		const result = await useWpGetUsersByRole("store_customer");
+		const result = await onWpGetUsersByRole("store_customer");
 
 		expect(result.ok).toBe(true);
 		const [url] = fetchMock.mock.calls[0];
@@ -235,7 +235,7 @@ describe("wordpress roles — lookup and audit", () => {
 	});
 
 	it("verifies a role whose holders report every declared capability", async () => {
-		useWpDefineRoles([customer]);
+		onWpDefineRoles([customer]);
 		vi.stubGlobal(
 			"fetch",
 			vi
@@ -250,7 +250,7 @@ describe("wordpress roles — lookup and audit", () => {
 				),
 		);
 
-		const result = await useWpAuditRole("store_customer");
+		const result = await onWpAuditRole("store_customer");
 
 		expect(result.ok).toBe(true);
 		if (result.ok) {
@@ -262,7 +262,7 @@ describe("wordpress roles — lookup and audit", () => {
 	});
 
 	it("reports a capability only some holders have as partial", async () => {
-		useWpDefineRoles([customer]);
+		onWpDefineRoles([customer]);
 		vi.stubGlobal(
 			"fetch",
 			vi
@@ -277,7 +277,7 @@ describe("wordpress roles — lookup and audit", () => {
 				),
 		);
 
-		const result = await useWpAuditRole("store_customer");
+		const result = await onWpAuditRole("store_customer");
 
 		expect(result.ok).toBe(true);
 		if (result.ok) {
@@ -288,7 +288,7 @@ describe("wordpress roles — lookup and audit", () => {
 	});
 
 	it("flags capabilities the site grants but the declaration omits", async () => {
-		useWpDefineRoles([customer]);
+		onWpDefineRoles([customer]);
 		vi.stubGlobal(
 			"fetch",
 			vi.fn().mockImplementation(() =>
@@ -305,20 +305,20 @@ describe("wordpress roles — lookup and audit", () => {
 			),
 		);
 
-		const result = await useWpAuditRole("store_customer");
+		const result = await onWpAuditRole("store_customer");
 
 		expect(result.ok).toBe(true);
 		if (result.ok) expect(result.data.undeclared).toEqual(["delete_orders"]);
 	});
 
 	it("never claims verified when nobody holds the role", async () => {
-		useWpDefineRoles([customer]);
+		onWpDefineRoles([customer]);
 		vi.stubGlobal(
 			"fetch",
 			vi.fn().mockImplementation(() => Promise.resolve(jsonResponse([]))),
 		);
 
-		const result = await useWpAuditRole("store_customer");
+		const result = await onWpAuditRole("store_customer");
 
 		expect(result.ok).toBe(true);
 		if (result.ok) {
@@ -329,13 +329,13 @@ describe("wordpress roles — lookup and audit", () => {
 	});
 
 	it("propagates the failure when the audit cannot read holders", async () => {
-		useWpDefineRoles([customer]);
+		onWpDefineRoles([customer]);
 		vi.stubGlobal(
 			"fetch",
 			vi.fn().mockImplementation(() => Promise.resolve(jsonResponse({}, 403))),
 		);
 
-		const result = await useWpAuditRole("store_customer");
+		const result = await onWpAuditRole("store_customer");
 
 		expect(result.ok).toBe(false);
 		if (!result.ok) expect(result.status).toBe(403);

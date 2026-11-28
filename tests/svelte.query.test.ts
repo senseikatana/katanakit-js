@@ -6,7 +6,7 @@ import {
 import { get } from "svelte/store";
 import { describe, expect, it, vi } from "vitest";
 
-import { useMutation, useQuery } from "@/adapters/svelte/query.js";
+import { onMutation, onQuery } from "@/adapters/svelte/query.js";
 
 /** Subscribes like a component's `$store` would, returning the latest value. */
 function track<T>(store: { subscribe: (run: (value: T) => void) => () => void }): {
@@ -20,10 +20,10 @@ function track<T>(store: { subscribe: (run: (value: T) => void) => () => void })
 	return { current: () => latest, stop: unsubscribe };
 }
 
-describe("svelte/useQuery", () => {
+describe("svelte/onQuery", () => {
 	it("resolves data and exposes TanStack flags", async () => {
 		const client = new QueryClient();
-		const query = useQuery(
+		const query = onQuery(
 			{
 				queryKey: ["pokemon", 1],
 				queryFn: async () => ({ name: "bulbasaur" }),
@@ -42,7 +42,7 @@ describe("svelte/useQuery", () => {
 
 	it("exposes the error state on failure", async () => {
 		const client = new QueryClient();
-		const query = useQuery(
+		const query = onQuery(
 			{
 				queryKey: ["pokemon", "missing"],
 				queryFn: async (): Promise<{ name: string }> => {
@@ -61,10 +61,10 @@ describe("svelte/useQuery", () => {
 	});
 });
 
-describe("svelte/useMutation", () => {
+describe("svelte/onMutation", () => {
 	it("runs the mutation and exposes TanStack flags", async () => {
 		const client = new QueryClient();
-		const mutation = useMutation({ mutationFn: async (name: string) => ({ id: 1, name }) }, client);
+		const mutation = onMutation({ mutationFn: async (name: string) => ({ id: 1, name }) }, client);
 
 		const state =
 			track<MutationObserverResult<{ id: number; name: string }, Error, string>>(mutation);

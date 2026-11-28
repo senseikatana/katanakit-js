@@ -1,13 +1,13 @@
 import { describe, expect, it, vi } from "vitest";
 import { reactive, ref } from "vue";
 
-import { useKatanaWatch, useWatch } from "@/adapters/vue/watch";
+import { onKatanaWatch, onWatch } from "@/adapters/vue/watch";
 
-describe("Vue adapter — useKatanaWatch", () => {
+describe("Vue adapter — onKatanaWatch", () => {
 	it("watches a ref with deep:true by default", async () => {
 		const product = ref({ name: "", price: 0 });
 		const callback = vi.fn();
-		const stop = useKatanaWatch(product, callback);
+		const stop = onKatanaWatch(product, callback);
 
 		product.value.price = 10;
 
@@ -19,7 +19,7 @@ describe("Vue adapter — useKatanaWatch", () => {
 	it("accepts a getter function as source", async () => {
 		const product = ref({ name: "a", price: 1 });
 		const callback = vi.fn();
-		const stop = useKatanaWatch(() => product.value.price, callback);
+		const stop = onKatanaWatch(() => product.value.price, callback);
 
 		product.value.price = 2;
 
@@ -31,7 +31,7 @@ describe("Vue adapter — useKatanaWatch", () => {
 	it("accepts a reactive object as source", async () => {
 		const state = reactive({ count: 0 });
 		const callback = vi.fn();
-		const stop = useKatanaWatch(state, callback);
+		const stop = onKatanaWatch(state, callback);
 
 		state.count = 1;
 
@@ -42,7 +42,7 @@ describe("Vue adapter — useKatanaWatch", () => {
 	it("supports immediate runs and manual stop", async () => {
 		const count = ref(0);
 		const callback = vi.fn();
-		const stop = useKatanaWatch(count, callback, { immediate: true });
+		const stop = onKatanaWatch(count, callback, { immediate: true });
 
 		await vi.waitFor(() => expect(callback).toHaveBeenCalledTimes(1));
 
@@ -57,7 +57,7 @@ describe("Vue adapter — useKatanaWatch", () => {
 		const first = ref(0);
 		const second = ref({ nested: 1 });
 		const callback = vi.fn();
-		const stop = useKatanaWatch([first, second], callback);
+		const stop = onKatanaWatch([first, second], callback);
 
 		second.value.nested = 2;
 
@@ -68,7 +68,7 @@ describe("Vue adapter — useKatanaWatch", () => {
 	it("accepts any internal function as callback, even with no args", async () => {
 		const count = ref(0);
 		let calls = 0;
-		const stop = useKatanaWatch(count, () => {
+		const stop = onKatanaWatch(count, () => {
 			calls += 1;
 		});
 
@@ -78,12 +78,12 @@ describe("Vue adapter — useKatanaWatch", () => {
 		stop();
 	});
 
-	it("exposes useWatch as an alias with the same behaviour", async () => {
-		expect(useWatch).toBe(useKatanaWatch);
+	it("exposes onWatch as an alias with the same behaviour", async () => {
+		expect(onWatch).toBe(onKatanaWatch);
 
 		const count = ref(0);
 		const callback = vi.fn();
-		const stop = useWatch(count, callback);
+		const stop = onWatch(count, callback);
 
 		count.value = 5;
 
@@ -119,7 +119,7 @@ describe("Vue adapter — useKatanaWatch", () => {
 			return true;
 		};
 
-		const stop = useKatanaWatch(newProduct, () => checkValidations(), { deep: true });
+		const stop = onKatanaWatch(newProduct, () => checkValidations(), { deep: true });
 
 		newProduct.value.name = "Katana";
 

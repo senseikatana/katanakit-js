@@ -1,12 +1,12 @@
 import { QueryClient } from "@tanstack/query-core";
 import { describe, expect, it, vi } from "vitest";
 
-import { useMutation, useQuery } from "@/adapters/vanilla/query.js";
+import { onMutation, onQuery } from "@/adapters/vanilla/query.js";
 
-describe("vanilla/useQuery", () => {
+describe("vanilla/onQuery", () => {
 	it("resolves data through the raw observer", async () => {
 		const client = new QueryClient();
-		const observer = useQuery(
+		const observer = onQuery(
 			{
 				queryKey: ["pokemon", 1],
 				queryFn: async () => ({ name: "bulbasaur" }),
@@ -28,7 +28,7 @@ describe("vanilla/useQuery", () => {
 
 	it("exposes the error state on failure", async () => {
 		const client = new QueryClient();
-		const observer = useQuery(
+		const observer = onQuery(
 			{
 				queryKey: ["pokemon", "missing"],
 				queryFn: async (): Promise<{ name: string }> => {
@@ -50,7 +50,7 @@ describe("vanilla/useQuery", () => {
 
 	it("switches query when setOptions receives a new key", async () => {
 		const client = new QueryClient();
-		const observer = useQuery(
+		const observer = onQuery(
 			{
 				queryKey: ["pokemon", 1],
 				queryFn: async () => ({ name: "bulbasaur" }),
@@ -77,10 +77,10 @@ describe("vanilla/useQuery", () => {
 	});
 });
 
-describe("vanilla/useMutation", () => {
+describe("vanilla/onMutation", () => {
 	it("mutates and reports the state", async () => {
 		const client = new QueryClient();
-		const observer = useMutation({ mutationFn: async (name: string) => ({ id: 1, name }) }, client);
+		const observer = onMutation({ mutationFn: async (name: string) => ({ id: 1, name }) }, client);
 
 		const data = await observer.mutate("pikachu");
 

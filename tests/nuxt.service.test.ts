@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { useEventResponse, useSafeResponse, useUnwrap } from "@/adapters/nuxt/nuxt.service";
+import { onEventResponse, onSafeResponse, onUnwrap } from "@/adapters/nuxt/nuxt.service";
 import type { FetchResult } from "@/types";
 
 function okResult<T>(data: T): FetchResult<T> {
@@ -18,17 +18,17 @@ function errorResult<T>(status: number, message: string): FetchResult<T> {
 }
 
 describe("Nuxt adapter", () => {
-	describe("useUnwrap", () => {
+	describe("onUnwrap", () => {
 		it("returns data on success", () => {
 			const result = okResult({ name: "Pikachu" });
-			expect(useUnwrap(result)).toEqual({ name: "Pikachu" });
+			expect(onUnwrap(result)).toEqual({ name: "Pikachu" });
 		});
 
 		it("throws with status code on error", () => {
 			const result = errorResult(404, "Not found");
-			expect(() => useUnwrap(result)).toThrow("Not found");
+			expect(() => onUnwrap(result)).toThrow("Not found");
 			try {
-				useUnwrap(result);
+				onUnwrap(result);
 			} catch (error: unknown) {
 				expect((error as { statusCode: number }).statusCode).toBe(404);
 			}
@@ -36,23 +36,23 @@ describe("Nuxt adapter", () => {
 
 		it("includes context in error message", () => {
 			const result = errorResult(500, "Server error");
-			expect(() => useUnwrap(result, "Pokemon 42")).toThrow("Pokemon 42: Server error");
+			expect(() => onUnwrap(result, "Pokemon 42")).toThrow("Pokemon 42: Server error");
 		});
 
 		it("uses 500 as default status when status is 0", () => {
 			const result = errorResult(0, "Network error");
 			try {
-				useUnwrap(result);
+				onUnwrap(result);
 			} catch (error: unknown) {
 				expect((error as { statusCode: number }).statusCode).toBe(500);
 			}
 		});
 	});
 
-	describe("useSafeResponse", () => {
+	describe("onSafeResponse", () => {
 		it("returns data with ok=true on success", () => {
 			const result = okResult([1, 2, 3]);
-			const response = useSafeResponse(result);
+			const response = onSafeResponse(result);
 			expect(response.ok).toBe(true);
 			expect(response.data).toEqual([1, 2, 3]);
 			expect(response.error).toBeNull();
@@ -60,7 +60,7 @@ describe("Nuxt adapter", () => {
 
 		it("returns error with ok=false on failure", () => {
 			const result = errorResult(400, "Bad request");
-			const response = useSafeResponse(result);
+			const response = onSafeResponse(result);
 			expect(response.ok).toBe(false);
 			expect(response.data).toBeNull();
 			expect(response.error?.message).toBe("Bad request");
@@ -68,11 +68,11 @@ describe("Nuxt adapter", () => {
 		});
 	});
 
-	describe("useEventResponse", () => {
+	describe("onEventResponse", () => {
 		it("sets status 200 and returns data on success", () => {
 			const event = { node: { res: { statusCode: 0 } } };
 			const result = okResult({ id: 1 });
-			const response = useEventResponse(event, result);
+			const response = onEventResponse(event, result);
 			expect(event.node.res.statusCode).toBe(200);
 			expect(response).toEqual({ id: 1 });
 		});
@@ -80,7 +80,7 @@ describe("Nuxt adapter", () => {
 		it("sets error status and returns error object on failure", () => {
 			const event = { node: { res: { statusCode: 0 } } };
 			const result = errorResult(422, "Validation failed");
-			const response = useEventResponse(event, result);
+			const response = onEventResponse(event, result);
 			expect(event.node.res.statusCode).toBe(422);
 			expect(response).toEqual({ error: "Validation failed", status: 422 });
 		});

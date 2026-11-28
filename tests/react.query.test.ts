@@ -4,14 +4,14 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { createElement, type ReactNode } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 
-import { useMutation, useQuery } from "@/adapters/react/query.js";
-import { useSafeQueryFn } from "@/core/services/query.service.js";
+import { onMutation, onQuery } from "@/adapters/react/query.js";
+import { onSafeQueryFn } from "@/core/services/query.service.js";
 import type { FetchResult } from "@/types/index.js";
 
 afterEach(cleanup);
 
 function Pokemon({ client }: { client: QueryClient }): ReactNode {
-	const { data, isPending, isSuccess } = useQuery(
+	const { data, isPending, isSuccess } = onQuery(
 		{
 			queryKey: ["pokemon", 1],
 			queryFn: async () => ({ name: "bulbasaur" }),
@@ -25,7 +25,7 @@ function Pokemon({ client }: { client: QueryClient }): ReactNode {
 }
 
 function Missing({ client }: { client: QueryClient }): ReactNode {
-	const { error, isError } = useQuery(
+	const { error, isError } = onQuery(
 		{
 			queryKey: ["pokemon", "missing"],
 			queryFn: async (): Promise<{ name: string }> => {
@@ -44,10 +44,10 @@ function Missing({ client }: { client: QueryClient }): ReactNode {
 }
 
 function SafeResult({ client }: { client: QueryClient }): ReactNode {
-	const { data, isSuccess } = useQuery(
+	const { data, isSuccess } = onQuery(
 		{
 			queryKey: ["safe"],
-			queryFn: useSafeQueryFn(
+			queryFn: onSafeQueryFn(
 				async () =>
 					({
 						data: { name: "pikachu" },
@@ -70,7 +70,7 @@ function SafeResult({ client }: { client: QueryClient }): ReactNode {
 }
 
 function Create({ client }: { client: QueryClient }): ReactNode {
-	const { data, isPending, isSuccess, mutate } = useMutation(
+	const { data, isPending, isSuccess, mutate } = onMutation(
 		{ mutationFn: async (name: string) => ({ id: 1, name }) },
 		client,
 	);
@@ -87,7 +87,7 @@ function Create({ client }: { client: QueryClient }): ReactNode {
 	);
 }
 
-describe("react/useQuery", () => {
+describe("react/onQuery", () => {
 	it("resolves data and exposes TanStack flags", async () => {
 		render(createElement(Pokemon, { client: new QueryClient() }));
 
@@ -102,14 +102,14 @@ describe("react/useQuery", () => {
 		await waitFor(() => expect(screen.getByTestId("state").textContent).toBe("error:Not found"));
 	});
 
-	it("bridges a Safe Result through useSafeQueryFn", async () => {
+	it("bridges a Safe Result through onSafeQueryFn", async () => {
 		render(createElement(SafeResult, { client: new QueryClient() }));
 
 		await waitFor(() => expect(screen.getByTestId("state").textContent).toBe("ok:pikachu"));
 	});
 });
 
-describe("react/useMutation", () => {
+describe("react/onMutation", () => {
 	it("runs the mutation and exposes TanStack flags", async () => {
 		render(createElement(Create, { client: new QueryClient() }));
 

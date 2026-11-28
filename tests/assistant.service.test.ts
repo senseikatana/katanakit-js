@@ -1,13 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
-	useCreateMemoryStore,
-	useCreateSession,
-	useGetHistory,
-	useInitAssistant,
-	useReply,
-	useResetSession,
-	useSessionExists,
+	onCreateMemoryStore,
+	onCreateSession,
+	onGetHistory,
+	onInitAssistant,
+	onReply,
+	onResetSession,
+	onSessionExists,
 } from "@/core/services/assistant.service";
 
 function jsonResponse(payload: unknown, status = 200): Response {
@@ -19,7 +19,7 @@ function jsonResponse(payload: unknown, status = 200): Response {
 
 describe("Assistant", () => {
 	beforeEach(() => {
-		useInitAssistant({ apiKey: "test-key", store: useCreateMemoryStore() });
+		onInitAssistant({ apiKey: "test-key", store: onCreateMemoryStore() });
 	});
 
 	afterEach(() => {
@@ -36,13 +36,13 @@ describe("Assistant", () => {
 			),
 		);
 
-		const result = await useReply(undefined, "Hi");
+		const result = await onReply(undefined, "Hi");
 
 		expect(result.ok).toBe(true);
 		if (result.ok) {
 			expect(result.data.reply).toBe("Hello from Kitt");
 			expect(result.data.sessionId).toBeTruthy();
-			const history = await useGetHistory(result.data.sessionId);
+			const history = await onGetHistory(result.data.sessionId);
 			expect(history).toHaveLength(2);
 			expect(history[0]).toEqual({ role: "user", content: "Hi" });
 			expect(history[1]).toEqual({ role: "assistant", content: "Hello from Kitt" });
@@ -50,7 +50,7 @@ describe("Assistant", () => {
 	});
 
 	it("reuses an existing session id", async () => {
-		const sessionId = await useCreateSession("rest");
+		const sessionId = await onCreateSession("rest");
 		vi.stubGlobal(
 			"fetch",
 			vi
@@ -60,23 +60,23 @@ describe("Assistant", () => {
 				),
 		);
 
-		const result = await useReply(sessionId, "again");
+		const result = await onReply(sessionId, "again");
 
 		expect(result.ok).toBe(true);
 		if (result.ok) expect(result.data.sessionId).toBe(sessionId);
 	});
 
 	it("does not persist messages when the provider fails", async () => {
-		const sessionId = await useCreateSession();
+		const sessionId = await onCreateSession();
 		vi.stubGlobal(
 			"fetch",
 			vi.fn().mockResolvedValue(jsonResponse({ error: { message: "nope" } }, 500)),
 		);
 
-		const result = await useReply(sessionId, "fail please");
+		const result = await onReply(sessionId, "fail please");
 
 		expect(result.ok).toBe(false);
-		expect(await useGetHistory(sessionId)).toEqual([]);
+		expect(await onGetHistory(sessionId)).toEqual([]);
 	});
 
 	it("resets a session", async () => {
@@ -88,22 +88,22 @@ describe("Assistant", () => {
 					jsonResponse({ choices: [{ message: { content: "ok" }, finish_reason: "stop" }] }),
 				),
 		);
-		const result = await useReply(undefined, "hello");
+		const result = await onReply(undefined, "hello");
 		expect(result.ok).toBe(true);
 		if (!result.ok) return;
 
-		await useResetSession(result.data.sessionId);
-		expect(await useGetHistory(result.data.sessionId)).toEqual([]);
+		await onResetSession(result.data.sessionId);
+		expect(await onGetHistory(result.data.sessionId)).toEqual([]);
 	});
 
 	it("reports session existence", async () => {
-		const sessionId = await useCreateSession();
-		expect(await useSessionExists(sessionId)).toBe(true);
-		expect(await useSessionExists("does-not-exist")).toBe(false);
+		const sessionId = await onCreateSession();
+		expect(await onSessionExists(sessionId)).toBe(true);
+		expect(await onSessionExists("does-not-exist")).toBe(false);
 	});
 
 	it("rejects a reply for an unknown session", async () => {
-		const result = await useReply("ghost-session", "hello");
+		const result = await onReply("ghost-session", "hello");
 		expect(result.ok).toBe(false);
 		expect(result.error?.status).toBe(404);
 	});

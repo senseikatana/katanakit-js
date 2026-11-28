@@ -2,18 +2,18 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import {
 	type AstroContextLike,
-	useRequireCapability as useAstroGuard,
+	onRequireCapability as onAstroGuard,
 } from "@/adapters/astro/access.guard";
 import {
 	type NextGuardOptions,
-	useRequireCapability as useNextGuard,
+	onRequireCapability as onNextGuard,
 } from "@/adapters/next/access.guard";
 import {
 	type NuxtGuardOptions,
 	type NuxtRouteLike,
-	useRequireCapability as useNuxtGuard,
+	onRequireCapability as onNuxtGuard,
 } from "@/adapters/nuxt/access.guard";
-import { useResetRoles } from "@/core/services/access.service";
+import { onResetRoles } from "@/core/services/access.service";
 import type { AccessSubject } from "@/types/index";
 
 /** Rank 0, so the hierarchical strategy grants it every registered capability. */
@@ -22,7 +22,7 @@ const owner: AccessSubject = { id: 1, roles: ["owner"] };
 /** Rank 5 with no capabilities: the anonymous-equivalent authenticated subject. */
 const guest: AccessSubject = { id: 2, roles: ["guest"] };
 
-/** A slug nobody registered — `useCan` throws on it, which must fail closed. */
+/** A slug nobody registered — `onCan` throws on it, which must fail closed. */
 const unknown: AccessSubject = { id: 3, roles: ["role_that_does_not_exist"] };
 
 const route: NuxtRouteLike = { path: "/admin", fullPath: "/admin?tab=orders" };
@@ -37,21 +37,21 @@ function astroContext(path = "/admin"): AstroContextLike {
 }
 
 afterEach(() => {
-	useResetRoles();
+	onResetRoles();
 });
 
 describe("astro guard", () => {
 	const next = () => new Response("rendered", { status: 200 });
 
 	it("continues when the subject holds the capability", async () => {
-		const guard = useAstroGuard("content:publish", () => owner);
+		const guard = onAstroGuard("content:publish", () => owner);
 		const response = await guard(astroContext(), next);
 
 		expect(await response.text()).toBe("rendered");
 	});
 
 	it("answers 401 for an anonymous request", async () => {
-		const guard = useAstroGuard("content:publish", () => null);
+		const guard = onAstroGuard("content:publish", () => null);
 		const response = await guard(astroContext(), next);
 
 		expect(response.status).toBe(401);
@@ -63,7 +63,7 @@ describe("astro guard", () => {
 	});
 
 	it("answers 403 naming the missing capability", async () => {
-		const guard = useAstroGuard("content:publish", () => guest);
+		const guard = onAstroGuard("content:publish", () => guest);
 		const response = await guard(astroContext(), next);
 
 		expect(response.status).toBe(403);
@@ -75,14 +75,14 @@ describe("astro guard", () => {
 	});
 
 	it("fails closed on an unknown role instead of throwing", async () => {
-		const guard = useAstroGuard("content:publish", () => unknown);
+		const guard = onAstroGuard("content:publish", () => unknown);
 		const response = await guard(astroContext(), next);
 
 		expect(response.status).toBe(403);
 	});
 
 	it("redirects anonymous visitors when a destination is configured", async () => {
-		const guard = useAstroGuard("content:publish", () => null, {
+		const guard = onAstroGuard("content:publish", () => null, {
 			redirectTo: "/login",
 			forbiddenTo: "/403",
 		});
@@ -93,7 +93,7 @@ describe("astro guard", () => {
 	});
 
 	it("sends an unauthorized subject to the forbidden page, not to sign-in", async () => {
-		const guard = useAstroGuard("content:publish", () => guest, {
+		const guard = onAstroGuard("content:publish", () => guest, {
 			redirectTo: "/login",
 			forbiddenTo: "/403",
 		});
@@ -108,7 +108,7 @@ describe("next guard", () => {
 	const request = new Request("https://example.com/admin");
 
 	async function call(
-		guard: ReturnType<typeof useNextGuard>,
+		guard: ReturnType<typeof onNextGuard>,
 	): Promise<{ status: number; body: unknown; location: string | null }> {
 		const response = await guard(request);
 		// A handler that returns `undefined` is the proxy's "continue to the route".
@@ -122,12 +122,12 @@ describe("next guard", () => {
 	}
 
 	it("returns undefined so the request continues to the route", async () => {
-		const guard = useNextGuard("content:publish", () => owner);
+		const guard = onNextGuard("content:publish", () => owner);
 		expect(await call(guard)).toEqual({ status: 200, body: "continued", location: null });
 	});
 
 	it("answers 401 for an anonymous request", async () => {
-		const guard = useNextGuard("content:publish", () => null);
+		const guard = onNextGuard("content:publish", () => null);
 		const result = await call(guard);
 
 		expect(result.status).toBe(401);
@@ -139,7 +139,7 @@ describe("next guard", () => {
 	});
 
 	it("answers 403 naming the missing capability", async () => {
-		const guard = useNextGuard("content:publish", () => guest);
+		const guard = onNextGuard("content:publish", () => guest);
 		const result = await call(guard);
 
 		expect(result.status).toBe(403);
@@ -151,7 +151,7 @@ describe("next guard", () => {
 	});
 
 	it("fails closed on an unknown role instead of throwing", async () => {
-		const guard = useNextGuard("content:publish", () => unknown);
+		const guard = onNextGuard("content:publish", () => unknown);
 		expect((await call(guard)).status).toBe(403);
 	});
 
@@ -161,8 +161,8 @@ describe("next guard", () => {
 			forbiddenTo: "/403",
 			redirectStatus: 307,
 		};
-		const anonymous = await call(useNextGuard("content:publish", () => null, options));
-		const denied = await call(useNextGuard("content:publish", () => guest, options));
+		const anonymous = await call(onNextGuard("content:publish", () => null, options));
+		const denied = await call(onNextGuard("content:publish", () => guest, options));
 
 		expect(anonymous).toEqual({ status: 307, body: null, location: "/login" });
 		expect(denied).toEqual({ status: 307, body: null, location: "/403" });
@@ -171,13 +171,13 @@ describe("next guard", () => {
 
 describe("nuxt guard", () => {
 	it("returns undefined so the navigation continues", () => {
-		const guard = useNuxtGuard("content:publish", () => owner);
+		const guard = onNuxtGuard("content:publish", () => owner);
 		expect(guard(route, route)).toBeUndefined();
 	});
 
 	it("aborts the navigation when no destination is configured", () => {
-		const anonymous = useNuxtGuard("content:publish", () => null);
-		const denied = useNuxtGuard("content:publish", () => guest);
+		const anonymous = onNuxtGuard("content:publish", () => null);
+		const denied = onNuxtGuard("content:publish", () => guest);
 
 		expect(anonymous(route, route)).toBe(false);
 		expect(denied(route, route)).toBe(false);
@@ -185,15 +185,15 @@ describe("nuxt guard", () => {
 
 	it("navigates to the configured destinations", () => {
 		const options: NuxtGuardOptions = { redirectTo: "/login", forbiddenTo: "/403" };
-		const anonymous = useNuxtGuard("content:publish", () => null, options);
-		const denied = useNuxtGuard("content:publish", () => guest, options);
+		const anonymous = onNuxtGuard("content:publish", () => null, options);
+		const denied = onNuxtGuard("content:publish", () => guest, options);
 
 		expect(anonymous(route, route)).toEqual({ path: "/login" });
 		expect(denied(route, route)).toEqual({ path: "/403" });
 	});
 
 	it("fails closed on an unknown role instead of throwing", () => {
-		const guard = useNuxtGuard("content:publish", () => unknown, { forbiddenTo: "/403" });
+		const guard = onNuxtGuard("content:publish", () => unknown, { forbiddenTo: "/403" });
 		expect(guard(route, route)).toEqual({ path: "/403" });
 	});
 });

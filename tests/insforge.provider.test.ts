@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 import type { InsforgeAuthClientLike } from "@/adapters/insforge/insforge.provider";
-import { useInsforgeAuthProvider } from "@/adapters/insforge/insforge.provider";
+import { onInsforgeAuthProvider } from "@/adapters/insforge/insforge.provider";
 
 const options = { baseUrl: "https://demo.insforge.app", anonKey: "anon" };
 
@@ -20,16 +20,16 @@ function clientReturning(
 }
 
 function providerFor(client: InsforgeAuthClientLike) {
-	return useInsforgeAuthProvider({
+	return onInsforgeAuthProvider({
 		...options,
-		useClientFor: () => client,
+		onClientFor: () => client,
 	});
 }
 
 const withToken = () =>
 	new Request("https://app.test/api", { headers: { authorization: "Bearer tok_1" } });
 
-describe("useInsforgeAuthProvider", () => {
+describe("onInsforgeAuthProvider", () => {
 	it("declares the provider id it is registered under", () => {
 		expect(providerFor(clientReturning(null).client).provider).toBe("insforge");
 	});
@@ -42,7 +42,7 @@ describe("useInsforgeAuthProvider", () => {
 			providers: ["google"],
 		});
 
-		const result = await providerFor(client).useResolve(withToken());
+		const result = await providerFor(client).resolve(withToken());
 
 		expect(result).toEqual({
 			data: {
@@ -60,18 +60,18 @@ describe("useInsforgeAuthProvider", () => {
 	it("reports the method InsForge recorded rather than guessing it", async () => {
 		const { client } = clientReturning({ id: "u_9", providers: ["password"] });
 
-		expect((await providerFor(client).useResolve(withToken())).data?.method).toBe("password");
+		expect((await providerFor(client).resolve(withToken())).data?.method).toBe("password");
 	});
 
 	it("falls back to 'session' when InsForge records no provider", async () => {
 		const { client } = clientReturning({ id: "u_9" });
 
-		expect((await providerFor(client).useResolve(withToken())).data?.method).toBe("session");
+		expect((await providerFor(client).resolve(withToken())).data?.method).toBe("session");
 	});
 
 	it("treats an unauthenticated request as anonymous without calling the backend", async () => {
 		const { client, setAccessToken } = clientReturning({ id: "u_9" });
-		const result = await providerFor(client).useResolve(new Request("https://app.test/api"));
+		const result = await providerFor(client).resolve(new Request("https://app.test/api"));
 
 		expect(result).toEqual({ data: null, error: null, ok: true });
 		expect(setAccessToken).not.toHaveBeenCalled();
@@ -79,7 +79,7 @@ describe("useInsforgeAuthProvider", () => {
 
 	it("treats a rejected token as anonymous, not as a failure", async () => {
 		const { client } = clientReturning(null, { message: "Unauthorized" });
-		const result = await providerFor(client).useResolve(withToken());
+		const result = await providerFor(client).resolve(withToken());
 
 		expect(result).toEqual({ data: null, error: null, ok: true });
 	});
@@ -87,7 +87,7 @@ describe("useInsforgeAuthProvider", () => {
 	it("treats a 200 with no user as anonymous", async () => {
 		const { client } = clientReturning(null);
 
-		expect((await providerFor(client).useResolve(withToken())).data).toBeNull();
+		expect((await providerFor(client).resolve(withToken())).data).toBeNull();
 	});
 
 	it("reports a backend failure so it is not mistaken for anonymous", async () => {
@@ -100,21 +100,21 @@ describe("useInsforgeAuthProvider", () => {
 			},
 		};
 
-		const result = await providerFor(client).useResolve(withToken());
+		const result = await providerFor(client).resolve(withToken());
 
 		expect(result.ok).toBe(false);
 		expect(result.error?.message).toContain("getCurrentUser failed");
 	});
 
 	it("reports a failure to build the client instead of leaking the peer error", async () => {
-		const provider = useInsforgeAuthProvider({
+		const provider = onInsforgeAuthProvider({
 			...options,
-			useClientFor: () => {
+			onClientFor: () => {
 				throw new Error("@insforge/sdk is not installed");
 			},
 		});
 
-		const result = await provider.useResolve(withToken());
+		const result = await provider.resolve(withToken());
 
 		expect(result.ok).toBe(false);
 		expect(result.error?.message).toContain("could not build an auth client");
@@ -122,26 +122,26 @@ describe("useInsforgeAuthProvider", () => {
 
 	it("gives every request its own client so one token cannot overwrite another", async () => {
 		const seen: InsforgeAuthClientLike[] = [];
-		const provider = useInsforgeAuthProvider({
+		const provider = onInsforgeAuthProvider({
 			...options,
-			useClientFor: () => {
+			onClientFor: () => {
 				const client = clientReturning({ id: "u_9" }).client;
 				seen.push(client);
 				return client;
 			},
 		});
 
-		await provider.useResolve(withToken());
-		await provider.useResolve(withToken());
+		await provider.resolve(withToken());
+		await provider.resolve(withToken());
 
-		// Two clients, not one mutated twice — the reason `useClientFor` exists.
+		// Two clients, not one mutated twice — the reason `onClientFor` exists.
 		expect(seen).toHaveLength(2);
 		expect(seen[0]).not.toBe(seen[1]);
 	});
 
 	it("omits email fields entirely when InsForge has none", async () => {
 		const { client } = clientReturning({ id: "u_9" });
-		const data = (await providerFor(client).useResolve(withToken())).data;
+		const data = (await providerFor(client).resolve(withToken())).data;
 
 		expect(data).not.toHaveProperty("email");
 		expect(data).not.toHaveProperty("emailVerified");

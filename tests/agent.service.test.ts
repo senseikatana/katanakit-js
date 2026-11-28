@@ -4,9 +4,9 @@ import {
 	KITT_BASE_URL,
 	KITT_DEFAULT_MODEL,
 	KITT_SYSTEM_PROMPT,
-	useChat,
-	useInitAgent,
-	useRunAgent,
+	onChat,
+	onInitAgent,
+	onRunAgent,
 } from "@/core/services/agent.service";
 
 function jsonResponse(payload: unknown, status = 200): Response {
@@ -18,7 +18,7 @@ function jsonResponse(payload: unknown, status = 200): Response {
 
 describe("AiAgent", () => {
 	beforeEach(() => {
-		useInitAgent({ apiKey: "test-key" });
+		onInitAgent({ apiKey: "test-key" });
 	});
 
 	afterEach(() => {
@@ -33,7 +33,7 @@ describe("AiAgent", () => {
 			);
 		vi.stubGlobal("fetch", fetchMock);
 
-		await useChat([{ role: "user", content: "hi" }]);
+		await onChat([{ role: "user", content: "hi" }]);
 
 		expect(fetchMock).toHaveBeenCalledOnce();
 		const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
@@ -53,7 +53,7 @@ describe("AiAgent", () => {
 			);
 		vi.stubGlobal("fetch", fetchMock);
 
-		await useChat([
+		await onChat([
 			{ role: "system", content: "Be terse." },
 			{ role: "user", content: "hi" },
 		]);
@@ -71,7 +71,7 @@ describe("AiAgent", () => {
 		);
 		vi.stubGlobal("fetch", fetchMock);
 
-		const result = await useChat([{ role: "user", content: "energy?" }]);
+		const result = await onChat([{ role: "user", content: "energy?" }]);
 
 		expect(result.ok).toBe(true);
 		expect(result.data).toBe("Solar! Solar! Solar!");
@@ -86,7 +86,7 @@ describe("AiAgent", () => {
 			.mockResolvedValue(jsonResponse({ error: { message: "Invalid API key" } }, 401));
 		vi.stubGlobal("fetch", fetchMock);
 
-		const result = await useChat([{ role: "user", content: "hi" }]);
+		const result = await onChat([{ role: "user", content: "hi" }]);
 
 		expect(result.ok).toBe(false);
 		expect(result.error?.status).toBe(401);
@@ -101,7 +101,7 @@ describe("AiAgent", () => {
 			);
 		vi.stubGlobal("fetch", fetchMock);
 
-		await useChat([{ role: "user", content: "hi" }]);
+		await onChat([{ role: "user", content: "hi" }]);
 
 		const body = (fetchMock.mock.calls[0][1] as RequestInit).body as string;
 		expect(body).not.toContain("test-key");
@@ -135,7 +135,7 @@ describe("AiAgent", () => {
 			.mockResolvedValueOnce(jsonResponse(secondCall));
 		vi.stubGlobal("fetch", fetchMock);
 
-		const result = await useRunAgent("Double 21", {
+		const result = await onRunAgent("Double 21", {
 			tools: [
 				{
 					name: "double",
@@ -178,7 +178,7 @@ describe("AiAgent", () => {
 		const fetchMock = vi.fn().mockImplementation(() => Promise.resolve(jsonResponse(toolCall)));
 		vi.stubGlobal("fetch", fetchMock);
 
-		const result = await useRunAgent("Keep pinging", {
+		const result = await onRunAgent("Keep pinging", {
 			tools: [
 				{
 					name: "ping",
@@ -196,7 +196,7 @@ describe("AiAgent", () => {
 	});
 
 	it("returns a safe error for an unknown tool", async () => {
-		useInitAgent({ apiKey: "test-key", model: "qwen3.8-max" });
+		onInitAgent({ apiKey: "test-key", model: "qwen3.8-max" });
 		const toolCall = {
 			choices: [
 				{
@@ -223,7 +223,7 @@ describe("AiAgent", () => {
 			.mockResolvedValueOnce(jsonResponse(final));
 		vi.stubGlobal("fetch", fetchMock);
 
-		const result = await useRunAgent("Do something", { maxSteps: 2 });
+		const result = await onRunAgent("Do something", { maxSteps: 2 });
 
 		expect(result.ok).toBe(true);
 		if (result.ok) {
@@ -234,7 +234,7 @@ describe("AiAgent", () => {
 	it("returns status 0 on a network failure", async () => {
 		vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("boom")));
 
-		const result = await useChat([{ role: "user", content: "hi" }]);
+		const result = await onChat([{ role: "user", content: "hi" }]);
 
 		expect(result.ok).toBe(false);
 		expect(result.error?.status).toBe(0);
@@ -266,7 +266,7 @@ describe("AiAgent", () => {
 			.mockResolvedValueOnce(jsonResponse(final));
 		vi.stubGlobal("fetch", fetchMock);
 
-		const result = await useRunAgent("Do it", {
+		const result = await onRunAgent("Do it", {
 			tools: [
 				{
 					name: "explode",
@@ -290,6 +290,6 @@ describe("AiAgent", () => {
 	});
 
 	it("rejects a non-https baseUrl", () => {
-		expect(() => useInitAgent({ apiKey: "k", baseUrl: "http://insecure.example" })).toThrow(/https/);
+		expect(() => onInitAgent({ apiKey: "k", baseUrl: "http://insecure.example" })).toThrow(/https/);
 	});
 });

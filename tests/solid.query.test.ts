@@ -3,15 +3,15 @@ import { QueryClient, type QueryObserverResult } from "@tanstack/query-core";
 import { createRoot } from "solid-js";
 import { describe, expect, it, vi } from "vitest";
 
-import { useMutation, useQuery } from "@/adapters/solid/query.js";
+import { onMutation, onQuery } from "@/adapters/solid/query.js";
 
-describe("solid/useQuery", () => {
+describe("solid/onQuery", () => {
 	it("resolves data and exposes TanStack flags", async () => {
 		const client = new QueryClient();
 		let query!: QueryObserverResult<{ name: string }, Error>;
 
 		createRoot(() => {
-			query = useQuery(
+			query = onQuery(
 				{
 					queryKey: ["pokemon", 1],
 					queryFn: async () => ({ name: "bulbasaur" }),
@@ -31,7 +31,7 @@ describe("solid/useQuery", () => {
 		let query!: QueryObserverResult<{ name: string }, Error>;
 
 		createRoot(() => {
-			query = useQuery(
+			query = onQuery(
 				{
 					queryKey: ["pokemon", "missing"],
 					queryFn: async (): Promise<{ name: string }> => {
@@ -48,13 +48,13 @@ describe("solid/useQuery", () => {
 	});
 });
 
-describe("solid/useMutation", () => {
+describe("solid/onMutation", () => {
 	it("runs the mutation and exposes TanStack flags", async () => {
 		const client = new QueryClient();
-		let mutation!: ReturnType<typeof useMutation<{ id: number; name: string }, Error, string>>;
+		let mutation!: ReturnType<typeof onMutation<{ id: number; name: string }, Error, string>>;
 
 		createRoot(() => {
-			mutation = useMutation({ mutationFn: async (name: string) => ({ id: 1, name }) }, client);
+			mutation = onMutation({ mutationFn: async (name: string) => ({ id: 1, name }) }, client);
 		});
 
 		await mutation.mutate("pikachu");

@@ -1,15 +1,15 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
-	useBuildYoutubeRssUrl,
-	useGetChannelVideos,
-	useGetChannelVideosRss,
-	useGetUploadsPlaylistId,
-	useGetVideoDetails,
-	useGetYoutubeConfig,
-	useInitYoutube,
-	useParseIso8601Duration,
-	useParseYoutubeRss,
+	onBuildYoutubeRssUrl,
+	onGetChannelVideos,
+	onGetChannelVideosRss,
+	onGetUploadsPlaylistId,
+	onGetVideoDetails,
+	onGetYoutubeConfig,
+	onInitYoutube,
+	onParseIso8601Duration,
+	onParseYoutubeRss,
 } from "@/core/services/youtube.service";
 
 const CHANNEL_ID = "UCxxxxxxxxxxxxxxxxxxxxxx";
@@ -34,45 +34,45 @@ afterEach(() => {
 });
 
 describe("youtube.service", () => {
-	describe("useInitYoutube / useGetYoutubeConfig", () => {
+	describe("onInitYoutube / onGetYoutubeConfig", () => {
 		it("stores a local copy of the config", () => {
-			useInitYoutube({ apiKey: "key-123", channelId: CHANNEL_ID });
-			const config = useGetYoutubeConfig();
+			onInitYoutube({ apiKey: "key-123", channelId: CHANNEL_ID });
+			const config = onGetYoutubeConfig();
 			expect(config).toEqual({ apiKey: "key-123", channelId: CHANNEL_ID });
 			config.apiKey = "mutated";
-			expect(useGetYoutubeConfig().apiKey).toBe("key-123");
+			expect(onGetYoutubeConfig().apiKey).toBe("key-123");
 		});
 	});
 
-	describe("useParseIso8601Duration", () => {
+	describe("onParseIso8601Duration", () => {
 		it("parses hours, minutes and seconds", () => {
-			expect(useParseIso8601Duration("PT1H2M3S")).toBe(3723);
-			expect(useParseIso8601Duration("PT15M33S")).toBe(933);
-			expect(useParseIso8601Duration("PT45S")).toBe(45);
+			expect(onParseIso8601Duration("PT1H2M3S")).toBe(3723);
+			expect(onParseIso8601Duration("PT15M33S")).toBe(933);
+			expect(onParseIso8601Duration("PT45S")).toBe(45);
 		});
 
 		it("returns 0 for invalid input", () => {
-			expect(useParseIso8601Duration("nope")).toBe(0);
-			expect(useParseIso8601Duration("")).toBe(0);
+			expect(onParseIso8601Duration("nope")).toBe(0);
+			expect(onParseIso8601Duration("")).toBe(0);
 		});
 	});
 
-	describe("useBuildYoutubeRssUrl", () => {
+	describe("onBuildYoutubeRssUrl", () => {
 		it("builds the keyless channel feed URL", () => {
-			expect(useBuildYoutubeRssUrl(CHANNEL_ID)).toBe(
+			expect(onBuildYoutubeRssUrl(CHANNEL_ID)).toBe(
 				`https://www.youtube.com/feeds/videos.xml?channel_id=${CHANNEL_ID}`,
 			);
 		});
 	});
 
-	describe("useParseYoutubeRss", () => {
+	describe("onParseYoutubeRss", () => {
 		it("parses entries into normalized videos", () => {
 			const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <feed xmlns:yt="http://www.youtube.com/xml/schemas/2015">
 <entry><yt:videoId>dQw4w9WgXcQ</yt:videoId><title>My &amp; talk</title><published>2024-01-15T00:00:00+00:00</published><author><name>Sensei</name></author><media:description>Desc</media:description></entry>
 <entry><title>No id here</title></entry>
 </feed>`;
-			const videos = useParseYoutubeRss(xml);
+			const videos = onParseYoutubeRss(xml);
 			expect(videos).toHaveLength(1);
 			expect(videos[0]?.id).toBe("dQw4w9WgXcQ");
 			expect(videos[0]?.title).toBe("My & talk");
@@ -81,9 +81,9 @@ describe("youtube.service", () => {
 		});
 	});
 
-	describe("useGetUploadsPlaylistId", () => {
+	describe("onGetUploadsPlaylistId", () => {
 		it("resolves the uploads playlist from channels.list", async () => {
-			useInitYoutube({ apiKey: "key-123", channelId: CHANNEL_ID });
+			onInitYoutube({ apiKey: "key-123", channelId: CHANNEL_ID });
 			vi.stubGlobal(
 				"fetch",
 				vi.fn().mockResolvedValue(
@@ -92,22 +92,22 @@ describe("youtube.service", () => {
 					}),
 				),
 			);
-			const result = await useGetUploadsPlaylistId();
+			const result = await onGetUploadsPlaylistId();
 			expect(result.ok).toBe(true);
 			if (result.ok) expect(result.data).toBe(PLAYLIST_ID);
 		});
 
 		it("returns a config error without an API key", async () => {
-			useInitYoutube({ apiKey: "", channelId: CHANNEL_ID });
-			const result = await useGetUploadsPlaylistId();
+			onInitYoutube({ apiKey: "", channelId: CHANNEL_ID });
+			const result = await onGetUploadsPlaylistId();
 			expect(result.ok).toBe(false);
 			if (!result.ok) expect(result.error.message).toMatch(/API key is missing/);
 		});
 	});
 
-	describe("useGetChannelVideos", () => {
+	describe("onGetChannelVideos", () => {
 		it("lists normalized videos via the uploads playlist", async () => {
-			useInitYoutube({ apiKey: "key-123", channelId: CHANNEL_ID });
+			onInitYoutube({ apiKey: "key-123", channelId: CHANNEL_ID });
 			vi.stubGlobal(
 				"fetch",
 				vi.fn().mockImplementation((url: string) => {
@@ -138,7 +138,7 @@ describe("youtube.service", () => {
 					);
 				}),
 			);
-			const result = await useGetChannelVideos({ maxResults: 6 });
+			const result = await onGetChannelVideos({ maxResults: 6 });
 			expect(result.ok).toBe(true);
 			if (result.ok) {
 				expect(result.data.videos).toHaveLength(1);
@@ -149,19 +149,19 @@ describe("youtube.service", () => {
 		});
 
 		it("skips the channels lookup when playlistId is known", async () => {
-			useInitYoutube({ apiKey: "key-123", channelId: CHANNEL_ID });
+			onInitYoutube({ apiKey: "key-123", channelId: CHANNEL_ID });
 			const fetchMock = vi.fn().mockResolvedValue(jsonResponse({ items: [] }));
 			vi.stubGlobal("fetch", fetchMock);
-			const result = await useGetChannelVideos({ playlistId: PLAYLIST_ID });
+			const result = await onGetChannelVideos({ playlistId: PLAYLIST_ID });
 			expect(result.ok).toBe(true);
 			expect(fetchMock).toHaveBeenCalledTimes(1);
 			expect(String(fetchMock.mock.calls[0]?.[0])).toContain("playlistItems");
 		});
 	});
 
-	describe("useGetVideoDetails", () => {
+	describe("onGetVideoDetails", () => {
 		it("enriches videos with duration and views", async () => {
-			useInitYoutube({ apiKey: "key-123", channelId: CHANNEL_ID });
+			onInitYoutube({ apiKey: "key-123", channelId: CHANNEL_ID });
 			vi.stubGlobal(
 				"fetch",
 				vi.fn().mockResolvedValue(
@@ -177,7 +177,7 @@ describe("youtube.service", () => {
 					}),
 				),
 			);
-			const result = await useGetVideoDetails(["dQw4w9WgXcQ"]);
+			const result = await onGetVideoDetails(["dQw4w9WgXcQ"]);
 			expect(result.ok).toBe(true);
 			if (result.ok) {
 				expect(result.data[0]?.durationSeconds).toBe(933);
@@ -186,15 +186,15 @@ describe("youtube.service", () => {
 		});
 
 		it("rejects empty or oversized id batches", async () => {
-			useInitYoutube({ apiKey: "key-123", channelId: CHANNEL_ID });
-			const empty = await useGetVideoDetails([]);
+			onInitYoutube({ apiKey: "key-123", channelId: CHANNEL_ID });
+			const empty = await onGetVideoDetails([]);
 			expect(empty.ok).toBe(false);
 		});
 	});
 
-	describe("useGetChannelVideosRss", () => {
+	describe("onGetChannelVideosRss", () => {
 		it("fetches and parses the keyless feed", async () => {
-			useInitYoutube({ apiKey: "", channelId: CHANNEL_ID });
+			onInitYoutube({ apiKey: "", channelId: CHANNEL_ID });
 			vi.stubGlobal(
 				"fetch",
 				vi
@@ -205,7 +205,7 @@ describe("youtube.service", () => {
 						),
 					),
 			);
-			const result = await useGetChannelVideosRss();
+			const result = await onGetChannelVideosRss();
 			expect(result.ok).toBe(true);
 			if (result.ok) expect(result.data[0]?.id).toBe("dQw4w9WgXcQ");
 		});

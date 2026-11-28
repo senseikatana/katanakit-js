@@ -3,19 +3,19 @@ import type { Server } from "node:http";
 import express from "express";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { useCreateAssistantRouter } from "@/adapters/assistant/assistant.service";
+import { onCreateAssistantRouter } from "@/adapters/assistant/assistant.service";
 import { AgentService } from "@/core/services/agent.service";
-import { useCreateMemoryStore, useInitAssistant } from "@/core/services/assistant.service";
+import { onCreateMemoryStore, onInitAssistant } from "@/core/services/assistant.service";
 
 /** Boots the router on an ephemeral port with a fake provider (no network). */
-async function useServe(
+async function onServe(
 	resolveSubject?: (request: express.Request) => string | undefined,
 ): Promise<{ base: string; close: () => Promise<void> }> {
 	const app = express();
 	app.use(express.json());
 	app.use(
 		"/assistant",
-		useCreateAssistantRouter({
+		onCreateAssistantRouter({
 			resolveSubject,
 			// Throttling would make the counters in these assertions meaningless.
 			rateLimit: (_request, _response, next) => next(),
@@ -39,9 +39,9 @@ describe("assistant router — session ownership", () => {
 	beforeEach(() => {
 		current = "mallory";
 
-		// Order matters: `useInitAssistant` forwards the agent config, and the
+		// Order matters: `onInitAssistant` forwards the agent config, and the
 		// agent refuses to initialise without an apiKey.
-		AgentService.getInstance().useSetStrategy({
+		AgentService.getInstance().setStrategy({
 			requestCompletion: async (_config, messages) => ({
 				choices: [
 					{
@@ -53,9 +53,9 @@ describe("assistant router — session ownership", () => {
 				],
 			}),
 		} as never);
-		AgentService.getInstance().useInitAgent({ apiKey: "test-key" });
+		AgentService.getInstance().initAgent({ apiKey: "test-key" });
 
-		useInitAssistant({ store: useCreateMemoryStore(), apiKey: "test-key" });
+		onInitAssistant({ store: onCreateMemoryStore(), apiKey: "test-key" });
 	});
 
 	afterEach(() => {
@@ -63,7 +63,7 @@ describe("assistant router — session ownership", () => {
 	});
 
 	/** Starts a session for `who` the way a real client would. */
-	async function useStartSession(base: string, who: string): Promise<string> {
+	async function onStartSession(base: string, who: string): Promise<string> {
 		current = who;
 		const response = await fetch(`${base}/chat`, {
 			method: "POST",
@@ -76,11 +76,11 @@ describe("assistant router — session ownership", () => {
 	}
 
 	it("opens a session on the first message and lets its owner use it", async () => {
-		const { base, close } = await useServe(() => current);
+		const { base, close } = await onServe(() => current);
 
 		// Regression guard: a fail-closed ownership check must not reject the
 		// session this very request just created. That shipped broken once.
-		const id = await useStartSession(base, "mallory");
+		const id = await onStartSession(base, "mallory");
 
 		current = "mallory";
 		const read = await fetch(`${base}/sessions/${id}`);
@@ -100,8 +100,8 @@ describe("assistant router — session ownership", () => {
 	});
 
 	it("refuses to read another subject's session", async () => {
-		const { base, close } = await useServe(() => current);
-		const victimId = await useStartSession(base, "victim");
+		const { base, close } = await onServe(() => current);
+		const victimId = await onStartSession(base, "victim");
 
 		current = "mallory";
 		const response = await fetch(`${base}/sessions/${victimId}`);
@@ -112,8 +112,8 @@ describe("assistant router — session ownership", () => {
 	});
 
 	it("refuses to delete another subject's session and leaves it intact", async () => {
-		const { base, close } = await useServe(() => current);
-		const victimId = await useStartSession(base, "victim");
+		const { base, close } = await onServe(() => current);
+		const victimId = await onStartSession(base, "victim");
 
 		current = "mallory";
 		const deleted = await fetch(`${base}/sessions/${victimId}`, { method: "DELETE" });
@@ -127,8 +127,8 @@ describe("assistant router — session ownership", () => {
 	});
 
 	it("refuses to continue another subject's session", async () => {
-		const { base, close } = await useServe(() => current);
-		const victimId = await useStartSession(base, "victim");
+		const { base, close } = await onServe(() => current);
+		const victimId = await onStartSession(base, "victim");
 
 		current = "mallory";
 		const hijack = await fetch(`${base}/chat`, {
@@ -142,8 +142,8 @@ describe("assistant router — session ownership", () => {
 	});
 
 	it("lets a subject delete its own session, then loses access", async () => {
-		const { base, close } = await useServe(() => current);
-		const id = await useStartSession(base, "mallory");
+		const { base, close } = await onServe(() => current);
+		const id = await onStartSession(base, "mallory");
 
 		current = "mallory";
 		expect((await fetch(`${base}/sessions/${id}`, { method: "DELETE" })).status).toBe(204);
@@ -155,7 +155,7 @@ describe("assistant router — session ownership", () => {
 	});
 
 	it("answers 401 when no subject can be resolved", async () => {
-		const { base, close } = await useServe(() => undefined);
+		const { base, close } = await onServe(() => undefined);
 
 		const session = await fetch(`${base}/chat`, {
 			method: "POST",
@@ -170,7 +170,7 @@ describe("assistant router — session ownership", () => {
 	it("keeps the pre-existing open behaviour when resolveSubject is omitted", async () => {
 		// Backwards compatibility: no resolver means no ownership enforcement,
 		// exactly as before this feature existed.
-		const { base, close } = await useServe();
+		const { base, close } = await onServe();
 
 		const opened = await fetch(`${base}/chat`, {
 			method: "POST",

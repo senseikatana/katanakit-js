@@ -2,12 +2,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
 	defineApiConfig,
-	useAddRequestInterceptor,
-	useBuildUrl,
-	useFetch,
-	useGet,
-	useGetApis,
-	usePost,
+	onAddRequestInterceptor,
+	onBuildUrl,
+	onFetch,
+	onGet,
+	onGetApis,
+	onPost,
 } from "@/core/services/http.service";
 import type { UrlOptions } from "@/types/index";
 
@@ -23,7 +23,7 @@ describe("FetchApiManager", () => {
 			},
 		});
 
-		const url = useBuildUrl("pokeapi", "pokemonById", {
+		const url = onBuildUrl("pokeapi", "pokemonById", {
 			params: { id: "pikachu" },
 			query: { limit: 20 },
 		});
@@ -39,21 +39,21 @@ describe("FetchApiManager", () => {
 			},
 		});
 
-		const url = useBuildUrl("api", "user", { params: { name: "john doe/2024" } });
+		const url = onBuildUrl("api", "user", { params: { name: "john doe/2024" } });
 
 		expect(url).toBe("https://example.com/users/john%20doe%2F2024");
 	});
 
 	it("registers apis and exposes a shallow copy", () => {
 		defineApiConfig({ sample: { baseUri: "https://sample.com", endpoints: { all: "/all" } } });
-		const apis = useGetApis();
+		const apis = onGetApis();
 		expect(apis.sample).toBeDefined();
 		apis.sample = { baseUri: "https://mutated.com", endpoints: {} };
-		expect(useGetApis().sample?.baseUri).toBe("https://sample.com");
+		expect(onGetApis().sample?.baseUri).toBe("https://sample.com");
 	});
 
 	it("returns a config error (not network) for an unknown api", async () => {
-		const result = await useFetch("unknown-api-xyz", "anything");
+		const result = await onFetch("unknown-api-xyz", "anything");
 		expect(result.ok).toBe(false);
 		expect(result.error?.message).toMatch(/Config Error/);
 		expect(result.status).toBe(0);
@@ -70,7 +70,7 @@ describe("FetchApiManager", () => {
 		);
 		vi.stubGlobal("fetch", fetchMock);
 
-		const result = await useFetch<{ items: number[] }>("okApi", "list");
+		const result = await onFetch<{ items: number[] }>("okApi", "list");
 		expect(result.ok).toBe(true);
 		expect(result.data?.items).toEqual([1, 2, 3]);
 
@@ -91,7 +91,7 @@ describe("FetchApiManager", () => {
 		);
 		vi.stubGlobal("fetch", fetchMock);
 
-		const result = await useFetch("failApi", "missing");
+		const result = await onFetch("failApi", "missing");
 		expect(result.ok).toBe(false);
 		expect(result.error?.status).toBe(404);
 		expect(result.status).toBe(404);
@@ -106,7 +106,7 @@ describe("FetchApiManager", () => {
 		const fetchMock = vi.fn().mockResolvedValue(new Response(null, { status: 204 }));
 		vi.stubGlobal("fetch", fetchMock);
 
-		const result = await useFetch("emptyApi", "noop");
+		const result = await onFetch("emptyApi", "noop");
 		expect(result.ok).toBe(true);
 		expect(result.status).toBe(204);
 		expect(result.data).toBeNull();
@@ -115,7 +115,7 @@ describe("FetchApiManager", () => {
 	});
 
 	it("posts FormData without forcing JSON Content-Type", async () => {
-		const { usePost } = await import("@/core/services/http.service");
+		const { onPost } = await import("@/core/services/http.service");
 		defineApiConfig({ upload: { baseUri: "https://example.com", endpoints: { file: "/upload" } } });
 
 		const fetchMock = vi.fn().mockResolvedValue(
@@ -128,7 +128,7 @@ describe("FetchApiManager", () => {
 
 		const form = new FormData();
 		form.append("file", "hello");
-		await usePost("upload", "file", form);
+		await onPost("upload", "file", form);
 
 		expect(fetchMock).toHaveBeenCalledOnce();
 		const init = fetchMock.mock.calls[0][1] as RequestInit;
@@ -137,7 +137,7 @@ describe("FetchApiManager", () => {
 	});
 
 	it("patches JSON bodies with application/json", async () => {
-		const { usePatch } = await import("@/core/services/http.service");
+		const { onPatch } = await import("@/core/services/http.service");
 		defineApiConfig({ api: { baseUri: "https://example.com", endpoints: { item: "/item" } } });
 
 		const fetchMock = vi.fn().mockResolvedValue(
@@ -148,7 +148,7 @@ describe("FetchApiManager", () => {
 		);
 		vi.stubGlobal("fetch", fetchMock);
 
-		await usePatch("api", "item", { name: "x" });
+		await onPatch("api", "item", { name: "x" });
 
 		const init = fetchMock.mock.calls[0][1] as RequestInit;
 		expect(init.method).toBe("PATCH");
@@ -168,7 +168,7 @@ describe("defineApiConfig", () => {
 		});
 
 		expect(facade.config.defapi.baseUri).toBe("https://example.com");
-		expect(useGetApis().defapi).toEqual({
+		expect(onGetApis().defapi).toEqual({
 			baseUri: "https://example.com",
 			endpoints: { list: "/list" },
 		});
@@ -181,8 +181,8 @@ describe("defineApiConfig", () => {
 		});
 
 		expect(facade.config.verbose).toBe(true);
-		expect("verbose" in useGetApis()).toBe(false);
-		expect(useGetApis().flagapi).toBeDefined();
+		expect("verbose" in onGetApis()).toBe(false);
+		expect(onGetApis().flagapi).toBeDefined();
 	});
 
 	it("returns declared methods bound to `this.config`", () => {
@@ -200,7 +200,7 @@ describe("defineApiConfig", () => {
 		expect(facade.readFlag()).toBe(false);
 		expect(facade.readBase()).toBe("https://example.com");
 		// the methods are not registered as APIs
-		expect("readFlag" in useGetApis()).toBe(false);
+		expect("readFlag" in onGetApis()).toBe(false);
 	});
 
 	it("registers a declared method's API so it can fetch right away", async () => {
@@ -215,7 +215,7 @@ describe("defineApiConfig", () => {
 		const facade = defineApiConfig({
 			fetchapi: { baseUri: "https://example.com", endpoints: { ping: "/ping" } },
 			ping: async function () {
-				const { useFetch: run } = await import("@/core/services/http.service");
+				const { onFetch: run } = await import("@/core/services/http.service");
 				return run("fetchapi", "ping");
 			},
 		});
@@ -270,7 +270,7 @@ describe("defineApiConfig", () => {
 			},
 		});
 
-		expect(useGetApis().optgroup.baseUri).toBe("https://example.com");
+		expect(onGetApis().optgroup.baseUri).toBe("https://example.com");
 		expect("apis" in facade.config).toBe(false);
 	});
 
@@ -311,7 +311,7 @@ describe("defineApiConfig", () => {
 	});
 });
 
-describe("useFetch flat options", () => {
+describe("onFetch flat options", () => {
 	const okJson = (payload: unknown): Response =>
 		new Response(JSON.stringify(payload), {
 			status: 200,
@@ -329,7 +329,7 @@ describe("useFetch flat options", () => {
 		const fetchMock = vi.fn().mockResolvedValue(okJson({ ok: true }));
 		vi.stubGlobal("fetch", fetchMock);
 
-		await useFetch("flatapi", "byId", {
+		await onFetch("flatapi", "byId", {
 			method: "GET",
 			params: { id: 7 },
 			query: { limit: 2 },
@@ -344,7 +344,7 @@ describe("useFetch flat options", () => {
 		const fetchMock = vi.fn().mockResolvedValue(okJson({ ok: true }));
 		vi.stubGlobal("fetch", fetchMock);
 
-		await useFetch("cleanapi", "list", {
+		await onFetch("cleanapi", "list", {
 			method: "GET",
 			params: { a: 1 },
 			query: { b: 2 },
@@ -358,7 +358,7 @@ describe("useFetch flat options", () => {
 	});
 });
 
-describe("useFetch request interceptors", () => {
+describe("onFetch request interceptors", () => {
 	const okJson = (): Response =>
 		new Response(JSON.stringify({ ok: true }), {
 			status: 200,
@@ -377,20 +377,20 @@ describe("useFetch request interceptors", () => {
 		const fetchMock = vi.fn().mockResolvedValue(okJson());
 		vi.stubGlobal("fetch", fetchMock);
 
-		const removeFirst = useAddRequestInterceptor(async (request) => {
+		const removeFirst = onAddRequestInterceptor(async (request) => {
 			await Promise.resolve();
 			order.push("first");
 			request.url += "?from=interceptor";
 			request.init.headers = { "X-First": "set" };
 		});
-		const removeSecond = useAddRequestInterceptor((request) => {
+		const removeSecond = onAddRequestInterceptor((request) => {
 			order.push("second");
 			expect(request.init.headers).toEqual({ "X-First": "set" });
 			request.init.method = "PATCH";
 		});
 
 		try {
-			const result = await useFetch("interceptorApi", "list");
+			const result = await onFetch("interceptorApi", "list");
 			expect(result.ok).toBe(true);
 			expect(order).toEqual(["first", "second"]);
 			expect(fetchMock).toHaveBeenCalledWith("https://example.com/list?from=interceptor", {
@@ -410,14 +410,14 @@ describe("useFetch request interceptors", () => {
 		});
 		const fetchMock = vi.fn();
 		vi.stubGlobal("fetch", fetchMock);
-		const removeFailure = useAddRequestInterceptor(async () => {
+		const removeFailure = onAddRequestInterceptor(async () => {
 			throw new Error("blocked");
 		});
 		const nextInterceptor = vi.fn();
-		const removeNext = useAddRequestInterceptor(nextInterceptor);
+		const removeNext = onAddRequestInterceptor(nextInterceptor);
 
 		try {
-			const result = await useFetch("rejectedInterceptorApi", "list");
+			const result = await onFetch("rejectedInterceptorApi", "list");
 			expect(result).toMatchObject({
 				data: null,
 				error: { message: "Request Interceptor Error: blocked", status: 0 },
@@ -438,12 +438,12 @@ describe("useFetch request interceptors", () => {
 			unsubscribedInterceptorApi: { baseUri: "https://example.com", endpoints: { list: "/list" } },
 		});
 		const interceptor = vi.fn();
-		const removeInterceptor = useAddRequestInterceptor(interceptor);
+		const removeInterceptor = onAddRequestInterceptor(interceptor);
 		removeInterceptor();
 		const fetchMock = vi.fn().mockResolvedValue(okJson());
 		vi.stubGlobal("fetch", fetchMock);
 
-		await useFetch("unsubscribedInterceptorApi", "list");
+		await onFetch("unsubscribedInterceptorApi", "list");
 
 		expect(interceptor).not.toHaveBeenCalled();
 		expect(fetchMock).toHaveBeenCalledWith("https://example.com/list", { redirect: "error" });
@@ -455,12 +455,12 @@ describe("useFetch request interceptors", () => {
 		});
 		const fetchMock = vi.fn();
 		vi.stubGlobal("fetch", fetchMock);
-		const removeInterceptor = useAddRequestInterceptor((request) => {
+		const removeInterceptor = onAddRequestInterceptor((request) => {
 			request.url = "javascript:alert(1)";
 		});
 
 		try {
-			const result = await useFetch("unsafeInterceptorApi", "list");
+			const result = await onFetch("unsafeInterceptorApi", "list");
 			expect(result.ok).toBe(false);
 			expect(result.error?.message).toBe(
 				'Request Interceptor Error: Request URL scheme "javascript:" is not allowed.',
@@ -472,7 +472,7 @@ describe("useFetch request interceptors", () => {
 	});
 });
 
-describe("useFetch transform", () => {
+describe("onFetch transform", () => {
 	const okJson = (payload: unknown): Response =>
 		new Response(JSON.stringify(payload), {
 			status: 200,
@@ -492,7 +492,7 @@ describe("useFetch transform", () => {
 	it("maps the parsed body before returning it", async () => {
 		vi.stubGlobal("fetch", vi.fn().mockResolvedValue(okJson({ count: 3 })));
 
-		const result = await useFetch<{ total: number }>("transformapi", "raw", {
+		const result = await onFetch<{ total: number }>("transformapi", "raw", {
 			transform: (body) => ({ total: (body as { count: number }).count }),
 		});
 
@@ -503,7 +503,7 @@ describe("useFetch transform", () => {
 	it("returns a Safe Result instead of throwing when the transform fails", async () => {
 		vi.stubGlobal("fetch", vi.fn().mockResolvedValue(okJson({ any: true })));
 
-		const result = await useFetch("transformapi", "raw", {
+		const result = await onFetch("transformapi", "raw", {
 			transform: () => {
 				throw new Error("boom");
 			},
@@ -517,7 +517,7 @@ describe("useFetch transform", () => {
 		vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("nope", { status: 500 })));
 		const transform = vi.fn((body: unknown) => body);
 
-		const result = await useFetch("transformapi", "raw", { transform });
+		const result = await onFetch("transformapi", "raw", { transform });
 
 		expect(result.ok).toBe(false);
 		expect(result.status).toBe(500);
@@ -527,7 +527,7 @@ describe("useFetch transform", () => {
 	it("still returns a Safe Result when the transform rejects asynchronously", async () => {
 		vi.stubGlobal("fetch", vi.fn().mockResolvedValue(okJson({ any: true })));
 
-		const result = await useFetch("transformapi", "raw", {
+		const result = await onFetch("transformapi", "raw", {
 			transform: async () => {
 				throw new Error("async boom");
 			},
@@ -541,7 +541,7 @@ describe("useFetch transform", () => {
 		vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(null, { status: 204 })));
 		const transform = vi.fn(() => ({ done: true }));
 
-		const result = await useFetch("transformapi", "raw", { transform });
+		const result = await onFetch("transformapi", "raw", { transform });
 
 		expect(result.ok).toBe(true);
 		expect(result.data).toEqual({ done: true });
@@ -550,19 +550,19 @@ describe("useFetch transform", () => {
 	});
 });
 
-describe("useBuildUrl", () => {
-	it("is the deprecated alias of useBuildUrl", () => {
+describe("onBuildUrl", () => {
+	it("is the deprecated alias of onBuildUrl", () => {
 		defineApiConfig({
 			aliasapi: { baseUri: "https://example.com", endpoints: { byId: "/items/:id" } },
 		});
 
-		expect(useBuildUrl("aliasapi", "byId", { params: { id: 4 } })).toBe(
-			useBuildUrl("aliasapi", "byId", { params: { id: 4 } }),
+		expect(onBuildUrl("aliasapi", "byId", { params: { id: 4 } })).toBe(
+			onBuildUrl("aliasapi", "byId", { params: { id: 4 } }),
 		);
 	});
 });
 
-describe("useFetch URL option merge", () => {
+describe("onFetch URL option merge", () => {
 	const okJson = (payload: unknown): Response =>
 		new Response(JSON.stringify(payload), {
 			status: 200,
@@ -588,7 +588,7 @@ describe("useFetch URL option merge", () => {
 		const fetchMock = vi.fn().mockResolvedValue(okJson({ ok: true }));
 		vi.stubGlobal("fetch", fetchMock);
 
-		await useFetch("mergeapi", "list", { query: { page: 2 } });
+		await onFetch("mergeapi", "list", { query: { page: 2 } });
 
 		// defaults kept (apiKey), flat overrides just `page`
 		const [url] = fetchMock.mock.calls[0] as [string];
@@ -599,7 +599,7 @@ describe("useFetch URL option merge", () => {
 		const fetchMock = vi.fn().mockResolvedValue(okJson({ ok: true }));
 		vi.stubGlobal("fetch", fetchMock);
 
-		await useFetch("mergeapi", "list");
+		await onFetch("mergeapi", "list");
 
 		const [url] = fetchMock.mock.calls[0] as [string];
 		expect(url).toBe("https://example.com/list?apiKey=secret&page=1");
@@ -609,18 +609,18 @@ describe("useFetch URL option merge", () => {
 		const fetchMock = vi.fn().mockResolvedValue(okJson({ ok: true }));
 		vi.stubGlobal("fetch", fetchMock);
 
-		await useFetch("mergeapi", "list", { ignoreDefaultQuery: true });
+		await onFetch("mergeapi", "list", { ignoreDefaultQuery: true });
 
 		const [url] = fetchMock.mock.calls[0] as [string];
 		expect(url).toBe("https://example.com/list");
 	});
 
-	it("forwards URL options from the useGet/usePost wrappers", async () => {
+	it("forwards URL options from the onGet/onPost wrappers", async () => {
 		const fetchMock = vi.fn().mockResolvedValue(okJson({ ok: true }));
 		vi.stubGlobal("fetch", fetchMock);
 
-		await useGet("mergeapi", "byId", { params: { id: 5 }, query: { lang: "es" } });
-		await usePost("mergeapi", "create", { name: "x" }, { query: { dry: 1 } });
+		await onGet("mergeapi", "byId", { params: { id: 5 }, query: { lang: "es" } });
+		await onPost("mergeapi", "create", { name: "x" }, { query: { dry: 1 } });
 
 		expect(fetchMock.mock.calls[0][0]).toBe("https://example.com/items/5?lang=es");
 		expect(fetchMock.mock.calls[1][0]).toBe("https://example.com/items?dry=1");

@@ -10,13 +10,13 @@ vi.mock("@insforge/sdk", () => ({
 
 import {
 	defineInsforgeConfig,
-	useIfDelete,
-	useIfGetPublicUrl,
-	useIfInsert,
-	useIfListObjects,
-	useIfSelect,
-	useIfUpdate,
-	useIfUpload,
+	onIfDelete,
+	onIfGetPublicUrl,
+	onIfInsert,
+	onIfListObjects,
+	onIfSelect,
+	onIfUpdate,
+	onIfUpload,
 } from "@/adapters/insforge/insforge.service";
 
 /** Builds a thenable builder that records chained calls. */
@@ -74,7 +74,7 @@ afterEach(() => {
 describe("insforge.service", () => {
 	describe("when not configured", () => {
 		it("returns a status 0 config error", async () => {
-			const result = await useIfSelect({ table: "posts" });
+			const result = await onIfSelect({ table: "posts" });
 			expect(result.ok).toBe(false);
 			if (!result.ok) {
 				expect(result.status).toBe(0);
@@ -134,12 +134,12 @@ describe("insforge.service", () => {
 		});
 	});
 
-	describe("useIfSelect", () => {
+	describe("onIfSelect", () => {
 		it("returns rows and applies filters, order, limit and offset", async () => {
 			const { table, builder } = setupClient({ data: [{ id: 1 }], error: null });
 			defineInsforgeConfig({ baseUrl: "https://x.insforge.app", anonKey: "anon" });
 
-			const result = await useIfSelect<{ id: number }>({
+			const result = await onIfSelect<{ id: number }>({
 				table: "posts",
 				filters: { author_id: 7 },
 				order: { column: "created_at", ascending: false },
@@ -160,7 +160,7 @@ describe("insforge.service", () => {
 			const { database } = setupClient({ data: [], error: null });
 			defineInsforgeConfig({ baseUrl: "https://x.insforge.app", anonKey: "anon" });
 
-			const result = await useIfSelect({ table: "" });
+			const result = await onIfSelect({ table: "" });
 
 			expect(result.ok).toBe(false);
 			if (!result.ok) expect(result.status).toBe(400);
@@ -171,7 +171,7 @@ describe("insforge.service", () => {
 			setupClient({ data: null, error: { message: "RLS denied", statusCode: 403 } });
 			defineInsforgeConfig({ baseUrl: "https://x.insforge.app", anonKey: "anon" });
 
-			const result = await useIfSelect({ table: "posts" });
+			const result = await onIfSelect({ table: "posts" });
 
 			expect(result.ok).toBe(false);
 			if (!result.ok) {
@@ -186,7 +186,7 @@ describe("insforge.service", () => {
 			const { table } = setupClient({ data: [{ id: 9 }], error: null });
 			defineInsforgeConfig({ baseUrl: "https://x.insforge.app", anonKey: "anon" });
 
-			const result = await useIfInsert("posts", [{ title: "Hi" }]);
+			const result = await onIfInsert("posts", [{ title: "Hi" }]);
 
 			expect(result.ok).toBe(true);
 			expect(table.insert).toHaveBeenCalledWith([{ title: "Hi" }]);
@@ -196,7 +196,7 @@ describe("insforge.service", () => {
 			const { table } = setupClient({ data: [], error: null });
 			defineInsforgeConfig({ baseUrl: "https://x.insforge.app", anonKey: "anon" });
 
-			const result = await useIfInsert("posts", []);
+			const result = await onIfInsert("posts", []);
 
 			expect(result.ok).toBe(false);
 			if (!result.ok) expect(result.status).toBe(400);
@@ -207,7 +207,7 @@ describe("insforge.service", () => {
 			const { table } = setupClient({ data: [], error: null });
 			defineInsforgeConfig({ baseUrl: "https://x.insforge.app", anonKey: "anon" });
 
-			const result = await useIfUpdate({ table: "posts", filters: {} }, { title: "x" });
+			const result = await onIfUpdate({ table: "posts", filters: {} }, { title: "x" });
 
 			expect(result.ok).toBe(false);
 			if (!result.ok) expect(result.status).toBe(400);
@@ -218,7 +218,7 @@ describe("insforge.service", () => {
 			const { builder } = setupClient({ data: [{ id: 1 }], error: null });
 			defineInsforgeConfig({ baseUrl: "https://x.insforge.app", anonKey: "anon" });
 
-			const result = await useIfUpdate({ table: "posts", filters: { id: 1 } }, { title: "x" });
+			const result = await onIfUpdate({ table: "posts", filters: { id: 1 } }, { title: "x" });
 
 			expect(result.ok).toBe(true);
 			expect(builder.eq).toHaveBeenCalledWith("id", 1);
@@ -228,7 +228,7 @@ describe("insforge.service", () => {
 			const { builder } = setupClient({ data: [{ id: 2 }], error: null });
 			defineInsforgeConfig({ baseUrl: "https://x.insforge.app", anonKey: "anon" });
 
-			const result = await useIfDelete({ table: "posts", filters: { id: 2 } });
+			const result = await onIfDelete({ table: "posts", filters: { id: 2 } });
 
 			expect(result.ok).toBe(true);
 			expect(builder.eq).toHaveBeenCalledWith("id", 2);
@@ -240,7 +240,7 @@ describe("insforge.service", () => {
 			const { bucket } = setupClient({ data: null, error: null });
 			defineInsforgeConfig({ baseUrl: "https://x.insforge.app", anonKey: "anon" });
 
-			const result = await useIfUpload({ bucket: "media", path: "a.png" }, new Blob(["x"]));
+			const result = await onIfUpload({ bucket: "media", path: "a.png" }, new Blob(["x"]));
 
 			expect(result.ok).toBe(true);
 			expect(bucket.upload).toHaveBeenCalledWith("a.png", expect.any(Blob));
@@ -250,8 +250,8 @@ describe("insforge.service", () => {
 			setupClient({ data: null, error: null });
 			defineInsforgeConfig({ baseUrl: "https://x.insforge.app", anonKey: "anon" });
 
-			const listed = await useIfListObjects("media", { prefix: "2024/" });
-			const publicUrl = useIfGetPublicUrl({ bucket: "media", path: "a.png" });
+			const listed = await onIfListObjects("media", { prefix: "2024/" });
+			const publicUrl = onIfGetPublicUrl({ bucket: "media", path: "a.png" });
 
 			expect(listed.ok).toBe(true);
 			expect(publicUrl.ok).toBe(true);

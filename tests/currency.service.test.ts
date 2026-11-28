@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 import { CurrencyConverterService } from "@/core/services/currency.service";
-import { useFormatCurrency } from "@/core/services/formatter.service";
+import { onFormatCurrency } from "@/core/services/formatter.service";
 import type {
 	Currency,
 	CurrencyRateSnapshot,
@@ -29,7 +29,7 @@ function fakeProvider(
 	date = "2026-10-16",
 ): ICurrencyRateProvider {
 	return {
-		useFetchRates: vi.fn(async (base: Currency): Promise<SafeResult<CurrencyRateSnapshot>> => ({
+		fetchRates: vi.fn(async (base: Currency): Promise<SafeResult<CurrencyRateSnapshot>> => ({
 			data: { base, date, rates: { ...rates } },
 			error: null,
 			ok: true,
@@ -48,7 +48,7 @@ function serviceWith(
 describe("CurrencyConverterService", () => {
 	describe("accuracy", () => {
 		it("converts USD → EUR with the source's direct quote", async () => {
-			const result = await serviceWith(fakeProvider()).useConvert({
+			const result = await serviceWith(fakeProvider()).convert({
 				amount: 100,
 				from: "USD",
 				to: "EUR",
@@ -61,7 +61,7 @@ describe("CurrencyConverterService", () => {
 		});
 
 		it("keeps the full precision of the rate", async () => {
-			const result = await serviceWith(fakeProvider()).useGetRate("USD", "JPY");
+			const result = await serviceWith(fakeProvider()).getRate("USD", "JPY");
 
 			expect(result.ok).toBe(true);
 			if (!result.ok) return;
@@ -71,13 +71,13 @@ describe("CurrencyConverterService", () => {
 		it("computes cross-rates when the source quotes against a fixed base", async () => {
 			// A provider that always answers USD-quoted rates, whatever you ask for.
 			const provider: ICurrencyRateProvider = {
-				useFetchRates: vi.fn(async (): Promise<SafeResult<CurrencyRateSnapshot>> => ({
+				fetchRates: vi.fn(async (): Promise<SafeResult<CurrencyRateSnapshot>> => ({
 					data: { base: "USD", date: "2026-10-16", rates: { EUR: 0.88865 } },
 					error: null,
 					ok: true,
 				})),
 			};
-			const result = await serviceWith(provider).useConvert({
+			const result = await serviceWith(provider).convert({
 				amount: 100,
 				from: "EUR",
 				to: "USD",
@@ -91,7 +91,7 @@ describe("CurrencyConverterService", () => {
 		});
 
 		it("treats the snapshot base as 1 when it is one side of the pair", async () => {
-			const result = await serviceWith(fakeProvider()).useConvert({
+			const result = await serviceWith(fakeProvider()).convert({
 				amount: 10,
 				from: "USD",
 				to: "GBP",
@@ -105,7 +105,7 @@ describe("CurrencyConverterService", () => {
 
 	describe("two-decimal output", () => {
 		it("rounds converted to exactly 2 decimals", async () => {
-			const result = await serviceWith(fakeProvider()).useConvert({
+			const result = await serviceWith(fakeProvider()).convert({
 				amount: 29.99,
 				from: "USD",
 				to: "GBP",
@@ -119,7 +119,7 @@ describe("CurrencyConverterService", () => {
 		});
 
 		it("rounds half away from zero on negative amounts", async () => {
-			const result = await serviceWith(fakeProvider()).useConvert({
+			const result = await serviceWith(fakeProvider()).convert({
 				amount: -100,
 				from: "USD",
 				to: "EUR",
@@ -132,7 +132,7 @@ describe("CurrencyConverterService", () => {
 		});
 
 		it("keeps conversion and formatting separate but composable", async () => {
-			const result = await serviceWith(fakeProvider()).useConvert({
+			const result = await serviceWith(fakeProvider()).convert({
 				amount: 100,
 				from: "USD",
 				to: "EUR",
@@ -143,7 +143,7 @@ describe("CurrencyConverterService", () => {
 
 			// Two responsibilities, two calls: the service converts, the formatter
 			// renders. `digits: 2` pins the decimals.
-			const shown = useFormatCurrency({
+			const shown = onFormatCurrency({
 				amount: result.data.converted,
 				currency: result.data.to,
 				locale: "es",
@@ -155,7 +155,7 @@ describe("CurrencyConverterService", () => {
 		});
 
 		it("prints 2 decimals even for zero-decimal currencies", async () => {
-			const result = await serviceWith(fakeProvider()).useConvert({
+			const result = await serviceWith(fakeProvider()).convert({
 				amount: 100,
 				from: "USD",
 				to: "JPY",
@@ -165,7 +165,7 @@ describe("CurrencyConverterService", () => {
 			if (!result.ok) return;
 
 			// 100 * 158.02 = 15802 → JPY normally prints without decimals.
-			const shown = useFormatCurrency({
+			const shown = onFormatCurrency({
 				amount: result.data.converted,
 				currency: "JPY",
 				digits: 2,
@@ -177,7 +177,7 @@ describe("CurrencyConverterService", () => {
 	describe("identity conversions", () => {
 		it("returns rate 1 without hitting the network", async () => {
 			const provider = fakeProvider();
-			const result = await serviceWith(provider).useConvert({
+			const result = await serviceWith(provider).convert({
 				amount: 100,
 				from: "EUR",
 				to: "EUR",
@@ -187,7 +187,7 @@ describe("CurrencyConverterService", () => {
 			if (!result.ok) return;
 			expect(result.data.rate).toBe(1);
 			expect(result.data.converted).toBe(100);
-			expect(provider.useFetchRates).not.toHaveBeenCalled();
+			expect(provider.fetchRates).not.toHaveBeenCalled();
 		});
 	});
 
@@ -196,62 +196,62 @@ describe("CurrencyConverterService", () => {
 			const provider = fakeProvider();
 			const service = serviceWith(provider);
 
-			await service.useConvert({ amount: 1, from: "USD", to: "EUR" });
-			await service.useConvert({ amount: 2, from: "USD", to: "GBP" });
+			await service.convert({ amount: 1, from: "USD", to: "EUR" });
+			await service.convert({ amount: 2, from: "USD", to: "GBP" });
 
-			expect(provider.useFetchRates).toHaveBeenCalledTimes(1);
+			expect(provider.fetchRates).toHaveBeenCalledTimes(1);
 		});
 
 		it("keeps serving the cache while the TTL is alive", async () => {
 			const provider = fakeProvider();
 			const service = serviceWith(provider, { ttlMs: 60_000 });
 
-			const first = await service.useGetRate("USD", "EUR");
-			const second = await service.useGetRate("USD", "EUR");
+			const first = await service.getRate("USD", "EUR");
+			const second = await service.getRate("USD", "EUR");
 
 			expect(first.ok && second.ok).toBe(true);
-			expect(provider.useFetchRates).toHaveBeenCalledTimes(1);
+			expect(provider.fetchRates).toHaveBeenCalledTimes(1);
 		});
 
 		it("refetches when the TTL expired", async () => {
 			const provider = fakeProvider();
 			const service = serviceWith(provider, { ttlMs: 1 });
 
-			await service.useGetRate("USD", "EUR");
+			await service.getRate("USD", "EUR");
 			await new Promise((resolve) => setTimeout(resolve, 5));
-			await service.useGetRate("USD", "EUR");
+			await service.getRate("USD", "EUR");
 
-			expect(provider.useFetchRates).toHaveBeenCalledTimes(2);
+			expect(provider.fetchRates).toHaveBeenCalledTimes(2);
 		});
 
-		it("refetches on demand through useRefreshRates", async () => {
+		it("refetches on demand through onRefreshRates", async () => {
 			const provider = fakeProvider();
 			const service = serviceWith(provider);
 
-			await service.useGetRate("USD", "EUR");
-			await service.useRefreshRates();
+			await service.getRate("USD", "EUR");
+			await service.refreshRates();
 
-			expect(provider.useFetchRates).toHaveBeenCalledTimes(2);
+			expect(provider.fetchRates).toHaveBeenCalledTimes(2);
 		});
 
 		it("exposes the cached snapshot without fetching", async () => {
 			const service = serviceWith(fakeProvider());
-			expect(service.useGetSnapshot()).toBeNull();
+			expect(service.getSnapshot()).toBeNull();
 
-			await service.useGetRate("USD", "EUR");
-			expect(service.useGetSnapshot()?.date).toBe("2026-10-16");
+			await service.getRate("USD", "EUR");
+			expect(service.getSnapshot()?.date).toBe("2026-10-16");
 		});
 
-		it("drops every snapshot on useClearCache", async () => {
+		it("drops every snapshot on onClearCache", async () => {
 			const provider = fakeProvider();
 			const service = serviceWith(provider);
 
-			await service.useGetRate("USD", "EUR");
-			service.useClearCache();
+			await service.getRate("USD", "EUR");
+			service.clearCache();
 
-			expect(service.useGetSnapshot()).toBeNull();
-			await service.useGetRate("USD", "EUR");
-			expect(provider.useFetchRates).toHaveBeenCalledTimes(2);
+			expect(service.getSnapshot()).toBeNull();
+			await service.getRate("USD", "EUR");
+			expect(provider.fetchRates).toHaveBeenCalledTimes(2);
 		});
 	});
 
@@ -260,8 +260,8 @@ describe("CurrencyConverterService", () => {
 			const service = serviceWith(fakeProvider());
 			const onRatesUpdate = vi.fn();
 
-			service.useSubscribe({ onRatesUpdate });
-			await service.useGetRate("USD", "EUR");
+			service.subscribe({ onRatesUpdate });
+			await service.getRate("USD", "EUR");
 
 			expect(onRatesUpdate).toHaveBeenCalledTimes(1);
 			expect(onRatesUpdate.mock.calls[0][0]).toMatchObject({
@@ -272,15 +272,15 @@ describe("CurrencyConverterService", () => {
 
 		it("fires onRatesError when the source fails", async () => {
 			const provider: ICurrencyRateProvider = {
-				useFetchRates: vi.fn(async () => {
+				fetchRates: vi.fn(async () => {
 					throw new Error("network down");
 				}),
 			};
 			const service = serviceWith(provider);
 			const onRatesError = vi.fn();
 
-			service.useSubscribe({ onRatesError });
-			const result = await service.useGetRate("USD", "EUR");
+			service.subscribe({ onRatesError });
+			const result = await service.getRate("USD", "EUR");
 
 			expect(result.ok).toBe(false);
 			expect(onRatesError).toHaveBeenCalledTimes(1);
@@ -291,9 +291,9 @@ describe("CurrencyConverterService", () => {
 			const service = serviceWith(fakeProvider());
 			const onRatesUpdate = vi.fn();
 
-			const off = service.useSubscribe({ onRatesUpdate });
+			const off = service.subscribe({ onRatesUpdate });
 			off();
-			await service.useGetRate("USD", "EUR");
+			await service.getRate("USD", "EUR");
 
 			expect(onRatesUpdate).not.toHaveBeenCalled();
 		});
@@ -302,21 +302,21 @@ describe("CurrencyConverterService", () => {
 			const service = serviceWith(fakeProvider());
 			const onRatesUpdate = vi.fn();
 
-			service.useSubscribe({
+			service.subscribe({
 				onRatesUpdate: () => {
 					throw new Error("boom");
 				},
 			});
-			service.useSubscribe({ onRatesUpdate });
+			service.subscribe({ onRatesUpdate });
 
-			await service.useGetRate("USD", "EUR");
+			await service.getRate("USD", "EUR");
 			expect(onRatesUpdate).toHaveBeenCalledTimes(1);
 		});
 	});
 
 	describe("error handling", () => {
 		it("returns an actionable error when no provider is configured", async () => {
-			const result = await CurrencyConverterService.create().useConvert({
+			const result = await CurrencyConverterService.create().convert({
 				amount: 1,
 				from: "USD",
 				to: "EUR",
@@ -325,11 +325,11 @@ describe("CurrencyConverterService", () => {
 			expect(result.ok).toBe(false);
 			if (result.ok) return;
 			expect(result.error.status).toBe(0);
-			expect(result.error.message).toContain("useCurrencyConverter()");
+			expect(result.error.message).toContain("onCurrencyConverter()");
 		});
 
 		it("reports currencies the source does not know instead of guessing", async () => {
-			const result = await serviceWith(fakeProvider()).useConvert({
+			const result = await serviceWith(fakeProvider()).convert({
 				amount: 100,
 				from: "USD",
 				to: "ARS",
@@ -343,12 +343,12 @@ describe("CurrencyConverterService", () => {
 
 		it("never throws when the source rejects", async () => {
 			const provider: ICurrencyRateProvider = {
-				useFetchRates: vi.fn(async () => {
+				fetchRates: vi.fn(async () => {
 					throw new Error("boom");
 				}),
 			};
 
-			const result = await serviceWith(provider).useGetRate("USD", "EUR");
+			const result = await serviceWith(provider).getRate("USD", "EUR");
 
 			expect(result.ok).toBe(false);
 			if (result.ok) return;
@@ -357,10 +357,10 @@ describe("CurrencyConverterService", () => {
 
 		it("swaps the rate source at runtime through DI", async () => {
 			const service = serviceWith(fakeProvider({ EUR: 0.5 }));
-			expect((await service.useGetRate("USD", "EUR")).ok).toBe(true);
+			expect((await service.getRate("USD", "EUR")).ok).toBe(true);
 
-			service.useSetProvider(fakeProvider({ EUR: 0.25 }));
-			const result = await service.useGetRate("USD", "EUR");
+			service.setProvider(fakeProvider({ EUR: 0.25 }));
+			const result = await service.getRate("USD", "EUR");
 
 			expect(result.ok).toBe(true);
 			if (!result.ok) return;
@@ -373,16 +373,16 @@ describe("CurrencyConverterService", () => {
 			const provider = fakeProvider();
 			const service = CurrencyConverterService.create({ provider, ttlMs: 60_000 });
 
-			await service.useGetRate("USD", "EUR");
-			await service.useGetRate("USD", "GBP");
+			await service.getRate("USD", "EUR");
+			await service.getRate("USD", "GBP");
 
 			// The injected provider was used, and the TTL collapsed both into one fetch.
-			expect(provider.useFetchRates).toHaveBeenCalledTimes(1);
-			expect(service.useHasProvider()).toBe(true);
+			expect(provider.fetchRates).toHaveBeenCalledTimes(1);
+			expect(service.hasProvider()).toBe(true);
 		});
 
 		it("returns numbers, leaving rendering to the formatter", async () => {
-			const result = await serviceWith(fakeProvider()).useConvert({
+			const result = await serviceWith(fakeProvider()).convert({
 				amount: 100,
 				from: "USD",
 				to: "EUR",
@@ -394,7 +394,7 @@ describe("CurrencyConverterService", () => {
 			// Separation of concerns: the service never builds a display string.
 			expect(typeof result.data.converted).toBe("number");
 			expect(
-				useFormatCurrency({ amount: result.data.converted, currency: "EUR", digits: 2 }),
+				onFormatCurrency({ amount: result.data.converted, currency: "EUR", digits: 2 }),
 			).toContain("88.87");
 		});
 	});
@@ -403,13 +403,13 @@ describe("CurrencyConverterService", () => {
 describe("FormatterService currency output", () => {
 	it("keeps each currency's own fraction digits by default", () => {
 		// Frozen behaviour of the published symbol: JPY has no minor unit.
-		expect(useFormatCurrency({ amount: 100, currency: "JPY" })).toBe("¥100");
-		expect(useFormatCurrency({ amount: 100, currency: "USD" })).toBe("$100.00");
+		expect(onFormatCurrency({ amount: 100, currency: "JPY" })).toBe("¥100");
+		expect(onFormatCurrency({ amount: 100, currency: "USD" })).toBe("$100.00");
 	});
 
 	it("pins the fraction digits when digits is given", () => {
-		expect(useFormatCurrency({ amount: 100, currency: "JPY", digits: 2 })).toBe("¥100.00");
-		expect(useFormatCurrency({ amount: 100, currency: "USD", digits: 0 })).toBe("$100");
+		expect(onFormatCurrency({ amount: 100, currency: "JPY", digits: 2 })).toBe("¥100.00");
+		expect(onFormatCurrency({ amount: 100, currency: "USD", digits: 0 })).toBe("$100");
 	});
 });
 
@@ -426,7 +426,7 @@ describe("CurrencyConverterService major pairs", () => {
 		];
 
 		for (const [from, to, expected] of pairs) {
-			const result = await service.useGetRate(from, to);
+			const result = await service.getRate(from, to);
 			expect(result.ok, `${from} → ${to}`).toBe(true);
 			if (!result.ok) return;
 			expect(result.data).toBeCloseTo(expected, 10);
@@ -435,8 +435,8 @@ describe("CurrencyConverterService major pairs", () => {
 
 	it("is exactly reciprocal: rate(A→B) × rate(B→A) = 1", async () => {
 		const service = serviceWith(fakeProvider());
-		const forward = await service.useGetRate("EUR", "GBP");
-		const backward = await service.useGetRate("GBP", "EUR");
+		const forward = await service.getRate("EUR", "GBP");
+		const backward = await service.getRate("GBP", "EUR");
 
 		expect(forward.ok && backward.ok).toBe(true);
 		if (!forward.ok || !backward.ok) return;
@@ -449,7 +449,7 @@ describe("CurrencyConverterService major pairs", () => {
 		// The ECB source rounds quotes to 5 decimal places, so the direct quote
 		// for KRW → USD arrives as 0.00075 and has already lost digits. The
 		// service divides through the pivot instead: 1 / 1329.49 = 0.00075217…
-		const result = await serviceWith(fakeProvider({ KRW: 1329.49 })).useGetRate("KRW", "USD");
+		const result = await serviceWith(fakeProvider({ KRW: 1329.49 })).getRate("KRW", "USD");
 
 		expect(result.ok).toBe(true);
 		if (!result.ok) return;
@@ -463,12 +463,12 @@ describe("CurrencyConverterService major pairs", () => {
 		const provider = fakeProvider({ USD: 1.1225, GBP: 0.84205 }, "2026-10-19");
 		const service = CurrencyConverterService.create({ provider, pivot: "EUR" });
 
-		const rate = await service.useGetRate("EUR", "USD");
+		const rate = await service.getRate("EUR", "USD");
 
 		expect(rate.ok).toBe(true);
 		if (!rate.ok) return;
 		expect(rate.data).toBe(1.1225);
-		expect(provider.useFetchRates).toHaveBeenCalledWith("EUR");
+		expect(provider.fetchRates).toHaveBeenCalledWith("EUR");
 	});
 });
 
@@ -478,29 +478,29 @@ describe("CurrencyConverterService concurrency", () => {
 		const service = serviceWith(provider);
 
 		await Promise.all([
-			service.useGetRate("USD", "EUR"),
-			service.useGetRate("USD", "GBP"),
-			service.useGetRate("USD", "JPY"),
+			service.getRate("USD", "EUR"),
+			service.getRate("USD", "GBP"),
+			service.getRate("USD", "JPY"),
 		]);
 
-		expect(provider.useFetchRates).toHaveBeenCalledTimes(1);
+		expect(provider.fetchRates).toHaveBeenCalledTimes(1);
 	});
 
 	it("never expires the cache when ttlMs is 0", async () => {
 		const provider = fakeProvider();
 		const service = serviceWith(provider, { ttlMs: 0 });
 
-		await service.useGetRate("USD", "EUR");
+		await service.getRate("USD", "EUR");
 		await new Promise((resolve) => setTimeout(resolve, 5));
-		await service.useGetRate("USD", "EUR");
+		await service.getRate("USD", "EUR");
 
-		expect(provider.useFetchRates).toHaveBeenCalledTimes(1);
+		expect(provider.fetchRates).toHaveBeenCalledTimes(1);
 	});
 
 	it("discards a response that lands after the provider was swapped", async () => {
 		let releaseStale!: (value: SafeResult<CurrencyRateSnapshot>) => void;
 		const stale: ICurrencyRateProvider = {
-			useFetchRates: vi.fn(
+			fetchRates: vi.fn(
 				() =>
 					new Promise<SafeResult<CurrencyRateSnapshot>>((resolve) => {
 						releaseStale = resolve;
@@ -509,8 +509,8 @@ describe("CurrencyConverterService concurrency", () => {
 		};
 		const service = serviceWith(stale);
 
-		const pending = service.useGetRate("USD", "EUR");
-		service.useSetProvider(fakeProvider({ EUR: 0.5 }));
+		const pending = service.getRate("USD", "EUR");
+		service.setProvider(fakeProvider({ EUR: 0.5 }));
 		releaseStale({
 			data: { base: "USD", date: "2026-10-16", rates: { EUR: 0.9 } },
 			error: null,
@@ -519,9 +519,9 @@ describe("CurrencyConverterService concurrency", () => {
 		await pending;
 
 		// The superseded snapshot must not have been cached…
-		expect(service.useGetSnapshot()).toBeNull();
+		expect(service.getSnapshot()).toBeNull();
 		// …and the new provider's rate is the one served.
-		const fresh = await service.useGetRate("USD", "EUR");
+		const fresh = await service.getRate("USD", "EUR");
 		expect(fresh.ok && fresh.data).toBe(0.5);
 	});
 
@@ -529,17 +529,17 @@ describe("CurrencyConverterService concurrency", () => {
 		const provider = fakeProvider();
 		const service = serviceWith(provider);
 
-		await service.useGetRate("USD", "EUR");
-		service.useSetProvider(provider);
+		await service.getRate("USD", "EUR");
+		service.setProvider(provider);
 
-		expect(service.useGetSnapshot()).not.toBeNull();
-		expect(provider.useFetchRates).toHaveBeenCalledTimes(1);
+		expect(service.getSnapshot()).not.toBeNull();
+		expect(provider.fetchRates).toHaveBeenCalledTimes(1);
 	});
 });
 
 describe("CurrencyConverterService edge inputs", () => {
 	it("rejects a non-finite amount instead of returning NaN", async () => {
-		const result = await serviceWith(fakeProvider()).useConvert({
+		const result = await serviceWith(fakeProvider()).convert({
 			amount: Infinity,
 			from: "USD",
 			to: "EUR",
@@ -553,8 +553,8 @@ describe("CurrencyConverterService edge inputs", () => {
 	it("rejects a zero or negative quote instead of pricing it as free", async () => {
 		const service = serviceWith(fakeProvider({ EUR: 0, GBP: -1 }));
 
-		const zero = await service.useGetRate("USD", "EUR");
-		const negative = await service.useGetRate("USD", "GBP");
+		const zero = await service.getRate("USD", "EUR");
+		const negative = await service.getRate("USD", "GBP");
 
 		expect(zero.ok).toBe(false);
 		expect(negative.ok).toBe(false);

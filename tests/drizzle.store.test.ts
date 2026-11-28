@@ -2,8 +2,8 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import {
 	DrizzleConversationStore,
-	useCreateDrizzleStore,
-	useDrizzleClient,
+	onCreateDrizzleStore,
+	onDrizzleClient,
 } from "@/adapters/drizzle/index.js";
 
 describe("drizzle adapter", () => {
@@ -15,14 +15,14 @@ describe("drizzle adapter", () => {
 	});
 
 	it("exposes the ConversationStore contract from the factory", () => {
-		const store = useCreateDrizzleStore();
+		const store = onCreateDrizzleStore();
 
 		expect(Object.keys(store).sort()).toEqual([
-			"useAppend",
-			"useCreate",
-			"useExists",
-			"useGetHistory",
-			"useReset",
+			"append",
+			"create",
+			"exists",
+			"getHistory",
+			"reset",
 		]);
 		for (const method of Object.values(store)) expect(typeof method).toBe("function");
 	});
@@ -30,14 +30,14 @@ describe("drizzle adapter", () => {
 	it("fails with a clear error when DATABASE_URL is missing (lazy client)", async () => {
 		delete process.env.DATABASE_URL;
 
-		await expect(DrizzleConversationStore.useExists("missing")).rejects.toThrow(/DATABASE_URL/);
+		await expect(DrizzleConversationStore.exists("missing")).rejects.toThrow(/DATABASE_URL/);
 	});
 
 	it("memoizes the client once a URL is provided", () => {
 		delete process.env.DATABASE_URL;
 
-		const first = useDrizzleClient("postgresql://user:pass@localhost:5432/test");
-		const second = useDrizzleClient();
+		const first = onDrizzleClient("postgresql://user:pass@localhost:5432/test");
+		const second = onDrizzleClient();
 
 		expect(second).toBe(first);
 	});

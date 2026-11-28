@@ -24,7 +24,7 @@ function memoryRepository(seedRows: DirectoryUser[] = []) {
 	});
 
 	const repository: DirectoryRepository = {
-		async useList(query: DirectoryQuery) {
+		async list(query: DirectoryQuery) {
 			calls.push("list");
 			const users = [...rows.values()].filter((user) => {
 				if (query.status && user.status !== query.status) return false;
@@ -34,12 +34,12 @@ function memoryRepository(seedRows: DirectoryUser[] = []) {
 			});
 			return { data: { users, total: users.length }, error: null, ok: true };
 		},
-		async useGet(id) {
+		async get(id) {
 			calls.push("get");
 			const found = rows.get(String(id));
 			return found ? { data: found, error: null, ok: true } : notFound(id);
 		},
-		async useCreate(user) {
+		async create(user) {
 			calls.push("create");
 			if (user.email && [...rows.values()].some((row) => row.email === user.email)) {
 				return {
@@ -52,7 +52,7 @@ function memoryRepository(seedRows: DirectoryUser[] = []) {
 			rows.set(String(created.id), created);
 			return { data: created, error: null, ok: true };
 		},
-		async useUpdate(id, patch) {
+		async update(id, patch) {
 			calls.push("update");
 			const found = rows.get(String(id));
 			if (!found) return notFound(id);
@@ -60,13 +60,13 @@ function memoryRepository(seedRows: DirectoryUser[] = []) {
 			rows.set(String(id), merged);
 			return { data: merged, error: null, ok: true };
 		},
-		async useDelete(id) {
+		async delete(id) {
 			calls.push("delete");
 			if (!rows.has(String(id))) return notFound(id);
 			rows.delete(String(id));
 			return { data: true, error: null, ok: true };
 		},
-		async useCountByRole(role) {
+		async countByRole(role) {
 			calls.push("count");
 			return [...rows.values()].filter((row) => row.status === "active" && row.roles.includes(role))
 				.length;
@@ -121,31 +121,31 @@ describe("DirectoryService", () => {
 
 	describe("reading", () => {
 		it("lists users", async () => {
-			const result = await directory.useList({ limit: 50 });
+			const result = await directory.list({ limit: 50 });
 
 			expect(result.ok).toBe(true);
 			expect(result.data?.users).toHaveLength(6);
 		});
 
 		it("filters by role", async () => {
-			const result = await directory.useList({ limit: 50, role: "admin" });
+			const result = await directory.list({ limit: 50, role: "admin" });
 
 			expect(result.data?.users.map((user) => user.id)).toEqual([2, 5]);
 		});
 
 		it("applies a default limit when none is given", async () => {
-			expect((await directory.useList()).ok).toBe(true);
+			expect((await directory.list()).ok).toBe(true);
 		});
 
 		it("rejects an invalid query instead of forwarding it", async () => {
-			const result = await directory.useList({ limit: 5000 });
+			const result = await directory.list({ limit: 5000 });
 
 			expect(result.ok).toBe(false);
 			expect(result.error?.code).toBe("invalid_input");
 		});
 
 		it("reports a missing user without throwing", async () => {
-			const result = await directory.useGet(999);
+			const result = await directory.get(999);
 
 			expect(result.ok).toBe(false);
 			expect(result.error?.code).toBe("not_found");
@@ -156,7 +156,7 @@ describe("DirectoryService", () => {
 		it("refuses to strip a uniquely held role", async () => {
 			// User 3 is the only editor, and an admin may normally grant that
 			// role — so this isolates the last-holder rule from escalation.
-			const result = await directory.useRemoveRole(secondAdmin, 3, "editor");
+			const result = await directory.removeRole(secondAdmin, 3, "editor");
 
 			expect(result.ok).toBe(false);
 			expect(result.error?.code).toBe("last_owner");
@@ -164,19 +164,19 @@ describe("DirectoryService", () => {
 		});
 
 		it("refuses to suspend the only holder of a role", async () => {
-			const result = await directory.useSuspend(secondAdmin, 3, "going away");
+			const result = await directory.suspend(secondAdmin, 3, "going away");
 
 			expect(result.error?.code).toBe("last_owner");
 		});
 
 		it("refuses to delete the only holder of a role", async () => {
-			const result = await directory.useDelete(secondAdmin, 3);
+			const result = await directory.delete(secondAdmin, 3);
 
 			expect(result.error?.code).toBe("last_owner");
 		});
 
 		it("allows the removal once a second holder exists", async () => {
-			const result = await directory.useRemoveRole(secondAdmin, 2, "admin");
+			const result = await directory.removeRole(secondAdmin, 2, "admin");
 
 			expect(result.ok).toBe(true);
 		});
@@ -190,7 +190,7 @@ describe("DirectoryService", () => {
 				{ id: 7, status: "suspended", roles: ["editor"] },
 			]);
 
-			const result = await scoped.directory.useRemoveRole(secondAdmin, 3, "editor");
+			const result = await scoped.directory.removeRole(secondAdmin, 3, "editor");
 
 			expect(result.ok).toBe(false);
 			expect(result.error?.code).toBe("last_owner");
@@ -203,13 +203,13 @@ describe("DirectoryService", () => {
 				{ id: 7, status: "active", roles: ["editor"] },
 			]);
 
-			const result = await scoped.directory.useRemoveRole(secondAdmin, 3, "editor");
+			const result = await scoped.directory.removeRole(secondAdmin, 3, "editor");
 
 			expect(result.ok).toBe(true);
 		});
 
 		it("tells the caller how to get unstuck", async () => {
-			const result = await directory.useRemoveRole(secondAdmin, 3, "editor");
+			const result = await directory.removeRole(secondAdmin, 3, "editor");
 
 			expect(result.error?.message).toMatch(/Promote someone else/);
 		});
@@ -217,19 +217,19 @@ describe("DirectoryService", () => {
 
 	describe("self-harm", () => {
 		it("refuses to suspend yourself", async () => {
-			const result = await directory.useSuspend(selfOwner, 1);
+			const result = await directory.suspend(selfOwner, 1);
 
 			expect(result.error?.code).toBe("self_suspension");
 		});
 
 		it("refuses to delete yourself", async () => {
-			const result = await directory.useDelete(selfOwner, 1);
+			const result = await directory.delete(selfOwner, 1);
 
 			expect(result.error?.code).toBe("self_demotion");
 		});
 
 		it("refuses to remove your own roles", async () => {
-			const result = await directory.useRemoveRole(selfOwner, 1, "owner");
+			const result = await directory.removeRole(selfOwner, 1, "owner");
 
 			expect(result.error?.code).toBe("self_demotion");
 		});
@@ -237,27 +237,27 @@ describe("DirectoryService", () => {
 
 	describe("privilege escalation", () => {
 		it("refuses to grant a role you do not hold", async () => {
-			const result = await directory.useAddRole(editor, 4, "owner");
+			const result = await directory.addRole(editor, 4, "owner");
 
 			expect(result.error?.code).toBe("privilege_escalation");
 		});
 
 		it("refuses to grant owner, even to an existing owner", async () => {
-			const result = await directory.useAddRole(otherOwner, 3, "owner");
+			const result = await directory.addRole(otherOwner, 3, "owner");
 
 			expect(result.error?.code).toBe("privilege_escalation");
 			expect(result.error?.message).toMatch(/ownership transfer/);
 		});
 
-		it("refuses to reach owner through useUpdate", async () => {
+		it("refuses to reach owner through onUpdate", async () => {
 			// The hole that `role !== "owner"` used to leave open.
-			const result = await directory.useUpdate(editor, 4, { roles: ["owner"] });
+			const result = await directory.update(editor, 4, { roles: ["owner"] });
 
 			expect(result.error?.code).toBe("privilege_escalation");
 		});
 
 		it("refuses to create a new owner", async () => {
-			const result = await directory.useCreate(otherOwner, {
+			const result = await directory.create(otherOwner, {
 				status: "active",
 				roles: ["owner"],
 			});
@@ -266,7 +266,7 @@ describe("DirectoryService", () => {
 		});
 
 		it("refuses to create a user holding a role you lack", async () => {
-			const result = await directory.useCreate(editor, {
+			const result = await directory.create(editor, {
 				status: "active",
 				roles: ["admin"],
 			});
@@ -276,56 +276,56 @@ describe("DirectoryService", () => {
 
 		it("refuses to revoke a role that outranks the actor", async () => {
 			// An editor can never grant `owner`, so it can never revoke it either.
-			const result = await directory.useRemoveRole(editor, 1, "owner");
+			const result = await directory.removeRole(editor, 1, "owner");
 
 			expect(result.error?.code).toBe("privilege_escalation");
 			expect(result.error?.message).toMatch(/outranks/);
 		});
 
 		it("lets peers demote each other", async () => {
-			const result = await directory.useRemoveRole(secondAdmin, 2, "admin");
+			const result = await directory.removeRole(secondAdmin, 2, "admin");
 
 			expect(result.ok).toBe(true);
 			expect(result.data?.roles).toEqual([]);
 		});
 
 		it("lets an owner demote someone below them", async () => {
-			const result = await directory.useRemoveRole(otherOwner, 2, "admin");
+			const result = await directory.removeRole(otherOwner, 2, "admin");
 
 			expect(result.ok).toBe(true);
 		});
 
 		it("refuses an actor with no roles at all", async () => {
-			const result = await directory.useAddRole({ id: 99, roles: [] }, 4, "admin");
+			const result = await directory.addRole({ id: 99, roles: [] }, 4, "admin");
 
 			expect(result.error?.code).toBe("privilege_escalation");
 		});
 	});
 
 	describe("update cannot bypass the guards", () => {
-		it("refuses to escalate through useUpdate", async () => {
+		it("refuses to escalate through onUpdate", async () => {
 			// Reported as escalation, not as "last owner of member": privilege is
 			// judged before demotion so the error names the real problem.
-			const result = await directory.useUpdate(editor, 4, { roles: ["admin"] });
+			const result = await directory.update(editor, 4, { roles: ["admin"] });
 
 			expect(result.error?.code).toBe("privilege_escalation");
 		});
 
 		it("refuses to clear a user's roles when they hold the only one", async () => {
-			const result = await directory.useUpdate(secondAdmin, 3, { roles: [] });
+			const result = await directory.update(secondAdmin, 3, { roles: [] });
 
 			expect(result.error?.code).toBe("last_owner");
 		});
 
 		it("never reaches the repository when a guard refuses", async () => {
 			calls.length = 0;
-			await directory.useUpdate(editor, 4, { roles: ["owner"] });
+			await directory.update(editor, 4, { roles: ["owner"] });
 
 			expect(calls).not.toContain("update");
 		});
 
 		it("allows a benign field change", async () => {
-			const result = await directory.useUpdate(secondAdmin, 4, { displayName: "New name" });
+			const result = await directory.update(secondAdmin, 4, { displayName: "New name" });
 
 			expect(result.ok).toBe(true);
 			expect(result.data?.displayName).toBe("New name");
@@ -334,7 +334,7 @@ describe("DirectoryService", () => {
 
 	describe("suspension versus deletion", () => {
 		it("suspends without removing the record", async () => {
-			const result = await directory.useSuspend(secondAdmin, 4, "left the company");
+			const result = await directory.suspend(secondAdmin, 4, "left the company");
 
 			expect(result.ok).toBe(true);
 			expect(result.data?.status).toBe("suspended");
@@ -342,45 +342,45 @@ describe("DirectoryService", () => {
 		});
 
 		it("records why the account was suspended", async () => {
-			const result = await directory.useSuspend(secondAdmin, 4, "contract ended");
+			const result = await directory.suspend(secondAdmin, 4, "contract ended");
 
 			expect(result.data?.metadata?.suspensionReason).toBe("contract ended");
 		});
 
 		it("refuses to suspend an already suspended account", async () => {
-			await directory.useSuspend(secondAdmin, 4);
+			await directory.suspend(secondAdmin, 4);
 
-			const result = await directory.useSuspend(secondAdmin, 4);
+			const result = await directory.suspend(secondAdmin, 4);
 
 			expect(result.error?.code).toBe("already_suspended");
 		});
 
 		it("refuses to suspend a deactivated account", async () => {
-			await directory.useUpdate(otherOwner, 4, { status: "deactivated" });
+			await directory.update(otherOwner, 4, { status: "deactivated" });
 
-			const result = await directory.useSuspend(secondAdmin, 4);
+			const result = await directory.suspend(secondAdmin, 4);
 
 			expect(result.error?.code).toBe("deactivated_identity");
 		});
 
 		it("reactivates a suspended account", async () => {
-			await directory.useSuspend(secondAdmin, 4);
+			await directory.suspend(secondAdmin, 4);
 
-			const result = await directory.useReactivate(secondAdmin, 4);
+			const result = await directory.reactivate(secondAdmin, 4);
 
 			expect(result.data?.status).toBe("active");
 		});
 
 		it("refuses to reactivate a deactivated account", async () => {
-			await directory.useUpdate(otherOwner, 4, { status: "deactivated" });
+			await directory.update(otherOwner, 4, { status: "deactivated" });
 
-			const result = await directory.useReactivate(secondAdmin, 4);
+			const result = await directory.reactivate(secondAdmin, 4);
 
 			expect(result.error?.code).toBe("deactivated_identity");
 		});
 
 		it("refuses to reactivate an already active account", async () => {
-			const result = await directory.useReactivate(secondAdmin, 4);
+			const result = await directory.reactivate(secondAdmin, 4);
 
 			expect(result.error?.code).toBe("already_active");
 		});
@@ -388,7 +388,7 @@ describe("DirectoryService", () => {
 
 	describe("creating", () => {
 		it("creates a user with roles the actor outranks", async () => {
-			const result = await directory.useCreate(secondAdmin, {
+			const result = await directory.create(secondAdmin, {
 				status: "pending",
 				roles: ["member"],
 				displayName: "New hire",
@@ -399,7 +399,7 @@ describe("DirectoryService", () => {
 		});
 
 		it("lets an owner create another admin", async () => {
-			const result = await directory.useCreate(otherOwner, {
+			const result = await directory.create(otherOwner, {
 				status: "pending",
 				roles: ["admin"],
 			});
@@ -408,7 +408,7 @@ describe("DirectoryService", () => {
 		});
 
 		it("defaults a new user to pending", async () => {
-			const result = await directory.useCreate(secondAdmin, {
+			const result = await directory.create(secondAdmin, {
 				status: "pending",
 				roles: [],
 			});
@@ -417,14 +417,14 @@ describe("DirectoryService", () => {
 		});
 
 		it("surfaces a duplicate email from the repository", async () => {
-			const first = await directory.useCreate(secondAdmin, {
+			const first = await directory.create(secondAdmin, {
 				status: "pending",
 				roles: [],
 				email: "dup@example.com",
 			});
 			expect(first.ok).toBe(true);
 
-			const second = await directory.useCreate(secondAdmin, {
+			const second = await directory.create(secondAdmin, {
 				status: "pending",
 				roles: [],
 				email: "dup@example.com",
@@ -437,14 +437,14 @@ describe("DirectoryService", () => {
 
 	describe("granting an already held role", () => {
 		it("is idempotent", async () => {
-			const result = await directory.useAddRole(otherOwner, 2, "admin");
+			const result = await directory.addRole(otherOwner, 2, "admin");
 
 			expect(result.ok).toBe(true);
 			expect(result.data?.roles.filter((role) => role === "admin")).toHaveLength(1);
 		});
 
 		it("refuses to remove a role the user does not hold", async () => {
-			const result = await directory.useRemoveRole(otherOwner, 4, "admin");
+			const result = await directory.removeRole(otherOwner, 4, "admin");
 
 			expect(result.error?.code).toBe("invalid_input");
 		});

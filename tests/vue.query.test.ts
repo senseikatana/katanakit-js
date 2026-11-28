@@ -2,14 +2,14 @@ import { QueryClient } from "@tanstack/query-core";
 import { describe, expect, it, vi } from "vitest";
 import { effectScope } from "vue";
 
-import { useMutation, useQuery } from "@/adapters/vue/query.js";
+import { onMutation, onQuery } from "@/adapters/vue/query.js";
 
-describe("vue/useQuery", () => {
+describe("vue/onQuery", () => {
 	it("resolves data and exposes TanStack flags", async () => {
 		const client = new QueryClient();
 		const scope = effectScope();
 		const query = scope.run(() =>
-			useQuery(
+			onQuery(
 				{
 					queryKey: ["pokemon", 1],
 					queryFn: async () => ({ name: "bulbasaur" }),
@@ -29,7 +29,7 @@ describe("vue/useQuery", () => {
 		const client = new QueryClient();
 		const scope = effectScope();
 		const query = scope.run(() =>
-			useQuery(
+			onQuery(
 				{
 					queryKey: ["pokemon", "missing"],
 					queryFn: async (): Promise<{ name: string }> => {
@@ -47,12 +47,12 @@ describe("vue/useQuery", () => {
 	});
 });
 
-describe("vue/useMutation", () => {
+describe("vue/onMutation", () => {
 	it("runs the mutation and exposes TanStack flags", async () => {
 		const client = new QueryClient();
 		const scope = effectScope();
 		const mutation = scope.run(() =>
-			useMutation({ mutationFn: async (name: string) => ({ id: 1, name }) }, client),
+			onMutation({ mutationFn: async (name: string) => ({ id: 1, name }) }, client),
 		);
 
 		await mutation?.mutate("pikachu");

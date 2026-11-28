@@ -2,8 +2,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
 	defineWordPressConfig,
-	useWpCreatePost,
-	useWpGetPosts,
+	onWpCreatePost,
+	onWpGetPosts,
 } from "@/adapters/wordpress/wordpress.service";
 
 function jsonResponse(payload: unknown): Response {
@@ -24,7 +24,7 @@ describe("wordpress.service", () => {
 			"fetch",
 			vi.fn().mockResolvedValue(jsonResponse([{ id: 1, title: { rendered: "Hello World" } }])),
 		);
-		const result = await useWpGetPosts({ per_page: 5 });
+		const result = await onWpGetPosts({ per_page: 5 });
 		expect(result.ok).toBe(true);
 		if (result.ok) expect(result.data[0]?.title?.rendered).toBe("Hello World");
 	});
@@ -32,7 +32,7 @@ describe("wordpress.service", () => {
 	it("rejects malformed list payloads with 502", async () => {
 		defineWordPressConfig({ baseUrl: "https://example.com" });
 		vi.stubGlobal("fetch", vi.fn().mockResolvedValue(jsonResponse({ items: "nope" })));
-		const result = await useWpGetPosts();
+		const result = await onWpGetPosts();
 		expect(result.ok).toBe(false);
 		if (!result.ok) expect(result.status).toBe(502);
 	});
@@ -40,7 +40,7 @@ describe("wordpress.service", () => {
 	it("rejects array items with wrong types with 502", async () => {
 		defineWordPressConfig({ baseUrl: "https://example.com" });
 		vi.stubGlobal("fetch", vi.fn().mockResolvedValue(jsonResponse([{ id: "nan" }])));
-		const result = await useWpGetPosts();
+		const result = await onWpGetPosts();
 		expect(result.ok).toBe(false);
 		if (!result.ok) expect(result.status).toBe(502);
 	});
@@ -49,7 +49,7 @@ describe("wordpress.service", () => {
 		defineWordPressConfig({ baseUrl: "https://example.com" });
 		const fetchMock = vi.fn().mockResolvedValue(jsonResponse({}));
 		vi.stubGlobal("fetch", fetchMock);
-		const result = await useWpCreatePost({ content: "No title" } as never);
+		const result = await onWpCreatePost({ content: "No title" } as never);
 		expect(result.ok).toBe(false);
 		if (!result.ok) expect(result.status).toBe(400);
 		expect(fetchMock).not.toHaveBeenCalled();
@@ -91,7 +91,7 @@ describe("defineWordPressConfig", () => {
 		);
 
 		defineWordPressConfig({ baseUrl: "https://example.com" });
-		const result = await useWpGetPosts();
+		const result = await onWpGetPosts();
 		expect(result.ok).toBe(true);
 	});
 });

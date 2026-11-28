@@ -5,11 +5,11 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
 import {
-	useGetStorage,
-	useRunStorageScope,
-	useSetStorage,
+	onGetStorage,
+	onRunStorageScope,
+	onSetStorage,
 } from "@/infrastructure/storage/storage.service";
-import { useCreateStorageSignal } from "@/infrastructure/storage/storage-signal.service";
+import { onCreateStorageSignal } from "@/infrastructure/storage/storage-signal.service";
 
 const SRC = fileURLToPath(new URL("../src", import.meta.url));
 
@@ -83,7 +83,7 @@ describe("Hexagonal layering", () => {
 	});
 
 	it("still publishes the storage-backed signal from the main barrel", async () => {
-		const { useCreateStorageSignal } = await import("@/infrastructure/index.js");
+		const { onCreateStorageSignal } = await import("@/infrastructure/index.js");
 		const reachable = barrelReaches(join(SRC, "index.ts"));
 
 		// The declaring module must be in the `export *` graph, and the name
@@ -95,30 +95,30 @@ describe("Hexagonal layering", () => {
 		);
 
 		const providers = [...reachable].filter((file) =>
-			/export\s+(?:const|function)\s+useCreateStorageSignal\b/.test(readFileSync(file, "utf8")),
+			/export\s+(?:const|function)\s+onCreateStorageSignal\b/.test(readFileSync(file, "utf8")),
 		);
 
 		expect(providers.map((file) => relative(SRC, file))).toEqual([
 			join("infrastructure", "storage", "storage-signal.service.ts"),
 		]);
-		expect(typeof useCreateStorageSignal).toBe("function");
+		expect(typeof onCreateStorageSignal).toBe("function");
 	});
 });
 
 describe("Storage-backed signals", () => {
 	it("reads the stored value on creation", async () => {
-		await useRunStorageScope(() => {
-			useSetStorage("arch-test-token", { ok: true });
+		await onRunStorageScope(() => {
+			onSetStorage("arch-test-token", { ok: true });
 
-			const [read] = useCreateStorageSignal<{ ok: boolean }>("arch-test-token", { ok: false });
+			const [read] = onCreateStorageSignal<{ ok: boolean }>("arch-test-token", { ok: false });
 
 			expect(read()).toEqual({ ok: true });
 		});
 	});
 
 	it("writes through to storage, not only to the in-memory signal", async () => {
-		await useRunStorageScope(() => {
-			const [read, write] = useCreateStorageSignal<{ ok: boolean }>(
+		await onRunStorageScope(() => {
+			const [read, write] = onCreateStorageSignal<{ ok: boolean }>(
 				"arch-test-write",
 				{ ok: false },
 				"localStorage",
@@ -128,25 +128,25 @@ describe("Storage-backed signals", () => {
 
 			// Reading the signal back would pass even if the storage write were
 			// deleted, so assert against storage itself.
-			expect(useGetStorage<{ ok: boolean }>("arch-test-write")).toEqual({ ok: true });
+			expect(onGetStorage<{ ok: boolean }>("arch-test-write")).toEqual({ ok: true });
 			expect(read()).toEqual({ ok: true });
 		});
 	});
 
 	it("supports the functional updater form", async () => {
-		await useRunStorageScope(() => {
-			useSetStorage("arch-test-counter", 1);
-			const [, increment] = useCreateStorageSignal<number>("arch-test-counter", 0);
+		await onRunStorageScope(() => {
+			onSetStorage("arch-test-counter", 1);
+			const [, increment] = onCreateStorageSignal<number>("arch-test-counter", 0);
 
 			increment((previous) => previous + 41);
 
-			expect(useGetStorage<number>("arch-test-counter")).toBe(42);
+			expect(onGetStorage<number>("arch-test-counter")).toBe(42);
 		});
 	});
 
 	it("falls back to the provided value when the key is absent", async () => {
-		await useRunStorageScope(() => {
-			const [read] = useCreateStorageSignal("arch-test-missing", "fallback", "localStorage");
+		await onRunStorageScope(() => {
+			const [read] = onCreateStorageSignal("arch-test-missing", "fallback", "localStorage");
 
 			expect(read()).toBe("fallback");
 		});

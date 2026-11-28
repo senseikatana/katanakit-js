@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { useAgentDefinitions, useEmitAgentConfig } from "@/core/services/agentconfig.service.js";
+import { onAgentDefinitions, onEmitAgentConfig } from "@/core/services/agentconfig.service.js";
 
 describe("AgentConfigService", () => {
 	it("should list registered agents including opencode and claude-code", () => {
 		// Arrange & Act
-		const agents = useAgentDefinitions();
+		const agents = onAgentDefinitions();
 
 		// Assert
 		expect(agents.map((agent) => agent.id)).toEqual(["opencode", "claude-code"]);
@@ -13,7 +13,7 @@ describe("AgentConfigService", () => {
 
 	it("should return not found for an unknown agent", () => {
 		// Arrange & Act
-		const result = useEmitAgentConfig("cursor", { provider: "openai", secret: "sk-abc" });
+		const result = onEmitAgentConfig("cursor", { provider: "openai", secret: "sk-abc" });
 
 		// Assert
 		expect(result.ok).toBe(false);
@@ -22,7 +22,7 @@ describe("AgentConfigService", () => {
 
 	it("should return error when the secret is empty", () => {
 		// Arrange & Act
-		const result = useEmitAgentConfig("opencode", { provider: "openai", secret: "" });
+		const result = onEmitAgentConfig("opencode", { provider: "openai", secret: "" });
 
 		// Assert
 		expect(result.ok).toBe(false);
@@ -34,7 +34,7 @@ describe("AgentConfigService", () => {
 		const secret = "sk-1234567890abcdef1234";
 
 		// Act
-		const result = useEmitAgentConfig("opencode", { provider: "openai", secret, reveal: true });
+		const result = onEmitAgentConfig("opencode", { provider: "openai", secret, reveal: true });
 
 		// Assert
 		expect(result.ok).toBe(true);
@@ -55,7 +55,7 @@ describe("AgentConfigService", () => {
 		];
 
 		// Act
-		const result = useEmitAgentConfig("opencode", {
+		const result = onEmitAgentConfig("opencode", {
 			provider: "openai",
 			secret: "sk-abc",
 			mcpServers,
@@ -75,7 +75,7 @@ describe("AgentConfigService", () => {
 		const secret = "sk-1234567890abcdef1234";
 
 		// Act
-		const result = useEmitAgentConfig("claude-code", { provider: "anthropic", secret });
+		const result = onEmitAgentConfig("claude-code", { provider: "anthropic", secret });
 
 		// Assert
 		expect(result.ok).toBe(true);
@@ -91,7 +91,7 @@ describe("AgentConfigService", () => {
 		const secret = "sk-1234567890abcdef1234";
 
 		// Act
-		const result = useEmitAgentConfig("claude-code", {
+		const result = onEmitAgentConfig("claude-code", {
 			provider: "anthropic",
 			secret,
 			reveal: true,
@@ -106,7 +106,7 @@ describe("AgentConfigService", () => {
 
 	it("should place the base url as ANTHROPIC_BASE_URL for claude-code", () => {
 		// Arrange & Act
-		const result = useEmitAgentConfig("claude-code", {
+		const result = onEmitAgentConfig("claude-code", {
 			provider: "anthropic",
 			secret: "sk-abc",
 			baseUrl: "https://gateway.example.com",
@@ -123,7 +123,7 @@ describe("AgentConfigService", () => {
 
 	it("should warn that the claude-code file holds the key in plaintext", () => {
 		// Arrange & Act
-		const result = useEmitAgentConfig("claude-code", {
+		const result = onEmitAgentConfig("claude-code", {
 			provider: "anthropic",
 			secret: "sk-abc",
 			reveal: true,
@@ -137,7 +137,7 @@ describe("AgentConfigService", () => {
 
 	it("should honor a custom env name", () => {
 		// Arrange & Act
-		const result = useEmitAgentConfig("claude-code", {
+		const result = onEmitAgentConfig("claude-code", {
 			provider: "anthropic",
 			secret: "sk-abc",
 			apiKeyEnv: "ANTHROPIC_AUTH_TOKEN",

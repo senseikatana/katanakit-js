@@ -3,9 +3,9 @@ import http from "node:http";
 import rateLimit from "express-rate-limit";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { useCreateAssistantRouter } from "@/adapters/assistant/assistant.service";
-import { useExpressCreate, useExpressFinalize } from "@/adapters/express/server";
-import { useCreateMemoryStore, useInitAssistant } from "@/core/services/assistant.service";
+import { onCreateAssistantRouter } from "@/adapters/assistant/assistant.service";
+import { onExpressCreate, onExpressFinalize } from "@/adapters/express/server";
+import { onCreateMemoryStore, onInitAssistant } from "@/core/services/assistant.service";
 
 interface HttpResult {
 	status: number;
@@ -48,7 +48,7 @@ describe("Express server channel routing", () => {
 	let server: http.Server | null = null;
 
 	beforeEach(() => {
-		useInitAssistant({ apiKey: "test-key", store: useCreateMemoryStore() });
+		onInitAssistant({ apiKey: "test-key", store: onCreateMemoryStore() });
 	});
 
 	afterAll(() => {
@@ -71,10 +71,10 @@ describe("Express server channel routing", () => {
 				),
 		);
 
-		const app = useExpressCreate();
+		const app = onExpressCreate();
 		app.use(
 			"/assistant",
-			useCreateAssistantRouter({
+			onCreateAssistantRouter({
 				rateLimit: rateLimit({
 					windowMs: 60_000,
 					max: 1,
@@ -84,7 +84,7 @@ describe("Express server channel routing", () => {
 				}),
 			}),
 		);
-		useExpressFinalize();
+		onExpressFinalize();
 
 		await new Promise<void>((resolvePromise) => {
 			server = app.listen(0, "127.0.0.1", () => resolvePromise());

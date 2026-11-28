@@ -2,14 +2,14 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import {
 	defineSeoMetaConfig,
-	useGenerateMetaTags,
-	useHeadTags,
-	useResetSeoMetaConfig,
-	useRssHeadLink,
-	useSeoMeta,
-	useSeoMetaConfig,
-	type UseSeoMetaOptions,
-	useTitle,
+	onGenerateMetaTags,
+	onHeadTags,
+	onResetSeoMetaConfig,
+	onRssHeadLink,
+	onSeoMeta,
+	onSeoMetaConfig,
+	onTitle,
+	type SeoMetaOptions,
 } from "@/config/seo.service";
 import { type SiteConfig, siteConfig } from "@/config/site.config";
 
@@ -26,27 +26,27 @@ const config: SiteConfig = {
 };
 
 describe("seo.service", () => {
-	describe("useTitle", () => {
+	describe("onTitle", () => {
 		it("returns site title when no page title", () => {
-			expect(useTitle(config)).toBe("<title>My Site</title>");
+			expect(onTitle(config)).toBe("<title>My Site</title>");
 		});
 
 		it("returns page title when it equals site title", () => {
-			expect(useTitle(config, "My Site")).toBe("<title>My Site</title>");
+			expect(onTitle(config, "My Site")).toBe("<title>My Site</title>");
 		});
 
 		it("combines page and site title", () => {
-			expect(useTitle(config, "Blog Post")).toBe("<title>Blog Post | My Site</title>");
+			expect(onTitle(config, "Blog Post")).toBe("<title>Blog Post | My Site</title>");
 		});
 
 		it("escapes HTML in title", () => {
-			expect(useTitle(config, "Post <script>")).toContain("Post &lt;script&gt;");
+			expect(onTitle(config, "Post <script>")).toContain("Post &lt;script&gt;");
 		});
 	});
 
-	describe("useGenerateMetaTags", () => {
+	describe("onGenerateMetaTags", () => {
 		it("generates basic meta tags", () => {
-			const tags = useGenerateMetaTags(config, {
+			const tags = onGenerateMetaTags(config, {
 				title: "Blog Post",
 				description: "A great post",
 				url: "https://example.com/blog/post/",
@@ -59,7 +59,7 @@ describe("seo.service", () => {
 		});
 
 		it("adds noindex when requested", () => {
-			const tags = useGenerateMetaTags(config, {
+			const tags = onGenerateMetaTags(config, {
 				title: "Private",
 				robots: "noindex, nofollow",
 			});
@@ -67,7 +67,7 @@ describe("seo.service", () => {
 		});
 
 		it("generates Open Graph tags", () => {
-			const tags = useGenerateMetaTags(config, {
+			const tags = onGenerateMetaTags(config, {
 				title: "Blog Post",
 				url: "https://example.com/blog/post/",
 			});
@@ -84,7 +84,7 @@ describe("seo.service", () => {
 		});
 
 		it("generates article tags when ogType=article", () => {
-			const tags = useGenerateMetaTags(config, {
+			const tags = onGenerateMetaTags(config, {
 				title: "Blog Post",
 				url: "https://example.com/blog/post/",
 				ogType: "article",
@@ -108,7 +108,7 @@ describe("seo.service", () => {
 		});
 
 		it("generates Twitter Card tags from the resolved page and site defaults", () => {
-			const tags = useGenerateMetaTags(config, {
+			const tags = onGenerateMetaTags(config, {
 				title: "Blog Post",
 			});
 
@@ -125,7 +125,7 @@ describe("seo.service", () => {
 		it("includes JSON-LD with script-safe escaping", () => {
 			// ogType "article" embeds the title into the JSON-LD headline,
 			// which is where the `</script>` breakout must be neutralized.
-			const tags = useGenerateMetaTags(config, {
+			const tags = onGenerateMetaTags(config, {
 				title: "Post </script><img src=x onerror=alert(1)>",
 				ogType: "article",
 				publishedTime: "2024-01-15T00:00:00Z",
@@ -138,22 +138,22 @@ describe("seo.service", () => {
 		});
 	});
 
-	describe("useRssHeadLink", () => {
+	describe("onRssHeadLink", () => {
 		it("generates the RSS link tag", () => {
-			expect(useRssHeadLink(config)).toBe(
+			expect(onRssHeadLink(config)).toBe(
 				'<link rel="alternate" type="application/rss+xml" title="My Site" href="/rss.xml" />',
 			);
 		});
 
 		it("returns empty string when RSS disabled", () => {
 			const disabled: SiteConfig = { ...config, rss: { ...config.rss, enabled: false } };
-			expect(useRssHeadLink(disabled)).toBe("");
+			expect(onRssHeadLink(disabled)).toBe("");
 		});
 	});
 
-	describe("useHeadTags", () => {
+	describe("onHeadTags", () => {
 		it("combines meta tags and RSS link", () => {
-			const tags = useHeadTags(config, { title: "Blog Post" });
+			const tags = onHeadTags(config, { title: "Blog Post" });
 
 			expect(tags).toContain("<title>Blog Post | My Site</title>");
 			expect(tags).toContain('rel="alternate"');
@@ -161,9 +161,9 @@ describe("seo.service", () => {
 		});
 	});
 
-	describe("useSeoMeta", () => {
+	describe("onSeoMeta", () => {
 		it("accepts a unified SiteConfig + Meta flat object (HTML + Open Graph)", () => {
-			const seo = useSeoMeta({
+			const seo = onSeoMeta({
 				site: "https://example.com",
 				siteTitle: "My Site",
 				lang: "en-US",
@@ -184,7 +184,7 @@ describe("seo.service", () => {
 					twitterCard: false,
 					jsonLd: true,
 				},
-			} satisfies UseSeoMetaOptions);
+			} satisfies SeoMetaOptions);
 
 			expect(seo.site).toBe("https://example.com");
 			expect(seo.siteTitle).toBe("My Site");
@@ -200,7 +200,7 @@ describe("seo.service", () => {
 		});
 
 		it("supports structured robots and article tags", () => {
-			const seo = useSeoMeta(
+			const seo = onSeoMeta(
 				{
 					title: "Article",
 					ogType: "article",
@@ -219,7 +219,7 @@ describe("seo.service", () => {
 		});
 
 		it("allows page-level Twitter card and metadata overrides", () => {
-			const seo = useSeoMeta(
+			const seo = onSeoMeta(
 				{
 					title: "Blog Post",
 					twitterCard: "summary",
@@ -245,13 +245,13 @@ describe("seo.service", () => {
 		});
 
 		it("omits Twitter cards when disabled per page", () => {
-			const seo = useSeoMeta({ title: "Private page", seo: { twitterCard: false } }, config);
+			const seo = onSeoMeta({ title: "Private page", seo: { twitterCard: false } }, config);
 
 			expect(seo.html).not.toContain("twitter:");
 		});
 
 		it("merges page meta with defaults when site fields omitted", () => {
-			const seo = useSeoMeta(
+			const seo = onSeoMeta(
 				{
 					title: "Standalone",
 					description: "No site fields in opts",
@@ -273,43 +273,43 @@ describe("seo.service", () => {
 	});
 
 	describe("SiteConfig validation (IG008)", () => {
-		it("useGenerateMetaTags names the missing seo field", () => {
+		it("onGenerateMetaTags names the missing seo field", () => {
 			const broken = { ...config, seo: undefined as unknown as SiteConfig["seo"] };
-			expect(() => useGenerateMetaTags(broken, { title: "Post" })).toThrow(
+			expect(() => onGenerateMetaTags(broken, { title: "Post" })).toThrow(
 				"SiteConfig.seo is required",
 			);
 		});
 
-		it("useGenerateMetaTags names the missing rss field", () => {
+		it("onGenerateMetaTags names the missing rss field", () => {
 			const broken = { ...config, rss: undefined as unknown as SiteConfig["rss"] };
-			expect(() => useGenerateMetaTags(broken, { title: "Post" })).toThrow(
+			expect(() => onGenerateMetaTags(broken, { title: "Post" })).toThrow(
 				"SiteConfig.rss is required",
 			);
 		});
 
-		it("useRssHeadLink names the missing rss field", () => {
+		it("onRssHeadLink names the missing rss field", () => {
 			const broken = { ...config, rss: undefined as unknown as SiteConfig["rss"] };
-			expect(() => useRssHeadLink(broken)).toThrow("SiteConfig.rss is required");
+			expect(() => onRssHeadLink(broken)).toThrow("SiteConfig.rss is required");
 		});
 
-		it("useHeadTags names the missing seo field", () => {
+		it("onHeadTags names the missing seo field", () => {
 			const broken = { ...config, seo: undefined as unknown as SiteConfig["seo"] };
-			expect(() => useHeadTags(broken, { title: "Post" })).toThrow("SiteConfig.seo is required");
+			expect(() => onHeadTags(broken, { title: "Post" })).toThrow("SiteConfig.seo is required");
 		});
 
-		it("useSeoMeta names the missing seo/rss in defaults", () => {
+		it("onSeoMeta names the missing seo/rss in defaults", () => {
 			const broken = { ...config, seo: undefined as unknown as SiteConfig["seo"] };
-			expect(() => useSeoMeta({ title: "Post" }, broken)).toThrow("SiteConfig.seo is required");
+			expect(() => onSeoMeta({ title: "Post" }, broken)).toThrow("SiteConfig.seo is required");
 		});
 
-		it("useSeoMeta rejects null opts with an explicit error", () => {
-			expect(() => useSeoMeta(null as unknown as Parameters<typeof useSeoMeta>[0])).toThrow(
-				"useSeoMeta(opts) is required",
+		it("onSeoMeta rejects null opts with an explicit error", () => {
+			expect(() => onSeoMeta(null as unknown as Parameters<typeof onSeoMeta>[0])).toThrow(
+				"onSeoMeta(opts) is required",
 			);
 		});
 
-		it("useRssHeadLink rejects a null config with an explicit error", () => {
-			expect(() => useRssHeadLink(null as unknown as SiteConfig)).toThrow("SiteConfig is required");
+		it("onRssHeadLink rejects a null config with an explicit error", () => {
+			expect(() => onRssHeadLink(null as unknown as SiteConfig)).toThrow("SiteConfig is required");
 		});
 	});
 
@@ -327,17 +327,17 @@ describe("seo.service", () => {
 
 	describe("defineSeoMetaConfig", () => {
 		afterEach(() => {
-			useResetSeoMetaConfig();
+			onResetSeoMetaConfig();
 		});
 
 		it("returns the registered config", () => {
 			expect(defineSeoMetaConfig(config)).toBe(config);
 		});
 
-		it("becomes the default source for useSeoMeta", () => {
+		it("becomes the default source for onSeoMeta", () => {
 			defineSeoMetaConfig(config);
 
-			const seo = useSeoMeta({ title: "Post" });
+			const seo = onSeoMeta({ title: "Post" });
 
 			expect(seo.site).toBe("https://example.com");
 			expect(seo.siteTitle).toBe("My Site");
@@ -347,20 +347,20 @@ describe("seo.service", () => {
 			defineSeoMetaConfig(config);
 			const override: SiteConfig = { ...config, site: "https://other.dev", title: "Other" };
 
-			const seo = useSeoMeta({ title: "Post" }, override);
+			const seo = onSeoMeta({ title: "Post" }, override);
 
 			expect(seo.site).toBe("https://other.dev");
 		});
 
 		it("falls back to the demo site config when nothing is registered", () => {
-			expect(useSeoMetaConfig()).toBe(siteConfig);
+			expect(onSeoMetaConfig()).toBe(siteConfig);
 		});
 
 		it("restores the demo defaults after a reset", () => {
 			defineSeoMetaConfig(config);
-			useResetSeoMetaConfig();
+			onResetSeoMetaConfig();
 
-			expect(useSeoMetaConfig()).toBe(siteConfig);
+			expect(onSeoMetaConfig()).toBe(siteConfig);
 		});
 
 		it("throws when the seo or rss blocks are missing", () => {

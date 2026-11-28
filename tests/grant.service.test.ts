@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 
-import { AccessService, FlatAccessStrategy, useRegisterRole } from "@/core/services/access.service";
-import { useGrantAwareCan } from "@/core/services/grant.service";
+import { AccessService, FlatAccessStrategy, onRegisterRole } from "@/core/services/access.service";
+import { onGrantAwareCan } from "@/core/services/grant.service";
 import type { Grant } from "@/schemas/grant.schema";
 
 const expediente = { type: "expediente", id: 42 } as const;
@@ -15,13 +15,13 @@ function grant(partial: Partial<Grant> = {}): Grant {
 }
 
 beforeEach(() => {
-	globals.useResetRoles();
+	globals.resetRoles();
 });
 
-describe("useGrantAwareCan", () => {
+describe("onGrantAwareCan", () => {
 	describe("global roles", () => {
 		it("allows on the role alone, with no grants and no resolver", () => {
-			const decision = useGrantAwareCan({
+			const decision = onGrantAwareCan({
 				subject: { id: 1, roles: ["owner"] },
 				resource: expediente,
 				capability: "system:admin",
@@ -32,7 +32,7 @@ describe("useGrantAwareCan", () => {
 		});
 
 		it("denies when neither a role nor a grant covers it", () => {
-			const decision = useGrantAwareCan({
+			const decision = onGrantAwareCan({
 				subject: { id: 7, roles: [] },
 				resource: expediente,
 				capability: "content:create",
@@ -43,11 +43,11 @@ describe("useGrantAwareCan", () => {
 		});
 
 		it("checks the global role before any grant, so it wins", () => {
-			const decision = useGrantAwareCan({
+			const decision = onGrantAwareCan({
 				subject: { id: 1, roles: ["editor"] },
 				resource: expediente,
 				capability: "content:edit:any",
-				useGrants: () => [grant({ role: "guest" })],
+				onGrants: () => [grant({ role: "guest" })],
 				access: globals,
 			});
 
@@ -57,11 +57,11 @@ describe("useGrantAwareCan", () => {
 
 	describe("resource grants", () => {
 		it("allows through a grant and reports which role carried it", () => {
-			const decision = useGrantAwareCan({
+			const decision = onGrantAwareCan({
 				subject: { id: 7, roles: [] },
 				resource: expediente,
 				capability: "content:create",
-				useGrants: () => [grant({ role: "author" })],
+				onGrants: () => [grant({ role: "author" })],
 				access: globals,
 			});
 
@@ -69,11 +69,11 @@ describe("useGrantAwareCan", () => {
 		});
 
 		it("does not let one resource's grant leak onto another", () => {
-			const decision = useGrantAwareCan({
+			const decision = onGrantAwareCan({
 				subject: { id: 7, roles: [] },
 				resource: otro,
 				capability: "content:create",
-				useGrants: () => [grant({ role: "author" })],
+				onGrants: () => [grant({ role: "author" })],
 				access: globals,
 			});
 
@@ -81,11 +81,11 @@ describe("useGrantAwareCan", () => {
 		});
 
 		it("does not let a grant on one resource type leak onto another", () => {
-			const decision = useGrantAwareCan({
+			const decision = onGrantAwareCan({
 				subject: { id: 7, roles: [] },
 				resource: { type: "invoice", id: 42 },
 				capability: "content:create",
-				useGrants: () => [grant({ role: "author" })],
+				onGrants: () => [grant({ role: "author" })],
 				access: globals,
 			});
 
@@ -93,11 +93,11 @@ describe("useGrantAwareCan", () => {
 		});
 
 		it("matches ids across string and number without a mismatch surprise", () => {
-			const decision = useGrantAwareCan({
+			const decision = onGrantAwareCan({
 				subject: { id: 7, roles: [] },
 				resource: { type: "expediente", id: "42" },
 				capability: "content:create",
-				useGrants: () => [grant({ role: "author" })],
+				onGrants: () => [grant({ role: "author" })],
 				access: globals,
 			});
 
@@ -105,7 +105,7 @@ describe("useGrantAwareCan", () => {
 		});
 
 		it("fails closed when no resolver is supplied", () => {
-			const decision = useGrantAwareCan({
+			const decision = onGrantAwareCan({
 				subject: { id: 7, roles: ["member"] },
 				resource: expediente,
 				capability: "content:create",
@@ -116,18 +116,18 @@ describe("useGrantAwareCan", () => {
 		});
 
 		it("reuses a deployment role registered for the domain", () => {
-			globals.useRegisterRole({
+			globals.registerRole({
 				slug: "lector",
 				label: "Lector",
 				rank: 5,
 				capabilities: ["expediente:read"],
 			});
 
-			const decision = useGrantAwareCan({
+			const decision = onGrantAwareCan({
 				subject: { id: 7, roles: [] },
 				resource: expediente,
 				capability: "expediente:read",
-				useGrants: () => [grant({ role: "lector" })],
+				onGrants: () => [grant({ role: "lector" })],
 				access: globals,
 			});
 
@@ -137,11 +137,11 @@ describe("useGrantAwareCan", () => {
 		it("skips a grant naming a role this deployment never registered", () => {
 			// A row left behind by an earlier deployment must deny, not throw —
 			// one stale share should not take a route down.
-			const decision = useGrantAwareCan({
+			const decision = onGrantAwareCan({
 				subject: { id: 7, roles: [] },
 				resource: expediente,
 				capability: "content:create",
-				useGrants: () => [grant({ role: "retired-role" })],
+				onGrants: () => [grant({ role: "retired-role" })],
 				access: globals,
 			});
 
@@ -149,18 +149,18 @@ describe("useGrantAwareCan", () => {
 		});
 
 		it("still honours a valid grant after skipping a stale one", () => {
-			globals.useRegisterRole({
+			globals.registerRole({
 				slug: "lector",
 				label: "Lector",
 				rank: 5,
 				capabilities: ["expediente:read"],
 			});
 
-			const decision = useGrantAwareCan({
+			const decision = onGrantAwareCan({
 				subject: { id: 7, roles: [] },
 				resource: expediente,
 				capability: "expediente:read",
-				useGrants: () => [grant({ role: "retired-role" }), grant({ role: "lector" })],
+				onGrants: () => [grant({ role: "retired-role" }), grant({ role: "lector" })],
 				access: globals,
 			});
 
@@ -172,11 +172,11 @@ describe("useGrantAwareCan", () => {
 		const now = new Date("2026-01-01T12:00:00.000Z");
 
 		it("ignores a grant whose deadline has passed", () => {
-			const decision = useGrantAwareCan({
+			const decision = onGrantAwareCan({
 				subject: { id: 7, roles: [] },
 				resource: expediente,
 				capability: "content:create",
-				useGrants: () => [grant({ expiresAt: "2025-12-31T23:59:59.000Z" })],
+				onGrants: () => [grant({ expiresAt: "2025-12-31T23:59:59.000Z" })],
 				now,
 				access: globals,
 			});
@@ -185,11 +185,11 @@ describe("useGrantAwareCan", () => {
 		});
 
 		it("honours a grant whose deadline is still ahead", () => {
-			const decision = useGrantAwareCan({
+			const decision = onGrantAwareCan({
 				subject: { id: 7, roles: [] },
 				resource: expediente,
 				capability: "content:create",
-				useGrants: () => [grant({ expiresAt: "2026-06-01T00:00:00.000Z" })],
+				onGrants: () => [grant({ expiresAt: "2026-06-01T00:00:00.000Z" })],
 				now,
 				access: globals,
 			});
@@ -198,11 +198,11 @@ describe("useGrantAwareCan", () => {
 		});
 
 		it("treats an unreadable deadline as expired, not as open", () => {
-			const decision = useGrantAwareCan({
+			const decision = onGrantAwareCan({
 				subject: { id: 7, roles: [] },
 				resource: expediente,
 				capability: "content:create",
-				useGrants: () => [grant({ expiresAt: "not-a-date" })],
+				onGrants: () => [grant({ expiresAt: "not-a-date" })],
 				now,
 				access: globals,
 			});
@@ -211,11 +211,11 @@ describe("useGrantAwareCan", () => {
 		});
 
 		it("skips the expired grant and still honours a live one", () => {
-			const decision = useGrantAwareCan({
+			const decision = onGrantAwareCan({
 				subject: { id: 7, roles: [] },
 				resource: expediente,
 				capability: "content:create",
-				useGrants: () => [
+				onGrants: () => [
 					grant({ role: "guest", expiresAt: "2020-01-01T00:00:00.000Z" }),
 					grant({ role: "author" }),
 				],
@@ -232,11 +232,11 @@ describe("useGrantAwareCan", () => {
 			const flat = AccessService.create(new FlatAccessStrategy());
 			// `author` under the flat strategy grants exactly what it lists, so
 			// publishing is refused even though the hierarchy would allow it.
-			const decision = useGrantAwareCan({
+			const decision = onGrantAwareCan({
 				subject: { id: 7, roles: [] },
 				resource: expediente,
 				capability: "content:publish",
-				useGrants: () => [grant({ role: "author" })],
+				onGrants: () => [grant({ role: "author" })],
 				access: flat,
 			});
 

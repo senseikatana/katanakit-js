@@ -2,11 +2,11 @@ import type { Auth } from "better-auth";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
-	useAstroAuthLocals,
-	useAuthHandler,
-	useAuthSession,
+	onAstroAuthLocals,
+	onAuthHandler,
+	onAuthSession,
 } from "@/adapters/better-auth/better-auth.service";
-import { useAuthClient } from "@/adapters/better-auth/client";
+import { onAuthClient } from "@/adapters/better-auth/client";
 
 vi.mock("better-auth/client", () => ({
 	createAuthClient: vi.fn((options?: unknown) => ({ framework: "vanilla", options })),
@@ -34,12 +34,12 @@ describe("Better Auth adapter", () => {
 		vi.clearAllMocks();
 	});
 
-	describe("useAuthSession", () => {
+	describe("onAuthSession", () => {
 		it("returns the session for an authenticated request", async () => {
 			const auth = fakeAuth(async () => ({ user, session }));
 			const request = new Request("https://example.com/api/auth/get-session");
 
-			const result = await useAuthSession(auth, request);
+			const result = await onAuthSession(auth, request);
 
 			expect(result.ok).toBe(true);
 			expect(result.data?.user).toBe(user);
@@ -50,7 +50,7 @@ describe("Better Auth adapter", () => {
 			const auth = fakeAuth(async () => null);
 			const headers = new Headers({ cookie: "session=abc" });
 
-			const result = await useAuthSession(auth, headers);
+			const result = await onAuthSession(auth, headers);
 
 			expect(result.ok).toBe(true);
 			expect(result.data).toBeNull();
@@ -59,7 +59,7 @@ describe("Better Auth adapter", () => {
 		it("treats an anonymous visitor as success, not an error", async () => {
 			const auth = fakeAuth(async () => null);
 
-			const result = await useAuthSession(auth, new Request("https://example.com"));
+			const result = await onAuthSession(auth, new Request("https://example.com"));
 
 			expect(result).toEqual({ data: null, error: null, ok: true });
 		});
@@ -69,7 +69,7 @@ describe("Better Auth adapter", () => {
 				throw new Error("connection reset");
 			});
 
-			const result = await useAuthSession(auth, new Request("https://example.com"));
+			const result = await onAuthSession(auth, new Request("https://example.com"));
 
 			expect(result.ok).toBe(false);
 			if (!result.ok) {
@@ -79,11 +79,11 @@ describe("Better Auth adapter", () => {
 		});
 	});
 
-	describe("useAuthHandler", () => {
+	describe("onAuthHandler", () => {
 		it("returns the handler response", async () => {
 			const auth = fakeAuth(async () => null);
 
-			const result = await useAuthHandler(auth, new Request("https://example.com/api/auth"));
+			const result = await onAuthHandler(auth, new Request("https://example.com/api/auth"));
 
 			expect(result.ok).toBe(true);
 			expect(result.data?.status).toBe(200);
@@ -96,18 +96,18 @@ describe("Better Auth adapter", () => {
 				},
 			} as unknown as Auth;
 
-			const result = await useAuthHandler(auth, new Request("https://example.com"));
+			const result = await onAuthHandler(auth, new Request("https://example.com"));
 
 			expect(result.ok).toBe(false);
 			if (!result.ok) expect(result.error.message).toContain("handler failed");
 		});
 	});
 
-	describe("useAstroAuthLocals", () => {
+	describe("onAstroAuthLocals", () => {
 		it("maps a session to { user, session }", async () => {
 			const auth = fakeAuth(async () => ({ user, session }));
 
-			const result = await useAstroAuthLocals(auth, new Request("https://example.com"));
+			const result = await onAstroAuthLocals(auth, new Request("https://example.com"));
 
 			expect(result.ok).toBe(true);
 			expect(result.data).toEqual({ user, session });
@@ -116,7 +116,7 @@ describe("Better Auth adapter", () => {
 		it("nulls both fields for anonymous visitors", async () => {
 			const auth = fakeAuth(async () => null);
 
-			const result = await useAstroAuthLocals(auth, new Request("https://example.com"));
+			const result = await onAstroAuthLocals(auth, new Request("https://example.com"));
 
 			expect(result.ok).toBe(true);
 			expect(result.data).toEqual({ user: null, session: null });
@@ -127,22 +127,22 @@ describe("Better Auth adapter", () => {
 				throw new Error("nope");
 			});
 
-			const result = await useAstroAuthLocals(auth, new Request("https://example.com"));
+			const result = await onAstroAuthLocals(auth, new Request("https://example.com"));
 
 			expect(result.ok).toBe(false);
 		});
 	});
 
-	describe("useAuthClient", () => {
+	describe("onAuthClient", () => {
 		it("creates the vanilla client by default", async () => {
-			const result = await useAuthClient();
+			const result = await onAuthClient();
 
 			expect(result.ok).toBe(true);
 			expect(tag(result.data).framework).toBe("vanilla");
 		});
 
 		it("loads the requested framework entry", async () => {
-			const result = await useAuthClient({ framework: "vue", baseURL: "https://auth.example.com" });
+			const result = await onAuthClient({ framework: "vue", baseURL: "https://auth.example.com" });
 
 			expect(result.ok).toBe(true);
 			expect(tag(result.data).framework).toBe("vue");
@@ -157,7 +157,7 @@ describe("Better Auth adapter", () => {
 				throw new Error("module exploded");
 			});
 
-			const result = await useAuthClient();
+			const result = await onAuthClient();
 
 			expect(result.ok).toBe(false);
 			if (!result.ok) {

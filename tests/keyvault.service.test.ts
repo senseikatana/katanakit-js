@@ -1,16 +1,16 @@
 import { describe, expect, it } from "vitest";
 
 import {
-	useAddKey,
-	useCreateKeyRecord,
-	useEmptyVault,
-	useFindKey,
-	useListKeys,
-	useMaskSecret,
-	useProviderEnvName,
-	useReplaceKey,
-	useRevokeKey,
-	useRotateKeySecret,
+	onAddKey,
+	onCreateKeyRecord,
+	onEmptyVault,
+	onFindKey,
+	onListKeys,
+	onMaskSecret,
+	onProviderEnvName,
+	onReplaceKey,
+	onRevokeKey,
+	onRotateKeySecret,
 } from "@/core/services/keyvault.service.js";
 import type { KeyRecord, VaultData } from "@/types/index.js";
 
@@ -34,7 +34,7 @@ describe("KeyVaultService", () => {
 		const input = { provider: "openai", label: "ci", secret: "sk-abc" };
 
 		// Act
-		const result = useCreateKeyRecord(input);
+		const result = onCreateKeyRecord(input);
 
 		// Assert
 		expect(result.ok).toBe(true);
@@ -49,7 +49,7 @@ describe("KeyVaultService", () => {
 		const input = { provider: "openai", label: "ci", secret: "" };
 
 		// Act
-		const result = useCreateKeyRecord(input);
+		const result = onCreateKeyRecord(input);
 
 		// Assert
 		expect(result.ok).toBe(false);
@@ -61,7 +61,7 @@ describe("KeyVaultService", () => {
 		const input = { provider: "Open AI!", label: "ci", secret: "sk-abc" };
 
 		// Act
-		const result = useCreateKeyRecord(input);
+		const result = onCreateKeyRecord(input);
 
 		// Assert
 		expect(result.ok).toBe(false);
@@ -73,7 +73,7 @@ describe("KeyVaultService", () => {
 		const record = makeRecord();
 
 		// Act
-		const result = useRotateKeySecret(record, "sk-new-secret-9876543210");
+		const result = onRotateKeySecret(record, "sk-new-secret-9876543210");
 
 		// Assert
 		expect(result.ok).toBe(true);
@@ -87,7 +87,7 @@ describe("KeyVaultService", () => {
 		const record = makeRecord({ status: "revoked" });
 
 		// Act
-		const result = useRotateKeySecret(record, "sk-new-secret");
+		const result = onRotateKeySecret(record, "sk-new-secret");
 
 		// Assert
 		expect(result.ok).toBe(false);
@@ -99,7 +99,7 @@ describe("KeyVaultService", () => {
 		const record = makeRecord();
 
 		// Act
-		const revoked = useRevokeKey(record);
+		const revoked = onRevokeKey(record);
 
 		// Assert
 		expect(revoked.status).toBe("revoked");
@@ -111,7 +111,7 @@ describe("KeyVaultService", () => {
 		const secret = "sk-1234567890abcdef1234";
 
 		// Act
-		const masked = useMaskSecret(secret);
+		const masked = onMaskSecret(secret);
 
 		// Assert
 		expect(masked).toBe("sk-12345••••••••••1234");
@@ -123,7 +123,7 @@ describe("KeyVaultService", () => {
 		const secret = "sk-abc";
 
 		// Act
-		const masked = useMaskSecret(secret);
+		const masked = onMaskSecret(secret);
 
 		// Assert
 		expect(masked).toBe("••••••••••");
@@ -134,12 +134,12 @@ describe("KeyVaultService", () => {
 		const older = makeRecord({ id: "old", createdAt: "2026-01-01T00:00:00.000Z" });
 		const newer = makeRecord({ id: "new", createdAt: "2026-06-01T00:00:00.000Z" });
 		const data: VaultData = {
-			...useEmptyVault(),
+			...onEmptyVault(),
 			keys: [older, newer],
 		};
 
 		// Act
-		const listed = useListKeys(data);
+		const listed = onListKeys(data);
 
 		// Assert
 		expect(listed.map((record) => record.id)).toEqual(["new", "old"]);
@@ -149,11 +149,11 @@ describe("KeyVaultService", () => {
 		// Arrange
 		const active = makeRecord({ id: "active" });
 		const revoked = makeRecord({ id: "revoked", status: "revoked" });
-		const data: VaultData = { ...useEmptyVault(), keys: [active, revoked] };
+		const data: VaultData = { ...onEmptyVault(), keys: [active, revoked] };
 
 		// Act & Assert
-		expect(useListKeys(data).map((record) => record.id)).toEqual(["active"]);
-		expect(useListKeys(data, { includeRevoked: true }).map((record) => record.id)).toEqual([
+		expect(onListKeys(data).map((record) => record.id)).toEqual(["active"]);
+		expect(onListKeys(data, { includeRevoked: true }).map((record) => record.id)).toEqual([
 			"active",
 			"revoked",
 		]);
@@ -162,21 +162,21 @@ describe("KeyVaultService", () => {
 	it("should find a key by id and return undefined for unknown ids", () => {
 		// Arrange
 		const record = makeRecord();
-		const data: VaultData = { ...useEmptyVault(), keys: [record] };
+		const data: VaultData = { ...onEmptyVault(), keys: [record] };
 
 		// Act & Assert
-		expect(useFindKey(data, record.id)).toBe(record);
-		expect(useFindKey(data, "missing")).toBeUndefined();
+		expect(onFindKey(data, record.id)).toBe(record);
+		expect(onFindKey(data, "missing")).toBeUndefined();
 	});
 
 	it("should replace a record by id when adding it twice", () => {
 		// Arrange
 		const record = makeRecord();
 		const updated = makeRecord({ label: "prod" });
-		const data = useAddKey(useEmptyVault(), record);
+		const data = onAddKey(onEmptyVault(), record);
 
 		// Act
-		const replaced = useReplaceKey(data, updated);
+		const replaced = onReplaceKey(data, updated);
 
 		// Assert
 		expect(replaced.keys).toHaveLength(1);
@@ -185,12 +185,12 @@ describe("KeyVaultService", () => {
 
 	it("should resolve the conventional env name for known providers", () => {
 		// Arrange & Act & Assert
-		expect(useProviderEnvName("openai")).toBe("OPENAI_API_KEY");
-		expect(useProviderEnvName("anthropic")).toBe("ANTHROPIC_API_KEY");
+		expect(onProviderEnvName("openai")).toBe("OPENAI_API_KEY");
+		expect(onProviderEnvName("anthropic")).toBe("ANTHROPIC_API_KEY");
 	});
 
 	it("should fall back to a namespaced env name for unknown providers", () => {
 		// Arrange & Act & Assert
-		expect(useProviderEnvName("my-gateway")).toBe("KATANAKIT_KEY_MY_GATEWAY");
+		expect(onProviderEnvName("my-gateway")).toBe("KATANAKIT_KEY_MY_GATEWAY");
 	});
 });
