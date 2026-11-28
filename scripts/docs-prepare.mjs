@@ -269,7 +269,19 @@ function releaseCard(release, latest = false) {
 	].join("\n");
 }
 
-const changelogSource = readFileSync(join(ROOT, "CHANGELOG.md"), "utf8");
+const BLOB_URL = "https://github.com/senseikatana/katanakit-js/blob/main/";
+
+/**
+ * File links in `CHANGELOG.md` are local-first (a relative path opens the
+ * worktree file in the editor); the published page always needs the GitHub URL.
+ */
+function absolutizeFileLinks(markdown) {
+	return markdown.replace(/(\[`[^`]+`\]\()([^)\s]+)(\))/g, (match, start, href, end) =>
+		/^(?:https?:|mailto:|\/|#)/i.test(href) ? match : `${start}${BLOB_URL}${href}${end}`,
+	);
+}
+
+const changelogSource = absolutizeFileLinks(readFileSync(join(ROOT, "CHANGELOG.md"), "utf8"));
 const releaseHeadings = [...changelogSource.matchAll(RELEASE_HEADING)];
 const releases = releaseHeadings.map((heading, index) => ({
 	version: heading[1],

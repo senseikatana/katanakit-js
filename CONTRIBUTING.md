@@ -8,7 +8,7 @@ repository.
 ## The development contract
 
 These rules keep the codebase consistent and maintainable. Please read
-[Architecture](https://senseikatana.com/docs/start/architecture) for the full context behind each rule.
+[Architecture](https://samuraicoder.dev/docs/start/architecture) for the full context behind each rule.
 
 1. **Hexagonal layering** — keep the pure `core` layer (`src/core/services/`)
    free of platform I/O: no filesystem, no unguarded browser globals, and no
@@ -16,9 +16,9 @@ These rules keep the codebase consistent and maintainable. Please read
    `import()` inside a method (`generator.service.ts`'s `node:crypto` pattern).
    Universal runtime APIs (`fetch`, `URL`, `crypto`, guarded `process.env`) are
    allowed — `http.service.ts` wraps the global `fetch` by design;
-   [ADR-0004](https://senseikatana.com/docs/explanation/decisions/adr-0004-hexagonal-core)
+   [ADR-0004](https://samuraicoder.dev/docs/explanation/decisions/adr-0004-hexagonal-core)
    and
-   [ADR-0016](https://senseikatana.com/docs/explanation/decisions/adr-0016-universal-runtime-apis-in-core)
+   [ADR-0016](https://samuraicoder.dev/docs/explanation/decisions/adr-0016-universal-runtime-apis-in-core)
    record the boundary. Adapters that own platform I/O
    live in `src/infrastructure/` (DOM, storage, viewport, sensors, observer,
    worker, theme). Framework-facing adapters live in `src/adapters/` (`astro/`,
@@ -104,7 +104,7 @@ Useful scripts:
 | **develop** | `bun run dev`          | VitePress dev server (delegates to `senseikatana/docs`) |
 | **verify**  | `bun run check`        | `lint` → typecheck (root + UI) → unit tests. **The gate.** |
 |             | `bun run audit:urls`   | Reachability audit for all http(s) URLs in tracked files (network-dependent; not in `check`) |
-| **ship**    | `bun run deploy`       | Builds the docs site, then publishes it to Cloudflare Pages (senseikatana.com/docs/) |
+| **ship**    | `bun run deploy`       | Builds the docs site, then publishes it to Cloudflare Pages (samuraicoder.dev/docs/) |
 |             | `bun run deploy`       | `check` → `build` → docs deploy to Cloudflare Pages |
 |             | `bun run release`      | `build` → write the CHANGELOG section → preflight → `npm publish` |
 
@@ -196,7 +196,7 @@ Biggest gaps at the baseline: `viewport.service.ts` (117 statements, 0%),
 ## Updating documentation
 
 The public documentation site lives at
-**[senseikatana.com/docs/overview](https://senseikatana.com/docs/overview)** and
+**[samuraicoder.dev/docs/overview](https://samuraicoder.dev/docs/overview)** and
 is built with VitePress. The source is in `docs/`.
 
 ### The four kinds of documentation
@@ -281,7 +281,7 @@ It always builds first, so the published site is never a stale artifact.
 The VitePress config mounts every route under `/docs/`, and
 `scripts/docs.mjs` nests the build output to match, because Cloudflare Pages
 serves a deployment at the domain root. The home page is published at
-`https://senseikatana.com/docs/overview` (the proxy Worker aliases that URL
+`https://samuraicoder.dev/docs/overview` (the proxy Worker aliases that URL
 onto the build's section root). The whole URL scheme (origin, base path, home
 URL, public Pages URL) lives in `senseikatana/config/docs-site.json`;
 `scripts/docs-site.json` in this repository is its tested mirror, because CI
@@ -409,4 +409,4 @@ not be tolerated.
 
 - [Open an issue](https://github.com/senseikatana/katanakit-js/issues) for bugs
 - [Open an issue](https://github.com/senseikatana/katanakit-js/issues) for questions
-- [Read the docs](https://senseikatana.com/docs/overview) for guides and API reference
+- [Read the docs](https://samuraicoder.dev/docs/overview) for guides and API reference

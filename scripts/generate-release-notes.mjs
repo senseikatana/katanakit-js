@@ -33,7 +33,14 @@ import { fileURLToPath } from "node:url";
 import { isForbiddenVersion, nextAllowedVersion } from "./version-policy.mjs";
 
 const REPO = "senseikatana/katanakit-js";
+const GITHUB = `https://github.com/${REPO}`;
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
+
+const encodePath = (path) => path.split("/").map(encodeURIComponent).join("/");
+const commitUrl = (sha) => `${GITHUB}/commit/${sha}`;
+const fileUrl = (path) => `${GITHUB}/blob/main/${encodePath(path)}`;
+const commitLink = (sha) => `[\`${sha.slice(0, 7)}\`](${commitUrl(sha)})`;
+const fileLink = (path) => `[\`${path}\`](${fileUrl(path)})`;
 
 const SECTIONS = [
 	{ type: "feat", title: "🚀 Features" },
@@ -80,19 +87,20 @@ function changedFiles(sha) {
 }
 
 /**
- * One changelog bullet plus its touched files: a single file stays inline, a
- * longer list collapses into `<details>` so the entry stays readable on GitHub
- * and on the docs site without dropping any path.
+ * One changelog bullet plus its touched files: the commit hash links to the
+ * commit, a single file stays inline, and a longer list collapses into
+ * `<details>` so the entry stays readable without dropping any path.
  */
-function renderItem(bullet, files) {
-	if (!files?.length) return [bullet];
-	if (files.length === 1) return [`${bullet} — \`${files[0]}\``];
+function renderItem(bullet, files, sha) {
+	const withCommit = `${bullet} ${commitLink(sha)}`;
+	if (!files?.length) return [withCommit];
+	if (files.length === 1) return [`${withCommit} — ${fileLink(files[0])}`];
 	return [
-		bullet,
+		withCommit,
 		"  <details>",
 		`  <summary>${files.length} files</summary>`,
 		"",
-		...files.map((path) => `  - \`${path}\``),
+		...files.map((path) => `  - ${fileLink(path)}`),
 		"",
 		"  </details>",
 	];
@@ -134,6 +142,7 @@ function collect(tag, { pending = false } = {}) {
 				scope: commit.scope,
 				message: commit.message,
 				breaking: commit.breaking,
+				sha: commit.sha,
 				files: commit.files,
 			})),
 	})).filter((section) => section.items.length > 0);
@@ -156,7 +165,7 @@ function renderMarkdown(release) {
 		for (const item of section.items) {
 			const scope = item.scope ? `**${item.scope}:** ` : "";
 			const breaking = item.breaking ? "**BREAKING** " : "";
-			lines.push(...renderItem(`- ${breaking}${scope}${item.message}`, item.files));
+			lines.push(...renderItem(`- ${breaking}${scope}${item.message}`, item.files, item.sha));
 		}
 		lines.push("");
 	}
@@ -302,10 +311,10 @@ function writeChangelog(release, { force = false } = {}) {
 
 	const lines = [`## [${release.version}] - ${release.date}`, "", "What's news:", ""];
 	for (const commit of release.commits) {
-		lines.push(`- [ ] ${commit.subject}`);
+		lines.push(`- [ ] ${commit.subject} ${commitLink(commit.sha)}`);
 		for (const path of commit.files) {
 			if (path === "CHANGELOG.md") continue;
-			lines.push(`  - \`${path}\``);
+			lines.push(`  - ${fileLink(path)}`);
 		}
 	}
 	if (release.commits.length === 0) {
