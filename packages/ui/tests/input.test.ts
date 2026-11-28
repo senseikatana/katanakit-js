@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi } from "vitest";
 
-import { inputClass, useInput } from "../src/index";
+import { inputClass, onInput } from "../src/index.js";
 
 describe("inputClass", () => {
 	it("marks invalid fields", () => {
@@ -10,9 +10,9 @@ describe("inputClass", () => {
 	});
 });
 
-describe("useInput", () => {
+describe("onInput", () => {
 	it("wires the label to the input", () => {
-		const { root, input } = useInput({ label: "Email", name: "email" });
+		const { root, input } = onInput({ label: "Email", name: "email" });
 
 		const label = root.querySelector("label");
 
@@ -23,7 +23,7 @@ describe("useInput", () => {
 	});
 
 	it("exposes error state through aria attributes", () => {
-		const { root, input } = useInput({ label: "Email", error: "Required" });
+		const { root, input } = onInput({ label: "Email", error: "Required" });
 
 		const error = root.querySelector(".field__error");
 
@@ -33,7 +33,7 @@ describe("useInput", () => {
 	});
 
 	it("links help text without marking the field invalid", () => {
-		const { root, input } = useInput({ label: "Email", help: "Work address" });
+		const { root, input } = onInput({ label: "Email", help: "Work address" });
 
 		const help = root.querySelector(".field__help");
 
@@ -42,13 +42,18 @@ describe("useInput", () => {
 	});
 
 	it("forwards input events and native state", () => {
-		const onInput = vi.fn();
-		const { input } = useInput({ label: "Name", required: true, disabled: true, onInput });
+		const handleInput = vi.fn();
+		const { input } = onInput({
+			label: "Name",
+			required: true,
+			disabled: true,
+			onInput: handleInput,
+		});
 
 		input.value = "Ada";
 		input.dispatchEvent(new Event("input"));
 
-		expect(onInput).toHaveBeenCalledWith("Ada");
+		expect(handleInput).toHaveBeenCalledWith("Ada");
 		expect(input.required).toBe(true);
 		expect(input.disabled).toBe(true);
 	});

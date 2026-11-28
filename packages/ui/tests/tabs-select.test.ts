@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { selectClass, tabsClass, useSelect, useTabs } from "../src/index";
+import { onSelect, onTabs,selectClass, tabsClass } from "../src/index.js";
 
 const TABS = [
 	{ id: "one", label: "One", content: "First panel" },
@@ -21,7 +21,7 @@ describe("tabsClass", () => {
 	});
 });
 
-describe("useTabs", () => {
+describe("onTabs", () => {
 	beforeEach(() => {
 		document.body.innerHTML = "";
 	});
@@ -32,7 +32,7 @@ describe("useTabs", () => {
 
 	it("builds a tablist with matching panels", () => {
 		// Arrange / Act
-		const tabs = useTabs({ label: "Sections", tabs: TABS });
+		const tabs = onTabs({ label: "Sections", tabs: TABS });
 		document.body.append(tabs.root);
 
 		// Assert
@@ -48,13 +48,13 @@ describe("useTabs", () => {
 	});
 
 	it("names the tablist", () => {
-		expect(useTabs({ label: "Account settings", tabs: TABS }).list.getAttribute("aria-label")).toBe(
+		expect(onTabs({ label: "Account settings", tabs: TABS }).list.getAttribute("aria-label")).toBe(
 			"Account settings",
 		);
 	});
 
 	it("selects the first tab and shows only its panel", () => {
-		const tabs = useTabs({ tabs: TABS });
+		const tabs = onTabs({ tabs: TABS });
 		document.body.append(tabs.root);
 
 		expect(tabs.buttons[0].getAttribute("aria-selected")).toBe("true");
@@ -63,12 +63,12 @@ describe("useTabs", () => {
 	});
 
 	it("honours an explicit active id", () => {
-		const tabs = useTabs({ tabs: TABS, active: "two" });
+		const tabs = onTabs({ tabs: TABS, active: "two" });
 		expect(tabs.buttons[1].getAttribute("aria-selected")).toBe("true");
 	});
 
 	it("skips a disabled tab when no active id is given", () => {
-		const tabs = useTabs({ tabs: [{ ...TABS[0], disabled: true }, TABS[1]] });
+		const tabs = onTabs({ tabs: [{ ...TABS[0], disabled: true }, TABS[1]] });
 		expect(tabs.buttons[1].getAttribute("aria-selected")).toBe("true");
 	});
 
@@ -76,7 +76,7 @@ describe("useTabs", () => {
 		it("keeps exactly one tab stop in the page tab order", () => {
 			// Arrange — a tablist is one composite widget, so it must not cost the
 			// user N Tab presses to traverse.
-			const tabs = useTabs({ tabs: TABS });
+			const tabs = onTabs({ tabs: TABS });
 			document.body.append(tabs.root);
 
 			// Assert
@@ -87,7 +87,7 @@ describe("useTabs", () => {
 		});
 
 		it("moves the single stop with the selection", () => {
-			const tabs = useTabs({ tabs: TABS });
+			const tabs = onTabs({ tabs: TABS });
 			document.body.append(tabs.root);
 			tabs.select("three");
 
@@ -99,7 +99,7 @@ describe("useTabs", () => {
 	describe("automatic activation", () => {
 		it("selects on arrow focus and wraps", () => {
 			// Arrange
-			const tabs = useTabs({ tabs: TABS });
+			const tabs = onTabs({ tabs: TABS });
 			document.body.append(tabs.root);
 			tabs.buttons[0].focus();
 
@@ -112,7 +112,7 @@ describe("useTabs", () => {
 		});
 
 		it("wraps from the last tab to the first", () => {
-			const tabs = useTabs({ tabs: TABS });
+			const tabs = onTabs({ tabs: TABS });
 			document.body.append(tabs.root);
 			tabs.buttons[2].focus();
 
@@ -122,7 +122,7 @@ describe("useTabs", () => {
 		});
 
 		it("wraps backwards from the first tab", () => {
-			const tabs = useTabs({ tabs: TABS });
+			const tabs = onTabs({ tabs: TABS });
 			document.body.append(tabs.root);
 			tabs.buttons[0].focus();
 
@@ -132,7 +132,7 @@ describe("useTabs", () => {
 		});
 
 		it("jumps with Home and End", () => {
-			const tabs = useTabs({ tabs: TABS });
+			const tabs = onTabs({ tabs: TABS });
 			document.body.append(tabs.root);
 			tabs.buttons[0].focus();
 
@@ -145,7 +145,7 @@ describe("useTabs", () => {
 
 		it("reports the change", () => {
 			const onChange = vi.fn();
-			const tabs = useTabs({ tabs: TABS, onChange });
+			const tabs = onTabs({ tabs: TABS, onChange });
 			document.body.append(tabs.root);
 			tabs.buttons[0].focus();
 
@@ -157,7 +157,7 @@ describe("useTabs", () => {
 
 	describe("manual activation", () => {
 		it("moves focus without selecting", () => {
-			const tabs = useTabs({ tabs: TABS, activation: "manual" });
+			const tabs = onTabs({ tabs: TABS, activation: "manual" });
 			document.body.append(tabs.root);
 			tabs.buttons[0].focus();
 
@@ -170,7 +170,7 @@ describe("useTabs", () => {
 
 		it("commits on Enter", () => {
 			const onChange = vi.fn();
-			const tabs = useTabs({ tabs: TABS, activation: "manual", onChange });
+			const tabs = onTabs({ tabs: TABS, activation: "manual", onChange });
 			document.body.append(tabs.root);
 			tabs.buttons[0].focus();
 			press("ArrowRight");
@@ -182,7 +182,7 @@ describe("useTabs", () => {
 		});
 
 		it("commits on Space", () => {
-			const tabs = useTabs({ tabs: TABS, activation: "manual" });
+			const tabs = onTabs({ tabs: TABS, activation: "manual" });
 			document.body.append(tabs.root);
 			tabs.buttons[0].focus();
 			press("ArrowRight");
@@ -195,7 +195,7 @@ describe("useTabs", () => {
 
 	describe("disabled tabs", () => {
 		it("are skipped by the arrows in both directions", () => {
-			const tabs = useTabs({
+			const tabs = onTabs({
 				tabs: [TABS[0], { ...TABS[1], disabled: true }, TABS[2]],
 			});
 			document.body.append(tabs.root);
@@ -211,7 +211,7 @@ describe("useTabs", () => {
 
 		it("ignore a click", () => {
 			const onChange = vi.fn();
-			const tabs = useTabs({
+			const tabs = onTabs({
 				tabs: [TABS[0], { ...TABS[1], disabled: true }],
 				onChange,
 			});
@@ -226,7 +226,7 @@ describe("useTabs", () => {
 
 	it("selects on click", () => {
 		const onChange = vi.fn();
-		const tabs = useTabs({ tabs: TABS, onChange });
+		const tabs = onTabs({ tabs: TABS, onChange });
 		document.body.append(tabs.root);
 
 		tabs.buttons[2].click();
@@ -239,12 +239,12 @@ describe("useTabs", () => {
 	it("keeps panels keyboard reachable", () => {
 		// A panel with no focusable content must still be reachable, or the user
 		// tabs into the group and cannot get to the panel they just selected.
-		const tabs = useTabs({ tabs: TABS });
+		const tabs = onTabs({ tabs: TABS });
 		expect(tabs.panels.every((panel) => panel.tabIndex === 0)).toBe(true);
 	});
 
 	it("inserts string content as text, never as markup", () => {
-		const tabs = useTabs({
+		const tabs = onTabs({
 			tabs: [{ id: "x", label: "X", content: "<img src=x onerror=alert(1)>" }],
 		});
 		expect(tabs.panels[0].querySelector("img")).toBeNull();
@@ -265,7 +265,7 @@ describe("selectClass", () => {
 	});
 });
 
-describe("useSelect", () => {
+describe("onSelect", () => {
 	beforeEach(() => {
 		vi.useFakeTimers();
 		document.body.innerHTML = "";
@@ -278,7 +278,7 @@ describe("useSelect", () => {
 
 	it("builds a combobox button and a listbox", () => {
 		// Arrange / Act
-		const select = useSelect({ label: "Country", options: CHOICES });
+		const select = onSelect({ label: "Country", options: CHOICES });
 		document.body.append(select.root);
 
 		// Assert
@@ -290,7 +290,7 @@ describe("useSelect", () => {
 	});
 
 	it("starts closed and reports the selection", () => {
-		const select = useSelect({ label: "Country", options: CHOICES });
+		const select = onSelect({ label: "Country", options: CHOICES });
 		document.body.append(select.root);
 
 		expect(select.list.hidden).toBe(true);
@@ -300,12 +300,12 @@ describe("useSelect", () => {
 	});
 
 	it("honours an explicit value", () => {
-		const select = useSelect({ label: "Country", options: CHOICES, value: "ar" });
+		const select = onSelect({ label: "Country", options: CHOICES, value: "ar" });
 		expect(select.getValue()).toBe("ar");
 	});
 
 	it("falls back to the first enabled option", () => {
-		const select = useSelect({
+		const select = onSelect({
 			label: "Country",
 			options: [{ value: "x", label: "X", disabled: true }, CHOICES[1]],
 		});
@@ -313,8 +313,8 @@ describe("useSelect", () => {
 	});
 
 	it("renders a hidden input only when name is given", () => {
-		const named = useSelect({ label: "Country", options: CHOICES, name: "country" });
-		const unnamed = useSelect({ label: "Country", options: CHOICES });
+		const named = onSelect({ label: "Country", options: CHOICES, name: "country" });
+		const unnamed = onSelect({ label: "Country", options: CHOICES });
 		document.body.append(named.root, unnamed.root);
 
 		expect(named.input?.name).toBe("country");
@@ -323,7 +323,7 @@ describe("useSelect", () => {
 	});
 
 	it("opens and closes on click", () => {
-		const select = useSelect({ label: "Country", options: CHOICES });
+		const select = onSelect({ label: "Country", options: CHOICES });
 		document.body.append(select.root);
 
 		select.button.click();
@@ -335,7 +335,7 @@ describe("useSelect", () => {
 	});
 
 	it("opens with ArrowDown without moving the selection", () => {
-		const select = useSelect({ label: "Country", options: CHOICES });
+		const select = onSelect({ label: "Country", options: CHOICES });
 		document.body.append(select.root);
 		select.button.focus();
 
@@ -349,7 +349,7 @@ describe("useSelect", () => {
 		it("points at the active option while open and at nothing while closed", () => {
 			// The listbox is virtual, so DOM focus stays on the button and the
 			// active option is addressed by id.
-			const select = useSelect({ label: "Country", options: CHOICES });
+			const select = onSelect({ label: "Country", options: CHOICES });
 			document.body.append(select.root);
 
 			expect(select.button.getAttribute("aria-activedescendant")).toBe("");
@@ -362,7 +362,7 @@ describe("useSelect", () => {
 		});
 
 		it("keeps DOM focus on the button while arrows move", () => {
-			const select = useSelect({ label: "Country", options: CHOICES });
+			const select = onSelect({ label: "Country", options: CHOICES });
 			document.body.append(select.root);
 			select.button.focus();
 
@@ -375,7 +375,7 @@ describe("useSelect", () => {
 
 	it("commits with Enter and reports the change", () => {
 		const onChange = vi.fn();
-		const select = useSelect({ label: "Country", options: CHOICES, onChange });
+		const select = onSelect({ label: "Country", options: CHOICES, onChange });
 		document.body.append(select.root);
 		select.button.focus();
 
@@ -391,7 +391,7 @@ describe("useSelect", () => {
 	it("closes on Escape without committing", () => {
 		// Arrange
 		const onChange = vi.fn();
-		const select = useSelect({ label: "Country", options: CHOICES, onChange });
+		const select = onSelect({ label: "Country", options: CHOICES, onChange });
 		document.body.append(select.root);
 		select.button.focus();
 
@@ -408,7 +408,7 @@ describe("useSelect", () => {
 	});
 
 	it("closes on Tab without committing", () => {
-		const select = useSelect({ label: "Country", options: CHOICES });
+		const select = onSelect({ label: "Country", options: CHOICES });
 		document.body.append(select.root);
 		select.button.focus();
 
@@ -420,7 +420,7 @@ describe("useSelect", () => {
 	});
 
 	it("wraps the active row at both ends", () => {
-		const select = useSelect({ label: "Country", options: CHOICES });
+		const select = onSelect({ label: "Country", options: CHOICES });
 		document.body.append(select.root);
 		select.button.focus();
 		select.setOpen(true);
@@ -431,7 +431,7 @@ describe("useSelect", () => {
 	});
 
 	it("jumps with Home and End", () => {
-		const select = useSelect({ label: "Country", options: CHOICES });
+		const select = onSelect({ label: "Country", options: CHOICES });
 		document.body.append(select.root);
 		select.button.focus();
 		select.setOpen(true);
@@ -444,7 +444,7 @@ describe("useSelect", () => {
 	});
 
 	it("skips a disabled option with the arrows", () => {
-		const select = useSelect({ label: "Country", options: CHOICES });
+		const select = onSelect({ label: "Country", options: CHOICES });
 		document.body.append(select.root);
 		select.button.focus();
 		select.setOpen(true);
@@ -458,7 +458,7 @@ describe("useSelect", () => {
 
 	it("selects on click", () => {
 		const onChange = vi.fn();
-		const select = useSelect({ label: "Country", options: CHOICES, onChange });
+		const select = onSelect({ label: "Country", options: CHOICES, onChange });
 		document.body.append(select.root);
 		select.setOpen(true);
 
@@ -469,7 +469,7 @@ describe("useSelect", () => {
 	});
 
 	it("closes on an outside pointerdown", () => {
-		const select = useSelect({ label: "Country", options: CHOICES });
+		const select = onSelect({ label: "Country", options: CHOICES });
 		document.body.append(select.root);
 		select.setOpen(true);
 
@@ -480,7 +480,7 @@ describe("useSelect", () => {
 
 	it("supports typeahead", () => {
 		const onChange = vi.fn();
-		const select = useSelect({ label: "Country", options: CHOICES, onChange });
+		const select = onSelect({ label: "Country", options: CHOICES, onChange });
 		document.body.append(select.root);
 		select.button.focus();
 
@@ -491,7 +491,7 @@ describe("useSelect", () => {
 	});
 
 	it("buffers a multi-character typeahead", () => {
-		const select = useSelect({ label: "Country", options: CHOICES });
+		const select = onSelect({ label: "Country", options: CHOICES });
 		document.body.append(select.root);
 		select.button.focus();
 
@@ -503,7 +503,7 @@ describe("useSelect", () => {
 
 	it("keeps the active row when a typeahead has no match", () => {
 		// A mistyped prefix must not lose the user's place.
-		const select = useSelect({ label: "Country", options: CHOICES });
+		const select = onSelect({ label: "Country", options: CHOICES });
 		document.body.append(select.root);
 		select.button.focus();
 		select.setOpen(true);
@@ -517,7 +517,7 @@ describe("useSelect", () => {
 
 	it("does nothing when disabled", () => {
 		const onChange = vi.fn();
-		const select = useSelect({ label: "Country", options: CHOICES, disabled: true, onChange });
+		const select = onSelect({ label: "Country", options: CHOICES, disabled: true, onChange });
 		document.body.append(select.root);
 		select.button.focus();
 

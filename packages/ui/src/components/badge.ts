@@ -1,7 +1,7 @@
 /** Semantic badge variants. */
 export type BadgeVariant = "neutral" | "info" | "success" | "warning" | "danger";
 
-/** Options for {@link useBadge} and {@link badgeClass}. */
+/** Options for {@link onBadge} and {@link badgeClass}. */
 export interface BadgeOptions {
 	/** Badge text. */
 	label?: string;
@@ -28,12 +28,12 @@ export function badgeClass(options: Pick<BadgeOptions, "variant"> = {}): string 
  *
  * @example
  * ```ts
- * cell.append(useBadge({ label: "Paid", variant: "success" }));
+ * cell.append(onBadge({ label: "Paid", variant: "success" }));
  * ```
  */
-export function useBadge(options: BadgeOptions = {}): HTMLSpanElement {
+export function onBadge(options: BadgeOptions = {}): HTMLSpanElement {
 	if (typeof document === "undefined") {
-		throw new Error("[KatanaUI] useBadge() needs a DOM; use badgeClass() for SSR markup.");
+		throw new Error("[KatanaUI] onBadge() needs a DOM; use badgeClass() for SSR markup.");
 	}
 
 	const badge = document.createElement("span");

@@ -62,10 +62,7 @@ export interface ModalOptions {
 	ariaLabel?: string;
 	/** Short body text. Ignored when `content` is given. */
 	message?: string;
-	/**
-	 * Arbitrary body. A string is inserted with `textContent`, never parsed as
-	 * HTML, so untrusted text cannot inject markup. A `Node` is appended as-is.
-	 */
+	/** Arbitrary body. A string is inserted with `textContent`, never parsed as HTML, so untrusted text cannot inject markup. A `Node` is appended as-is. */
 	content?: string | Node;
 	/** Footer row. Same insertion rules as `content`. */
 	footer?: string | Node;
@@ -217,7 +214,7 @@ function requireDom(api: string): Document {
  * @returns The element the dialog is appended to.
  * @throws {Error} When the supplied target is neither an element nor a shadow root.
  */
-function usePortalTarget(container?: HTMLElement | null): HTMLElement | ShadowRoot {
+function onPortalTarget(container?: HTMLElement | null): HTMLElement | ShadowRoot {
 	if (container === null || container === undefined) {
 		if (typeof document === "undefined") {
 			throw new Error("[KatanaUI] modal.open() needs a DOM; use modalClass() for SSR markup.");
@@ -252,7 +249,7 @@ function usePortalTarget(container?: HTMLElement | null): HTMLElement | ShadowRo
  * @param root - Element to search within.
  * @returns The focusable descendants, filtered to the visible ones.
  */
-function useFocusables(root: HTMLElement): HTMLElement[] {
+function onFocusables(root: HTMLElement): HTMLElement[] {
 	return Array.from(root.querySelectorAll<HTMLElement>(FOCUSABLE)).filter(
 		(element) => element.getClientRects().length > 0,
 	);
@@ -264,7 +261,7 @@ function useFocusables(root: HTMLElement): HTMLElement[] {
  * @param parent - Element receiving the content.
  * @param value - A `Node` to append, or a string inserted as text.
  */
-function useInsert(parent: HTMLElement, value: string | Node): void {
+function onInsert(parent: HTMLElement, value: string | Node): void {
 	// `ownerDocument`, not the global: with a `container` in another document the
 	// node must be created there, or adoption throws.
 	const doc = parent.ownerDocument;
@@ -348,14 +345,14 @@ let sequence = 0;
 const guards = new Map<Document | ShadowRoot, () => void>();
 
 /** The topmost dialog — the last one inserted, which is `Map` insertion order. */
-function useTopmost(): Mounted | undefined {
+function onTopmost(): Mounted | undefined {
 	let top: Mounted | undefined;
 	for (const entry of open.values()) top = entry;
 	return top;
 }
 
 /** The tree a dialog lives in. `focusin` does not cross a shadow boundary. */
-function useRoot(dialog: HTMLElement): Document | ShadowRoot {
+function onRoot(dialog: HTMLElement): Document | ShadowRoot {
 	return dialog.getRootNode() as Document | ShadowRoot;
 }
 
@@ -369,8 +366,8 @@ function useRoot(dialog: HTMLElement): Document | ShadowRoot {
  * @param dialog - The dialog being examined.
  * @returns The focused element, or `null`.
  */
-function useActive(dialog: HTMLElement): HTMLElement | null {
-	const root = useRoot(dialog);
+function onActive(dialog: HTMLElement): HTMLElement | null {
+	const root = onRoot(dialog);
 	return ((root.activeElement ?? document.activeElement) as HTMLElement | null) ?? null;
 }
 
@@ -389,18 +386,18 @@ function useActive(dialog: HTMLElement): HTMLElement | null {
  *   or a re-render replacing it. Those fire no `focusin` at all, so the guard above
  *   never sees them.
  */
-function useEnsureGuard(dialog: HTMLElement): void {
-	const root = useRoot(dialog);
+function onEnsureGuard(dialog: HTMLElement): void {
+	const root = onRoot(dialog);
 	if (guards.has(root) || typeof root.addEventListener !== "function") return;
 
 	const pullBack = (dialogElement: HTMLElement) => {
 		// Fall back to the dialog itself: without this the trap is a silent no-op
 		// whenever the dialog has no focusable children.
-		(useFocusables(dialogElement)[0] ?? dialogElement).focus();
+		(onFocusables(dialogElement)[0] ?? dialogElement).focus();
 	};
 
 	const onFocusIn = (event: Event) => {
-		const entry = useTopmost();
+		const entry = onTopmost();
 		if (!entry) return;
 		const target = event.target as Node | null;
 		if (!target || entry.dialog.contains(target) || !entry.dialog.isConnected) return;
@@ -409,7 +406,7 @@ function useEnsureGuard(dialog: HTMLElement): void {
 
 	// `focusout` does not bubble, so this has to be capture-phase to be robust.
 	const onFocusOut = (event: Event) => {
-		const entry = useTopmost();
+		const entry = onTopmost();
 		if (!entry || entry.closing) return;
 		// A move to a real element is the browser doing its job, not a leak. Only
 		// `null` means focus went nowhere — which is exactly what removal,
@@ -438,24 +435,24 @@ function useEnsureGuard(dialog: HTMLElement): void {
 	});
 }
 
-function useReleaseGuard(dialog: HTMLElement): void {
+function onReleaseGuard(dialog: HTMLElement): void {
 	if (open.size > 0) return;
-	const root = useRoot(dialog);
+	const root = onRoot(dialog);
 	const release = guards.get(root);
 	if (!release) return;
 	release();
 	guards.delete(root);
 }
 
-function useRestoreFocus(restore: HTMLElement | null): void {
+function onRestoreFocus(restore: HTMLElement | null): void {
 	if (typeof document === "undefined") return;
 
 	// Prefer a still-open dialog over a detached target: the element that had
 	// focus may belong to a dialog that is itself closing, and focusing it would
 	// trap focus in a detached subtree.
-	const top = useTopmost();
+	const top = onTopmost();
 	if (top) {
-		(useFocusables(top.dialog)[0] ?? top.dialog).focus();
+		(onFocusables(top.dialog)[0] ?? top.dialog).focus();
 		return;
 	}
 
@@ -469,7 +466,7 @@ function useRestoreFocus(restore: HTMLElement | null): void {
 	// drops focus to the body, which is the outcome we wanted anyway.
 }
 
-function useClose(entry: Mounted, id: string): void {
+function onClose(entry: Mounted, id: string): void {
 	// Idempotent at both levels: `closing` stops re-entry, `finished` stops the
 	// two completion paths from running twice.
 	if (entry.closing) return;
@@ -502,9 +499,9 @@ function useClose(entry: Mounted, id: string): void {
 
 		unlockScroll();
 		entry.dialog.remove();
-		useReleaseGuard(entry.dialog);
+		onReleaseGuard(entry.dialog);
 		entry.options.onClose?.(id);
-		if (entry.options.returnFocus !== false) useRestoreFocus(entry.restoreTarget);
+		if (entry.options.returnFocus !== false) onRestoreFocus(entry.restoreTarget);
 	};
 
 	const reduced =
@@ -526,7 +523,7 @@ function useClose(entry: Mounted, id: string): void {
 	setTimeout(finish, MODAL_EXIT_FALLBACK_MS);
 }
 
-function useBuild(
+function onBuild(
 	options: ModalOptions,
 	id: string,
 ): { dialog: HTMLDialogElement; shell: HTMLElement } {
@@ -563,16 +560,16 @@ function useBuild(
 	const body = document.createElement("div");
 	body.className = "modal__body";
 	if (options.content !== undefined) {
-		useInsert(body, options.content);
+		onInsert(body, options.content);
 	} else if (options.message) {
-		useInsert(body, options.message);
+		onInsert(body, options.message);
 	}
 	shell.append(body);
 
 	if (options.footer !== undefined) {
 		const footer = document.createElement("div");
 		footer.className = "modal__footer";
-		useInsert(footer, options.footer);
+		onInsert(footer, options.footer);
 		shell.append(footer);
 	}
 
@@ -594,13 +591,13 @@ function useBuild(
 	return { dialog, shell };
 }
 
-function useOpen(options: ModalOptions = {}): ModalHandle {
+function onOpen(options: ModalOptions = {}): ModalHandle {
 	requireDom("modal");
 
 	sequence += 1;
 	const id = `katana-modal-${sequence}`;
 
-	const { dialog, shell } = useBuild(options, id);
+	const { dialog, shell } = onBuild(options, id);
 
 	const restoreTarget =
 		typeof document === "undefined" ? null : (document.activeElement as HTMLElement | null);
@@ -616,7 +613,7 @@ function useOpen(options: ModalOptions = {}): ModalHandle {
 			id,
 			dialog,
 			close() {
-				useClose(entry, id);
+				onClose(entry, id);
 			},
 		},
 	};
@@ -626,7 +623,7 @@ function useOpen(options: ModalOptions = {}): ModalHandle {
 	dialog.addEventListener("cancel", (event) => {
 		event.preventDefault();
 		if (options.dismissOnEscape === false) return;
-		useClose(entry, id);
+		onClose(entry, id);
 	});
 
 	// Backdrop click. `target === dialog` means the click landed on the backdrop
@@ -634,13 +631,13 @@ function useOpen(options: ModalOptions = {}): ModalHandle {
 	dialog.addEventListener("click", (event) => {
 		if (event.target !== dialog) return;
 		if (options.dismissOnEscape === false) return;
-		useClose(entry, id);
+		onClose(entry, id);
 	});
 
 	dialog.addEventListener("click", (event) => {
 		const target = event.target as Element | null;
 		if (!target?.closest?.("[data-katana-modal-close]")) return;
-		useClose(entry, id);
+		onClose(entry, id);
 	});
 
 	// Tab cycle. The native dialog traps focus for pointer and programmatic use,
@@ -661,14 +658,14 @@ function useOpen(options: ModalOptions = {}): ModalHandle {
 		// next press.
 		if (typeof document !== "undefined" && !document.hasFocus()) return;
 
-		const items = useFocusables(dialog);
+		const items = onFocusables(dialog);
 		if (items.length === 0) {
 			event.preventDefault();
 			dialog.focus();
 			return;
 		}
 
-		const active = useActive(dialog);
+		const active = onActive(dialog);
 		// Focus is inside an iframe. `document.activeElement` reports the frame,
 		// and this Tab is already spent moving through the frame's own document, so
 		// intervening would double-step it.
@@ -689,7 +686,7 @@ function useOpen(options: ModalOptions = {}): ModalHandle {
 		}
 	});
 
-	const target = usePortalTarget(options.container);
+	const target = onPortalTarget(options.container);
 	target.append(dialog);
 
 	// A detached target is an easy mistake — `shadowRoot` captured before attach,
@@ -704,7 +701,7 @@ function useOpen(options: ModalOptions = {}): ModalHandle {
 
 	open.set(id, entry);
 	lockScroll();
-	useEnsureGuard(dialog);
+	onEnsureGuard(dialog);
 
 	try {
 		// `showModal()` gives the top layer, the backdrop and inertness for the rest
@@ -718,7 +715,7 @@ function useOpen(options: ModalOptions = {}): ModalHandle {
 		open.delete(id);
 		unlockScroll();
 		dialog.remove();
-		useReleaseGuard(dialog);
+		onReleaseGuard(dialog);
 		throw error;
 	}
 
@@ -728,10 +725,10 @@ function useOpen(options: ModalOptions = {}): ModalHandle {
 		if (oldest.done) break;
 		const stale = open.get(oldest.value);
 		if (!stale) break;
-		useClose(stale, oldest.value);
+		onClose(stale, oldest.value);
 	}
 
-	const first = options.initialFocus ?? useFocusables(dialog)[0] ?? dialog;
+	const first = options.initialFocus ?? onFocusables(dialog)[0] ?? dialog;
 	first.focus({ preventScroll: true });
 
 	return entry.handle;
@@ -743,12 +740,12 @@ function useOpen(options: ModalOptions = {}): ModalHandle {
  * @returns Nothing; a throwing dialog must not leave the rest of the stack open
  * with the page still locked.
  */
-function useCloseAll(): void {
+function onCloseAll(): void {
 	for (const [id, entry] of [...open]) {
 		try {
-			useClose(entry, id);
+			onClose(entry, id);
 		} catch {
-			// `useClose` schedules `finish` before its only throw site, and `finish`
+			// `onClose` schedules `finish` before its only throw site, and `finish`
 			// owns this lock — claiming it here too would underflow the refcount past
 			// zero and unlock the page while a dialog is still open. Claim only what
 			// `finish` has not been scheduled to do.
@@ -760,18 +757,18 @@ function useCloseAll(): void {
 	}
 }
 
-function useStore(): ModalStore {
+function onStore(): ModalStore {
 	store ??= {
-		open: useOpen,
+		open: onOpen,
 		close(id?: string) {
 			if (id !== undefined) {
 				const entry = open.get(id);
-				if (entry) useClose(entry, id);
+				if (entry) onClose(entry, id);
 				return;
 			}
-			useCloseAll();
+			onCloseAll();
 		},
-		closeAll: useCloseAll,
+		closeAll: onCloseAll,
 	};
 
 	return store;
@@ -786,13 +783,13 @@ function useStore(): ModalStore {
  * modal.open({ title: "Delete project?", message: "This cannot be undone." });
  * ```
  *
- * Prefer this over {@link useModalStore} in application code; both hand back the
+ * Prefer this over {@link onModalStore} in application code; both hand back the
  * same singleton.
  */
 export const modal: ModalStore = {
-	open: (options) => useStore().open(options),
-	close: (id) => useStore().close(id),
-	closeAll: () => useStore().closeAll(),
+	open: (options) => onStore().open(options),
+	close: (id) => onStore().close(id),
+	closeAll: () => onStore().closeAll(),
 };
 
 /**
@@ -804,7 +801,7 @@ export const modal: ModalStore = {
  * @returns The shared {@link ModalStore}.
  * @throws {Error} Outside a DOM environment.
  */
-export function useModalStore(): ModalStore {
+export function onModalStore(): ModalStore {
 	return modal;
 }
 

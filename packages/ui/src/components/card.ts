@@ -1,4 +1,4 @@
-/** Options for {@link useCard} and {@link cardClass}. */
+/** Options for {@link onCard} and {@link cardClass}. */
 export interface CardOptions {
 	/** Optional header title. */
 	title?: string;
@@ -29,12 +29,12 @@ export function cardClass(options: Pick<CardOptions, "elevated"> = {}): string {
  *
  * @example
  * ```ts
- * document.body.append(useCard({ title: "Revenue", children: ["$12,400"] }));
+ * document.body.append(onCard({ title: "Revenue", children: ["$12,400"] }));
  * ```
  */
-export function useCard(options: CardOptions = {}): HTMLElement {
+export function onCard(options: CardOptions = {}): HTMLElement {
 	if (typeof document === "undefined") {
-		throw new Error("[KatanaUI] useCard() needs a DOM; use cardClass() for SSR markup.");
+		throw new Error("[KatanaUI] onCard() needs a DOM; use cardClass() for SSR markup.");
 	}
 
 	const card = document.createElement("article");

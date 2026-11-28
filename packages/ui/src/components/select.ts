@@ -11,7 +11,7 @@
  * still announces each option as the arrows move, and closing the list does not
  * have to move focus back from somewhere it never left.
  *
- * Contrast {@link useTabs}, where the tabs are permanently in the DOM, so
+ * Contrast {@link onTabs}, where the tabs are permanently in the DOM, so
  * roving `tabindex` is the right tool there. The distinction is lifetime, not
  * preference.
  *
@@ -23,7 +23,7 @@
  *
  * ## SSR
  *
- * {@link selectClass} is pure. {@link useSelect} needs a DOM.
+ * {@link selectClass} is pure. {@link onSelect} needs a DOM.
  *
  * @module ui/components/select
  */
@@ -42,14 +42,11 @@ export interface SelectOption {
 	disabled?: boolean;
 }
 
-/** Options accepted by {@link selectClass} and {@link useSelect}. */
+/** Options accepted by {@link selectClass} and {@link onSelect}. */
 export interface SelectOptions {
 	/** The choices, in order. */
 	options: SelectOption[];
-	/**
-	 * Accessible name. Required in practice: a combobox with no name is announced
-	 * as just "combo box" and the user has no idea what they are choosing.
-	 */
+	/** Accessible name. Required in practice: a combobox with no name is announced as just "combo box" and the user has no idea what they are choosing. */
 	label: string;
 	/** Initially selected value. Falls back to the first enabled option. */
 	value?: string;
@@ -63,7 +60,7 @@ export interface SelectOptions {
 	onChange?: (value: string) => void;
 }
 
-/** Elements a {@link useSelect} call produces. */
+/** Elements a {@link onSelect} call produces. */
 export interface SelectElements {
 	/** The wrapper. */
 	root: HTMLElement;
@@ -138,7 +135,7 @@ function requireDom(api: string): Document {
  *
  * @example
  * ```ts
- * const select = useSelect({
+ * const select = onSelect({
  *   label: "Country",
  *   name: "country",
  *   options: [
@@ -149,8 +146,8 @@ function requireDom(api: string): Document {
  * document.body.append(select.root);
  * ```
  */
-export function useSelect(options: SelectOptions): SelectElements {
-	requireDom("useSelect");
+export function onSelect(options: SelectOptions): SelectElements {
+	requireDom("onSelect");
 
 	// Unique prefix for every id this instance owns: the listbox, each option,
 	// and the button's `aria-controls` all hang off it.
@@ -221,7 +218,7 @@ export function useSelect(options: SelectOptions): SelectElements {
 		.filter((index) => index !== -1);
 
 	/** Reflects selection and active state onto the DOM. */
-	const useApply = () => {
+	const onApply = () => {
 		const chosen = defs[selected];
 		value.textContent = chosen ? chosen.label : (options.placeholder ?? "Select…");
 		value.classList.toggle("select__value--placeholder", !chosen);
@@ -249,7 +246,7 @@ export function useSelect(options: SelectOptions): SelectElements {
 		// Opening always starts the active row on the current selection, so the
 		// arrows do not appear to start somewhere unrelated.
 		if (open) activeIndex = selected;
-		useApply();
+		onApply();
 	};
 
 	const choose = (index: number) => {
@@ -258,7 +255,7 @@ export function useSelect(options: SelectOptions): SelectElements {
 		activeIndex = index;
 		setOpen(false);
 		// Focus is on the button throughout, so nothing has to move.
-		useApply();
+		onApply();
 		options.onChange?.(defs[index].value);
 	};
 
@@ -268,13 +265,13 @@ export function useSelect(options: SelectOptions): SelectElements {
 		const at = enabledIndexes.indexOf(activeIndex);
 		const from = at === -1 ? 0 : at;
 		activeIndex = enabledIndexes[(from + step + enabledIndexes.length) % enabledIndexes.length];
-		useApply();
+		onApply();
 	};
 
 	let typeahead = "";
 	let typeaheadTimer: ReturnType<typeof setTimeout> | null = null;
 
-	const useTypeahead = (character: string) => {
+	const onTypeahead = (character: string) => {
 		if (typeaheadTimer) clearTimeout(typeaheadTimer);
 		typeahead += character.toLowerCase();
 		typeaheadTimer = setTimeout(() => {
@@ -293,7 +290,7 @@ export function useSelect(options: SelectOptions): SelectElements {
 			selected = match;
 			options.onChange?.(defs[match].value);
 		}
-		useApply();
+		onApply();
 	};
 
 	button.addEventListener("click", () => setOpen(!open));
@@ -316,13 +313,13 @@ export function useSelect(options: SelectOptions): SelectElements {
 				if (!open) return;
 				event.preventDefault();
 				activeIndex = enabledIndexes[0] ?? -1;
-				useApply();
+				onApply();
 				return;
 			case "End":
 				if (!open) return;
 				event.preventDefault();
 				activeIndex = enabledIndexes[enabledIndexes.length - 1] ?? -1;
-				useApply();
+				onApply();
 				return;
 			case "Enter":
 			case " ":
@@ -337,7 +334,7 @@ export function useSelect(options: SelectOptions): SelectElements {
 				// Closing without choosing restores the selection.
 				activeIndex = selected;
 				setOpen(false);
-				useApply();
+				onApply();
 				return;
 			case "Tab":
 				// Tabbing away closes without committing the active row.
@@ -353,7 +350,7 @@ export function useSelect(options: SelectOptions): SelectElements {
 		// Typeahead only applies to printable, single-character keys.
 		if (event.key.length === 1 && !event.ctrlKey && !event.metaKey && !event.altKey) {
 			event.preventDefault();
-			useTypeahead(event.key);
+			onTypeahead(event.key);
 		}
 	});
 
@@ -369,7 +366,7 @@ export function useSelect(options: SelectOptions): SelectElements {
 		if (root.contains(event.target as Node | null)) return;
 		activeIndex = selected;
 		setOpen(false);
-		useApply();
+		onApply();
 	};
 	document.addEventListener("pointerdown", onDocumentPointerDown);
 
@@ -377,7 +374,7 @@ export function useSelect(options: SelectOptions): SelectElements {
 		if (!open) return;
 		activeIndex = selected;
 		setOpen(false);
-		useApply();
+		onApply();
 	});
 
 	const input = options.name
@@ -389,7 +386,7 @@ export function useSelect(options: SelectOptions): SelectElements {
 
 	root.append(button, list);
 	if (input) root.append(input);
-	useApply();
+	onApply();
 
 	return {
 		root,

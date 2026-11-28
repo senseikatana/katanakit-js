@@ -979,4 +979,26 @@ html {
 	cursor: not-allowed;
 }
 
+// ------------------------------------------------------------
+//  Format utilities
+// ------------------------------------------------------------
+
+// Currency amount display — monospace, tabular figures for alignment.
+.amount {
+	font-family: var(--font-mono);
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+}
+
+// Date label — subtle, secondary text style.
+.date-label {
+	color: var(--neutral-600);
+	font-size: 0.8125rem;
+}
+
+// Currency formatted value — inherits .amount styles, adds currency context.
+.format-currency {
+	@extend .amount;
+}
+
 }

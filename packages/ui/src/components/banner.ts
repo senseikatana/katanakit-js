@@ -12,7 +12,7 @@ export interface BannerAction {
 	href: string;
 }
 
-/** Options for {@link useBanner} and {@link bannerClass}. */
+/** Options for {@link onBanner} and {@link bannerClass}. */
 export interface BannerOptions {
 	/** Layout (default: `"card"`). */
 	layout?: BannerLayout;
@@ -22,10 +22,7 @@ export interface BannerOptions {
 	title?: string;
 	/** Supporting line under the title. */
 	subtitle?: string;
-	/**
-	 * Free-text badge (`"-40%"`, `"Today only"`). When omitted and both `price`
-	 * and `wasPrice` are given, it is derived from them.
-	 */
+	/** Free-text badge (`"-40%"`, `"Today only"`). When omitted and both `price` and `wasPrice` are given, it is derived from them. */
 	badge?: string;
 	/** Current price. Rendered as currency. */
 	price?: number;
@@ -35,10 +32,7 @@ export interface BannerOptions {
 	currency?: string;
 	/** BCP 47 locale used by the default formatter (default: `"en"`). */
 	locale?: string;
-	/**
-	 * Replaces the default `Intl` formatter. Inject `useFormatCurrency` from
-	 * `katanakit-js` to apply taxes or a shared formatting policy.
-	 */
+	/** Replaces the default `Intl` formatter. Inject `onFormatCurrency` from `katanakit-js` to apply taxes or a shared formatting policy. */
 	formatPrice?: (amount: number) => string;
 	/** Product or campaign image URL. */
 	image?: string;
@@ -264,7 +258,7 @@ function startCountdown(
  * Creates a promotional banner for offers, discounts and sale prices.
  *
  * Prices arrive as numbers and are formatted with `Intl.NumberFormat`; inject
- * `formatPrice` to reuse `useFormatCurrency` from `katanakit-js` instead. With
+ * `formatPrice` to reuse `onFormatCurrency` from `katanakit-js` instead. With
  * `endsAt` the banner shows a live countdown that stops itself once the node
  * leaves the document.
  *
@@ -275,7 +269,7 @@ function startCountdown(
  * @example
  * ```ts
  * document.body.append(
- *   useBanner({
+ *   onBanner({
  *     layout: "hero",
  *     tone: "danger",
  *     title: "Black Friday",
@@ -290,8 +284,8 @@ function startCountdown(
  * );
  * ```
  */
-export function useBanner(options: BannerOptions = {}): HTMLElement {
-	requireDom("useBanner");
+export function onBanner(options: BannerOptions = {}): HTMLElement {
+	requireDom("onBanner");
 
 	const layout = options.layout ?? "card";
 	const format =

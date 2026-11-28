@@ -1,7 +1,7 @@
-/** Input types supported by {@link useInput}. */
+/** Input types supported by {@link onInput}. */
 export type InputType = "text" | "email" | "password" | "search" | "tel" | "url";
 
-/** Options for {@link useInput} and {@link inputClass}. */
+/** Options for {@link onInput} and {@link inputClass}. */
 export interface InputOptions {
 	/** Field label. */
 	label?: string;
@@ -31,7 +31,7 @@ export interface InputOptions {
 	onInput?: (value: string) => void;
 }
 
-/** Elements created by {@link useInput}. */
+/** Elements created by {@link onInput}. */
 export interface InputElements {
 	/** `.field` wrapper (label + control + help/error). */
 	root: HTMLDivElement;
@@ -61,13 +61,13 @@ export function inputClass(options: Pick<InputOptions, "error"> = {}): string {
  *
  * @example
  * ```ts
- * const { root, input } = useInput({ label: "Email", type: "email", error: "Required" });
+ * const { root, input } = onInput({ label: "Email", type: "email", error: "Required" });
  * form.append(root);
  * ```
  */
-export function useInput(options: InputOptions = {}): InputElements {
+export function onInput(options: InputOptions = {}): InputElements {
 	if (typeof document === "undefined") {
-		throw new Error("[KatanaUI] useInput() needs a DOM; use inputClass() for SSR markup.");
+		throw new Error("[KatanaUI] onInput() needs a DOM; use inputClass() for SSR markup.");
 	}
 
 	inputCounter += 1;

@@ -4,7 +4,7 @@ export type ButtonVariant = "primary" | "secondary" | "ghost" | "danger";
 /** Button sizes. */
 export type ButtonSize = "sm" | "md" | "lg";
 
-/** Options for {@link useButton} and {@link buttonClass}. */
+/** Options for {@link onButton} and {@link buttonClass}. */
 export interface ButtonOptions {
 	/** Visible label. */
 	label?: string;
@@ -54,12 +54,12 @@ export function buttonClass(
  *
  * @example
  * ```ts
- * document.body.append(useButton({ label: "Save", onClick: () => save() }));
+ * document.body.append(onButton({ label: "Save", onClick: () => save() }));
  * ```
  */
-export function useButton(options: ButtonOptions = {}): HTMLButtonElement {
+export function onButton(options: ButtonOptions = {}): HTMLButtonElement {
 	if (typeof document === "undefined") {
-		throw new Error("[KatanaUI] useButton() needs a DOM; use buttonClass() for SSR markup.");
+		throw new Error("[KatanaUI] onButton() needs a DOM; use buttonClass() for SSR markup.");
 	}
 
 	const button = document.createElement("button");

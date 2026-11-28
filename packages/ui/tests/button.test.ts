@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi } from "vitest";
 
-import { buttonClass, useButton } from "../src/index";
+import { buttonClass, onButton } from "../src/index.js";
 
 describe("buttonClass", () => {
 	it("defaults to primary/md", () => {
@@ -15,9 +15,9 @@ describe("buttonClass", () => {
 	});
 });
 
-describe("useButton", () => {
+describe("onButton", () => {
 	it("creates a button with label and classes", () => {
-		const button = useButton({ label: "Save", variant: "secondary" });
+		const button = onButton({ label: "Save", variant: "secondary" });
 
 		expect(button.tagName).toBe("BUTTON");
 		expect(button.textContent).toBe("Save");
@@ -26,7 +26,7 @@ describe("useButton", () => {
 	});
 
 	it("disables and marks busy while loading", () => {
-		const button = useButton({ label: "Saving", loading: true });
+		const button = onButton({ label: "Saving", loading: true });
 
 		expect(button.disabled).toBe(true);
 		expect(button.getAttribute("aria-busy")).toBe("true");
@@ -34,7 +34,7 @@ describe("useButton", () => {
 
 	it("wires the click handler", () => {
 		const onClick = vi.fn();
-		const button = useButton({ label: "Go", onClick });
+		const button = onButton({ label: "Go", onClick });
 
 		button.click();
 

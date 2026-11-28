@@ -1,7 +1,7 @@
 /** Alert variants. */
 export type AlertVariant = "info" | "success" | "warning" | "danger";
 
-/** Options for {@link useAlert} and {@link alertClass}. */
+/** Options for {@link onAlert} and {@link alertClass}. */
 export interface AlertOptions {
 	/** Semantic variant (default: `"info"`). */
 	variant?: AlertVariant;
@@ -38,13 +38,13 @@ export function alertClass(options: Pick<AlertOptions, "variant" | "dismissible"
  * @example
  * ```ts
  * document.body.append(
- *   useAlert({ variant: "warning", title: "Heads up", message: "Quota at 90%.", dismissible: true }),
+ *   onAlert({ variant: "warning", title: "Heads up", message: "Quota at 90%.", dismissible: true }),
  * );
  * ```
  */
-export function useAlert(options: AlertOptions = {}): HTMLDivElement {
+export function onAlert(options: AlertOptions = {}): HTMLDivElement {
 	if (typeof document === "undefined") {
-		throw new Error("[KatanaUI] useAlert() needs a DOM; use alertClass() for SSR markup.");
+		throw new Error("[KatanaUI] onAlert() needs a DOM; use alertClass() for SSR markup.");
 	}
 
 	const variant = options.variant ?? "info";

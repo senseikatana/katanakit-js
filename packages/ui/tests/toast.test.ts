@@ -2,14 +2,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
-	toast,
-	TOAST_EXIT_FALLBACK_MS,
-	toastClass,
-	toastContainerClass,
-	useToast,
-	useToastContainer,
-	useToastStore,
-} from "../src/index";
+    onToast,
+    onToastContainer,
+    onToastStore,
+    toast,
+    TOAST_EXIT_FALLBACK_MS,
+    toastClass,
+    toastContainerClass,
+} from "../src/index.js";
 
 /** Mirrors the component's private default so timing assertions read in real units. */
 const DEFAULT_DURATION = 5000;
@@ -39,47 +39,47 @@ describe("toastContainerClass", () => {
 	});
 });
 
-describe("useToast", () => {
+describe("onToast", () => {
 	it("uses an assertive role only for errors", () => {
-		expect(useToast({ type: "error" }).getAttribute("role")).toBe("alert");
-		expect(useToast({ type: "success" }).getAttribute("role")).toBe("status");
-		expect(useToast({ type: "info" }).getAttribute("role")).toBe("status");
+		expect(onToast({ type: "error" }).getAttribute("role")).toBe("alert");
+		expect(onToast({ type: "success" }).getAttribute("role")).toBe("status");
+		expect(onToast({ type: "info" }).getAttribute("role")).toBe("status");
 	});
 
 	it("hides the decorative icon from assistive tech", () => {
-		const icon = useToast({ type: "success" }).querySelector(".toast__icon");
+		const icon = onToast({ type: "success" }).querySelector(".toast__icon");
 
 		expect(icon?.getAttribute("aria-hidden")).toBe("true");
 		expect(icon?.getAttribute("focusable")).toBe("false");
 	});
 
 	it("renders no icon for loading toasts", () => {
-		expect(useToast({ type: "loading" }).querySelector(".toast__icon")).toBeNull();
+		expect(onToast({ type: "loading" }).querySelector(".toast__icon")).toBeNull();
 	});
 
 	it("renders title and message", () => {
-		const toast = useToast({ title: "Heads up", message: "Quota at 90%" });
+		const toast = onToast({ title: "Heads up", message: "Quota at 90%" });
 
 		expect(toast.querySelector(".toast__title")?.textContent).toBe("Heads up");
 		expect(toast.querySelector(".toast__message")?.textContent).toBe("Quota at 90%");
 	});
 
 	it("labels the close button", () => {
-		const toast = useToast({ message: "Bye" });
+		const toast = onToast({ message: "Bye" });
 		const close = toast.querySelector(".toast__close");
 
 		expect(close?.getAttribute("aria-label")).toBe("Dismiss notification");
 		expect(
-			useToast({ message: "Bye", closeLabel: "Cerrar" })
+			onToast({ message: "Bye", closeLabel: "Cerrar" })
 				.querySelector(".toast__close")
 				?.getAttribute("aria-label"),
 		).toBe("Cerrar");
 	});
 });
 
-describe("useToastContainer", () => {
+describe("onToastContainer", () => {
 	it("is a polite live region with an accessible name", () => {
-		const stack = useToastContainer();
+		const stack = onToastContainer();
 
 		expect(stack.getAttribute("role")).toBe("region");
 		expect(stack.getAttribute("aria-live")).toBe("polite");
@@ -87,7 +87,7 @@ describe("useToastContainer", () => {
 	});
 });
 
-describe("useToastStore", () => {
+describe("onToastStore", () => {
 	beforeEach(() => {
 		vi.useFakeTimers();
 		document.body.innerHTML = "";
@@ -96,7 +96,7 @@ describe("useToastStore", () => {
 	afterEach(() => {
 		// Prune module state through the real path — the singleton's `mounted`
 		// and `stacks` maps survive a `body.innerHTML` wipe.
-		useToastStore().clear();
+		onToastStore().clear();
 		vi.runOnlyPendingTimers();
 		document.body.innerHTML = "";
 		vi.useRealTimers();
@@ -104,7 +104,7 @@ describe("useToastStore", () => {
 
 	it("mounts into a lazily created stack", () => {
 		// Arrange / Act
-		useToastStore().success("Saved");
+		onToastStore().success("Saved");
 
 		// Assert
 		const stack = document.querySelector(".toast-stack--top-right");
@@ -113,7 +113,7 @@ describe("useToastStore", () => {
 
 	it("routes each helper to its variant", () => {
 		// Arrange
-		const toast = useToastStore();
+		const toast = onToastStore();
 
 		// Act
 		toast.info("i");
@@ -132,7 +132,7 @@ describe("useToastStore", () => {
 
 	it("auto-dismisses after the default duration", () => {
 		// Arrange / Act
-		useToastStore().success("Saved");
+		onToastStore().success("Saved");
 		expect(document.querySelector(".toast")).not.toBeNull();
 
 		// Assert — the timer fires at 5s, then the exit fallback clears the node
@@ -142,7 +142,7 @@ describe("useToastStore", () => {
 
 	it("keeps loading toasts pinned indefinitely", () => {
 		// Arrange / Act
-		useToastStore().loading("Uploading");
+		onToastStore().loading("Uploading");
 
 		// Assert
 		vi.advanceTimersByTime(60_000);
@@ -151,7 +151,7 @@ describe("useToastStore", () => {
 
 	it("honours a zero duration", () => {
 		// Arrange / Act
-		useToastStore().error("Fatal", { duration: 0 });
+		onToastStore().error("Fatal", { duration: 0 });
 
 		// Assert
 		vi.advanceTimersByTime(60_000);
@@ -160,7 +160,7 @@ describe("useToastStore", () => {
 
 	it("pauses the countdown on hover and resumes it on leave", () => {
 		// Arrange
-		const toast = useToastStore().success("Saved");
+		const toast = onToastStore().success("Saved");
 		const element = document.querySelector(".toast") as HTMLElement;
 		expect(element).not.toBeNull();
 
@@ -186,7 +186,7 @@ describe("useToastStore", () => {
 
 	it("pauses on keyboard focus too", () => {
 		// Arrange
-		useToastStore().success("Saved");
+		onToastStore().success("Saved");
 		const element = document.querySelector(".toast") as HTMLElement;
 
 		// Act
@@ -200,7 +200,7 @@ describe("useToastStore", () => {
 
 	it("dismisses by id and leaves siblings untouched", () => {
 		// Arrange
-		const toast = useToastStore();
+		const toast = onToastStore();
 		const first = toast.info("first");
 		toast.info("second");
 
@@ -214,7 +214,7 @@ describe("useToastStore", () => {
 
 	it("removes every toast on clear", () => {
 		// Arrange
-		const toast = useToastStore();
+		const toast = onToastStore();
 		toast.info("a");
 		toast.success("b", { position: "bottom-center" });
 
@@ -229,7 +229,7 @@ describe("useToastStore", () => {
 
 	it("updates a toast in place, keeping its id", () => {
 		// Arrange
-		const handle = useToastStore().loading("Uploading");
+		const handle = onToastStore().loading("Uploading");
 		document.body.append(document.querySelector(".toast") as HTMLElement);
 
 		// Act
@@ -247,7 +247,7 @@ describe("useToastStore", () => {
 		const onClose = vi.fn();
 
 		// Act
-		useToastStore().show({ message: "bye", duration: 1000, onClose });
+		onToastStore().show({ message: "bye", duration: 1000, onClose });
 		vi.advanceTimersByTime(1000 + TOAST_EXIT_FALLBACK_MS);
 
 		// Assert
@@ -257,7 +257,7 @@ describe("useToastStore", () => {
 
 	it("keeps separate stacks per position", () => {
 		// Arrange
-		const toast = useToastStore();
+		const toast = onToastStore();
 
 		// Act
 		toast.info("right", { position: "top-right" });
@@ -270,7 +270,7 @@ describe("useToastStore", () => {
 
 	it("drops the stack from the DOM once empty", () => {
 		// Arrange
-		const toast = useToastStore();
+		const toast = onToastStore();
 		toast.info("bye", { duration: 1000 });
 
 		// Act / Assert
@@ -280,11 +280,11 @@ describe("useToastStore", () => {
 	});
 
 	it("hands back the same store on every call", () => {
-		expect(useToastStore()).toBe(useToastStore());
+		expect(onToastStore()).toBe(onToastStore());
 	});
 
 	it("exposes the same store through the toast facade", () => {
-		expect(useToastStore()).toBe(toast);
+		expect(onToastStore()).toBe(toast);
 	});
 
 	it("mounts through the toast facade", () => {
@@ -311,7 +311,7 @@ describe("useToastStore", () => {
 		it("dismisses through the normal path and reports the real id", () => {
 			// Arrange
 			const onClose = vi.fn();
-			const handle = useToastStore().show({ message: "bye", onClose, duration: 0 });
+			const handle = onToastStore().show({ message: "bye", onClose, duration: 0 });
 			const close = document.querySelector<HTMLButtonElement>(".toast__close");
 
 			// Act
@@ -326,7 +326,7 @@ describe("useToastStore", () => {
 
 		it("does not leak the entry: the stack is pruned too", () => {
 			// Arrange
-			const toast = useToastStore();
+			const toast = onToastStore();
 			toast.info("pinned", { duration: 0 });
 
 			// Act
@@ -344,7 +344,7 @@ describe("useToastStore", () => {
 	it("calls onClose once no matter how often dismiss is called", () => {
 		// Arrange
 		const onClose = vi.fn();
-		const handle = useToastStore().show({ message: "x", onClose, duration: 0 });
+		const handle = onToastStore().show({ message: "x", onClose, duration: 0 });
 
 		// Act
 		handle.dismiss();
@@ -359,7 +359,7 @@ describe("useToastStore", () => {
 	it("does not re-arm the timer when the pointer leaves during exit", () => {
 		// Arrange
 		const onClose = vi.fn();
-		const handle = useToastStore().show({ message: "x", onClose, duration: 1000 });
+		const handle = onToastStore().show({ message: "x", onClose, duration: 1000 });
 		const element = document.querySelector(".toast") as HTMLElement;
 
 		// Act
@@ -373,7 +373,7 @@ describe("useToastStore", () => {
 
 	it("ignores an update after dismissal", () => {
 		// Arrange
-		const handle = useToastStore().show({ message: "bye", duration: 0 });
+		const handle = onToastStore().show({ message: "bye", duration: 0 });
 
 		// Act
 		handle.dismiss();
@@ -387,7 +387,7 @@ describe("useToastStore", () => {
 
 	it("creates the progress bar when a toast becomes timed", () => {
 		// Arrange — a pinned toast has no bar
-		const handle = useToastStore().show({ message: "x", duration: 0 });
+		const handle = onToastStore().show({ message: "x", duration: 0 });
 		expect(document.querySelectorAll(".toast__progress")).toHaveLength(0);
 
 		// Act
@@ -401,7 +401,7 @@ describe("useToastStore", () => {
 
 	it("keeps a loading toast pinned even after a timed update", () => {
 		// Arrange — explicit duration must not resurrect the timer on `loading`
-		const handle = useToastStore().info("info", { duration: 3000 });
+		const handle = onToastStore().info("info", { duration: 3000 });
 
 		// Act
 		handle.update({ type: "loading", message: "working" });
@@ -413,7 +413,7 @@ describe("useToastStore", () => {
 
 	it("caps the number of live toasts per stack", () => {
 		// Arrange / Act
-		const toast = useToastStore();
+		const toast = onToastStore();
 		for (let i = 0; i < 12; i += 1) toast.info(`m${i}`, { duration: 0 });
 
 		// Assert — a rolling window of the newest 5, oldest evicted
@@ -425,7 +425,7 @@ describe("useToastStore", () => {
 
 	it("ignores a null duration instead of pinning the toast forever", () => {
 		// Arrange / Act — `null` arrives easily from JSON or a settings blob
-		useToastStore().show({ message: "x", duration: null as unknown as number });
+		onToastStore().show({ message: "x", duration: null as unknown as number });
 
 		// Assert
 		vi.advanceTimersByTime(DEFAULT_DURATION + TOAST_EXIT_FALLBACK_MS);
@@ -434,7 +434,7 @@ describe("useToastStore", () => {
 
 	it("ignores an infinite duration instead of dismissing instantly", () => {
 		// Arrange / Act
-		useToastStore().show({ message: "x", duration: Number.POSITIVE_INFINITY });
+		onToastStore().show({ message: "x", duration: Number.POSITIVE_INFINITY });
 
 		// Assert
 		vi.advanceTimersByTime(DEFAULT_DURATION + TOAST_EXIT_FALLBACK_MS);
@@ -443,7 +443,7 @@ describe("useToastStore", () => {
 
 	it("keeps the paused state across an update", () => {
 		// Arrange
-		const handle = useToastStore().success("Saved", { duration: 5000 });
+		const handle = onToastStore().success("Saved", { duration: 5000 });
 		const element = document.querySelector(".toast") as HTMLElement;
 		vi.advanceTimersByTime(1000);
 		element.dispatchEvent(new MouseEvent("mouseenter"));
@@ -460,7 +460,7 @@ describe("useToastStore", () => {
 
 	it("keeps position on update rather than silently ignoring it", () => {
 		// Arrange
-		const handle = useToastStore().info("a", { position: "top-right" });
+		const handle = onToastStore().info("a", { position: "top-right" });
 
 		// Act — position anchors the stack, so it cannot move mid-life
 		handle.update({ position: "bottom-left" });

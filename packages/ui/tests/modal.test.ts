@@ -2,13 +2,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
-	MAX_OPEN_DIALOGS,
-	modal,
-	MODAL_EXIT_FALLBACK_MS,
-	modalClass,
-	modalContainerClass,
-	useModalStore,
-} from "../src/index";
+    MAX_OPEN_DIALOGS,
+    modal,
+    MODAL_EXIT_FALLBACK_MS,
+    modalClass,
+    modalContainerClass,
+    onModalStore,
+} from "../src/index.js";
 
 /** jsdom has no top layer, so `showModal` is stubbed to the attribute form. */
 function stubShowModal(): void {
@@ -93,7 +93,7 @@ describe("modal", () => {
 	});
 
 	it("hands back the same store through both accessors", () => {
-		expect(useModalStore()).toBe(modal);
+		expect(onModalStore()).toBe(modal);
 	});
 
 	it("appends to document.body by default", () => {

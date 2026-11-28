@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from "vitest";
 
-import { badgeClass, useBadge } from "../src/index";
+import { badgeClass, onBadge } from "../src/index.js";
 
 describe("badgeClass", () => {
 	it("defaults to neutral", () => {
@@ -13,9 +13,9 @@ describe("badgeClass", () => {
 	});
 });
 
-describe("useBadge", () => {
+describe("onBadge", () => {
 	it("creates a label pill", () => {
-		const badge = useBadge({ label: "Paid", variant: "success" });
+		const badge = onBadge({ label: "Paid", variant: "success" });
 
 		expect(badge.tagName).toBe("SPAN");
 		expect(badge.textContent).toBe("Paid");

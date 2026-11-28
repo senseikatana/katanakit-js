@@ -24,7 +24,7 @@
  *
  * ## SSR
  *
- * {@link tabsClass} is pure. {@link useTabs} needs a DOM.
+ * {@link tabsClass} is pure. {@link onTabs} needs a DOM.
  *
  * @module ui/components/tabs
  */
@@ -42,16 +42,13 @@ export interface TabDefinition {
 	id: string;
 	/** Visible tab label. */
 	label: string;
-	/**
-	 * Panel body. A string is inserted with `textContent`, never parsed as HTML;
-	 * a `Node` is appended as-is. Omit it for a tab the consumer renders itself.
-	 */
+	/** Panel body. A string is inserted with `textContent`, never parsed as HTML; a `Node` is appended as-is. Omit it for a tab the consumer renders itself. */
 	content?: string | Node;
 	/** Disables the tab (default: `false`). */
 	disabled?: boolean;
 }
 
-/** Options accepted by {@link tabsClass} and {@link useTabs}. */
+/** Options accepted by {@link tabsClass} and {@link onTabs}. */
 export interface TabsOptions {
 	/** The tabs, in order. */
 	tabs: TabDefinition[];
@@ -65,7 +62,7 @@ export interface TabsOptions {
 	onChange?: (id: string) => void;
 }
 
-/** Elements a {@link useTabs} call produces. */
+/** Elements a {@link onTabs} call produces. */
 export interface TabsElements {
 	/** The wrapper containing the tablist and every panel. */
 	root: HTMLElement;
@@ -83,11 +80,7 @@ export interface TabsElements {
 /* Constants                                                                  */
 /* -------------------------------------------------------------------------- */
 
-/**
- * Keys that move between tabs.
- *
- * Home and End are included because a long tablist is otherwise tedious to cross.
- */
+/** Keys that move between tabs. Home and End are included because a long tablist is otherwise tedious to cross. */
 const NAVIGATION = new Set(["ArrowRight", "ArrowLeft", "Home", "End"]);
 
 /* -------------------------------------------------------------------------- */
@@ -126,7 +119,7 @@ function requireDom(api: string): Document {
  * @param parent - Element receiving the content.
  * @param value - A `Node` to append, or a string inserted as text.
  */
-function useInsert(parent: HTMLElement, value: string | Node): void {
+function onInsert(parent: HTMLElement, value: string | Node): void {
 	if (typeof value === "string") {
 		const text = document.createElement("p");
 		text.className = "tabs__text";
@@ -146,7 +139,7 @@ function useInsert(parent: HTMLElement, value: string | Node): void {
  *
  * @example
  * ```ts
- * const tabs = useTabs({
+ * const tabs = onTabs({
  *   label: "Account settings",
  *   tabs: [
  *     { id: "profile", label: "Profile", content: "…" },
@@ -156,8 +149,8 @@ function useInsert(parent: HTMLElement, value: string | Node): void {
  * document.body.append(tabs.root);
  * ```
  */
-export function useTabs(options: TabsOptions): TabsElements {
-	requireDom("useTabs");
+export function onTabs(options: TabsOptions): TabsElements {
+	requireDom("onTabs");
 
 	const root = document.createElement("div");
 	root.className = tabsClass();
@@ -191,12 +184,12 @@ export function useTabs(options: TabsOptions): TabsElements {
 		if (index === selectedIndex) return;
 
 		selectedIndex = index;
-		useApply();
+		onApply();
 		options.onChange?.(id);
 	};
 
 	/** Reflects the selected tab onto `aria-selected`, `tabindex` and panels. */
-	function useApply(): void {
+	function onApply(): void {
 		for (const [index, button] of buttons.entries()) {
 			const active = index === selectedIndex;
 			button.setAttribute("aria-selected", String(active));
@@ -233,7 +226,7 @@ export function useTabs(options: TabsOptions): TabsElements {
 		// A panel with no focusable content must still be reachable, or a keyboard
 		// user tabs into the group and cannot get to the panel they just selected.
 		panel.tabIndex = 0;
-		if (definition.content !== undefined) useInsert(panel, definition.content);
+		if (definition.content !== undefined) onInsert(panel, definition.content);
 		root.append(panel);
 		panels.push(panel);
 	});
@@ -256,7 +249,7 @@ export function useTabs(options: TabsOptions): TabsElements {
 		const index = buttons.indexOf(target);
 		if (index === -1) return;
 		selectedIndex = index;
-		useApply();
+		onApply();
 		options.onChange?.(defs[index].id);
 	});
 
@@ -271,7 +264,7 @@ export function useTabs(options: TabsOptions): TabsElements {
 			event.preventDefault();
 			if (from !== selectedIndex) {
 				selectedIndex = from;
-				useApply();
+				onApply();
 				options.onChange?.(defs[from].id);
 			}
 			return;
@@ -295,7 +288,7 @@ export function useTabs(options: TabsOptions): TabsElements {
 		focus(next);
 	});
 
-	useApply();
+	onApply();
 
 	return { root, list, buttons, panels, select };
 }

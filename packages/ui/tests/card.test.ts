@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from "vitest";
 
-import { cardClass, useCard } from "../src/index";
+import { cardClass, onCard } from "../src/index.js";
 
 describe("cardClass", () => {
 	it("toggles the elevated modifier", () => {
@@ -10,9 +10,9 @@ describe("cardClass", () => {
 	});
 });
 
-describe("useCard", () => {
+describe("onCard", () => {
 	it("renders header, body children and footer", () => {
-		const card = useCard({ title: "Revenue", children: ["$12,400"], footer: "Updated now" });
+		const card = onCard({ title: "Revenue", children: ["$12,400"], footer: "Updated now" });
 
 		expect(card.tagName).toBe("ARTICLE");
 		expect(card.querySelector(".card__title")?.textContent).toBe("Revenue");
@@ -24,7 +24,7 @@ describe("useCard", () => {
 		const child = document.createElement("span");
 		child.textContent = "Node child";
 
-		const card = useCard({ children: [child] });
+		const card = onCard({ children: [child] });
 
 		expect(card.querySelector(".card__body span")?.textContent).toBe("Node child");
 	});
