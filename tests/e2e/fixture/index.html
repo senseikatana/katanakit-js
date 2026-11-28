@@ -30,7 +30,7 @@
 		<div id="widgets"></div>
 
 		<script type="module">
-			import { buttonClass, modal, toast, useSelect, useTabs } from "/ui.js";
+			import { buttonClass, modal, onSelect, onTabs, toast } from "/ui.js";
 
 			// Exposed for the assertions. Importing the module is SSR-safe: nothing
 			// here touches the DOM until a handler runs.
@@ -98,7 +98,7 @@
 				const host = document.getElementById("widgets");
 				host.replaceChildren();
 				host.append(
-					useTabs({
+					onTabs({
 						label: "Sections",
 						activation: mode,
 						tabs: [
@@ -115,7 +115,7 @@
 				const host = document.getElementById("widgets");
 				host.replaceChildren();
 				host.append(
-					useSelect({
+					onSelect({
 						label: "Country",
 						name: "country",
 						options: [

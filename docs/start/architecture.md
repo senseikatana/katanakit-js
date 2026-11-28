@@ -251,7 +251,8 @@ SiteConfig, onSeoMeta } from "katanakit-js"`) and from
 
 This layer is optional: `@prisma/orm-postgres` is an optional peer dependency
 (install it with `bun add @prisma/orm-postgres`) and the client is not exported
-from the main barrel.
+from the main barrel. See the [Prisma](/guides/prisma) guide for usage and the
+assistant store.
 
 ### `adapters/drizzle/` — database layer, Drizzle (optional)
 

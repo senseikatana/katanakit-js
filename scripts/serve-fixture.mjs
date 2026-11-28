@@ -21,13 +21,17 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const PORT = Number(process.env.FIXTURE_PORT ?? 4178);
 
 const UI_DIST = join(ROOT, "packages/ui/dist");
+const CORE_DIST = join(ROOT, "dist");
+
+const FIXTURE_DIR = join(ROOT, "tests/e2e/fixture");
 
 const ROUTES = {
-	"/": { file: join(ROOT, "tests/e2e/fixture/index.html"), type: "text/html; charset=utf-8" },
-	"/index.html": {
-		file: join(ROOT, "tests/e2e/fixture/index.html"),
-		type: "text/html; charset=utf-8",
-	},
+	"/": { file: join(FIXTURE_DIR, "index.html"), type: "text/html; charset=utf-8" },
+	"/index.html": { file: join(FIXTURE_DIR, "index.html"), type: "text/html; charset=utf-8" },
+	"/viewport.html": { file: join(FIXTURE_DIR, "viewport.html"), type: "text/html; charset=utf-8" },
+	"/observer.html": { file: join(FIXTURE_DIR, "observer.html"), type: "text/html; charset=utf-8" },
+	"/sensors.html": { file: join(FIXTURE_DIR, "sensors.html"), type: "text/html; charset=utf-8" },
+	"/worker.html": { file: join(FIXTURE_DIR, "worker.html"), type: "text/html; charset=utf-8" },
 };
 
 const TYPES = {
@@ -39,12 +43,31 @@ const TYPES = {
 };
 
 execFileSync("bun", ["run", "build:ui"], { cwd: ROOT, stdio: "inherit" });
+execFileSync("bun", ["run", "build:types"], { cwd: ROOT, stdio: "inherit" });
 
 for (const { file } of Object.values(ROUTES)) {
 	if (!existsSync(file)) {
 		console.error(`serve-fixture: missing ${file}`);
 		process.exit(1);
 	}
+}
+
+/**
+ * Serves a file from a build directory, guarding against path traversal.
+ *
+ * @param {string} dist - The build output directory to serve from.
+ * @param {string} pathname - URL path, already split from its query string.
+ * @returns {{ file: string, type: string } | null}
+ */
+function fromDist(dist, pathname) {
+	const relative = normalize(pathname).replace(/^[/\\]+/, "");
+	if (!relative || relative.startsWith("..")) return null;
+
+	const file = join(dist, relative);
+	if (!file.startsWith(dist) || !existsSync(file)) return null;
+
+	const type = TYPES[extname(file)] ?? "application/octet-stream";
+	return { file, type };
 }
 
 /**
@@ -69,15 +92,16 @@ function resolve(pathname) {
 		return { file: join(UI_DIST, "index.js"), type: "text/javascript; charset=utf-8" };
 	}
 
-	const relative = normalize(pathname).replace(/^[/\\]+/, "");
-	// Containment: a `..` must never escape the built package.
-	if (!relative || relative.startsWith("..")) return null;
+	// The core library build serves the browser-only infrastructure modules
+	// (viewport, observer, sensors, worker) under `/core/`.
+	if (pathname === "/core.js") {
+		return { file: join(CORE_DIST, "index.js"), type: "text/javascript; charset=utf-8" };
+	}
+	if (pathname.startsWith("/core/")) {
+		return fromDist(CORE_DIST, pathname.slice(6));
+	}
 
-	const file = join(UI_DIST, relative);
-	if (!file.startsWith(UI_DIST) || !existsSync(file)) return null;
-
-	const type = TYPES[extname(file)] ?? "application/octet-stream";
-	return { file, type };
+	return fromDist(UI_DIST, pathname);
 }
 
 const server = createServer((request, response) => {

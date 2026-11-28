@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<title>Katana observer — e2e fixture</title>
+		<style>
+			html,
+			body {
+				margin: 0;
+			}
+			#sentinel {
+				height: 40vh;
+				margin-top: 200vh;
+				background: #eee;
+			}
+			img[data-src] {
+				display: block;
+				margin-top: 200vh;
+				min-height: 50px;
+			}
+		</style>
+	</head>
+	<body>
+		<div id="sentinel"></div>
+		<img id="lazy-image" data-src="https://example.com/real.jpg" alt="" />
+
+		<script type="module">
+			import * as observer from "/core/infrastructure/observer/observer.service.js";
+
+			window.onKatanaObserver = observer;
+			window.__intersected = false;
+		</script>
+	</body>
+</html>

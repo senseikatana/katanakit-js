@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<title>Katana viewport — e2e fixture</title>
+		<style>
+			html,
+			body {
+				margin: 0;
+			}
+			#tall {
+				height: 3000px;
+			}
+		</style>
+	</head>
+	<body>
+		<div id="tall"></div>
+
+		<script type="module">
+			import * as viewport from "/core/infrastructure/viewport/viewport.service.js";
+
+			window.onKatanaViewport = viewport;
+		</script>
+	</body>
+</html>

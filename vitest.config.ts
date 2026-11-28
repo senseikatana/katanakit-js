@@ -58,12 +58,12 @@ export default defineConfig({
 			exclude: ["**/index.ts", "**/*.d.ts", "**/*.types.ts"],
 			// Ratchet floors, derived from the measured baseline of 62.89 / 55.05 /
 			// 55.52 / 65.28 (see CONTRIBUTING.md "Test coverage") minus ~5 points of
-			// headroom. They are floors to raise as the 20 uncovered modules get
-			// tests, NOT targets to hit. Global only: `perFile` is deliberately off,
-			// because measured data shows whole modules at 0% for structural
-			// reasons (Worker/Sensors/Viewport/Observer need a real browser, which
-			// `bun run test:e2e` covers instead), so a per-file floor would be
-			// permanently red and therefore meaningless.
+			// headroom. They are floors to raise as coverage grows, NOT targets to
+			// hit. Global only: `perFile` is deliberately off, because the
+			// browser-only modules (Worker/Sensors/Viewport/Observer) reach full
+			// structural coverage only inside Playwright (`bun run test:e2e`); the
+			// jsdom suites cover their SSR guards and pure logic, so a per-file
+			// floor would be permanently red and therefore meaningless.
 			//
 			// These only ever apply to `bunx vitest run --coverage`. `check` and `build`
 			// invoke `vitest run` without `--coverage`, so this cannot fail a gate.

@@ -1,19 +1,26 @@
 import { defineConfig, devices } from "@playwright/test";
 
 /**
- * Browser-level tests for `@katanakit/ui`.
+ * Browser-level tests for `@katanakit/ui` — and for the core infrastructure
+ * modules that only a real browser can prove (real `IntersectionObserver`,
+ * scrolling, workers, media/geolocation queries).
  *
- * These exist for the one thing jsdom cannot prove: that the CSS actually runs.
- * jsdom has no animation engine, so `animationend` never fires there and the
- * toast exit path falls back to its `TOAST_EXIT_FALLBACK_MS` timer — which means
- * a bug in the real exit animation is invisible to the unit suite. That is not
- * hypothetical: the exit path shipped with an unfiltered `animationend`
- * listener, the progress bar's own `animationend` won the race, and every
- * auto-dismissed toast vanished with no animation at all. Unit tests passed the
- * whole time.
+ * The UI suites exist for the one thing jsdom cannot prove: that the CSS
+ * actually runs. jsdom has no animation engine, so `animationend` never fires
+ * there and the toast exit path falls back to its `TOAST_EXIT_FALLBACK_MS`
+ * timer — which means a bug in the real exit animation is invisible to the
+ * unit suite. That is not hypothetical: the exit path shipped with an
+ * unfiltered `animationend` listener, the progress bar's own `animationend`
+ * won the race, and every auto-dismissed toast vanished with no animation at
+ * all. Unit tests passed the whole time.
  *
- * Run with `bun run test:e2e`. It builds the UI package and serves the fixture
- * over http, so the assertions run against the real compiled stylesheet.
+ * The core suites (`viewport`, `observer`, `sensors`, `worker`) load the
+ * compiled library from `/core/` and assert real behaviour — the jsdom unit
+ * suites cover the SSR guards and pure logic, these cover the browser.
+ *
+ * Run with `bun run test:e2e`. It builds the UI package and the core library
+ * and serves the fixtures over http, so the assertions run against the real
+ * compiled output.
  *
  * Browsers are resolved from the local Playwright cache; set
  * `PLAYWRIGHT_CHROMIUM_PATH` to override.

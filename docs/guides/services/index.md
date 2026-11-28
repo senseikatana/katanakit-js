@@ -59,6 +59,8 @@ and one section per method with runnable examples.
 | [Viewport](/guides/services/viewport)           | Viewport size, scroll position, media queries and prefers-* state.       |
 | [Observer](/guides/services/observer)           | Create and manage Intersection, Resize and Mutation observers.           |
 | [Worker](/guides/services/worker)               | Spawn workers, run functions off-thread and manage worker pools.         |
+| [Sensors](/guides/services/sensors)             | Camera, geolocation, motion, vibration and battery access with SSR guards. |
+| [Decorators](/guides/services/decorators)       | Composable retry, cache and logging wrappers over existing functions.    |
 
 ## Platform
 
